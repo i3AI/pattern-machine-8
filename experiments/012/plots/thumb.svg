@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 242" width="540" height="242" role="img">
+<title>Change in savings for the second consumer relative to untouched messages</title>
+<rect width="540" height="242" fill="#f0f5f2" rx="7"/><g font-family="Helvetica,Arial,sans-serif" fill="#122e38" font-size="15">
+<text x="18" y="27" font-weight="bold" font-size="18">Effect of feedback on the second listener</text>
+<text x="18" y="51">Change in error saved vs. untouched code, percentage points</text>
+<path d="M336 64V227" stroke="#648083" stroke-width="1.5"/><text x="18" y="86">Weak · signs</text><rect x="336.00" y="70" width="122.76" height="21" fill="#006e6a"/><text x="523" y="86" text-anchor="end" fill="#006e6a" font-weight="bold">+18.9</text><text x="18" y="120">Weak · angles</text><rect x="336.00" y="104" width="132.73" height="21" fill="#006e6a"/><text x="523" y="120" text-anchor="end" fill="#006e6a" font-weight="bold">+20.4</text><text x="18" y="172">Clear reversal · signs</text><rect x="201.41" y="156" width="134.59" height="21" fill="#b84425"/><text x="523" y="172" text-anchor="end" fill="#b84425" font-weight="bold">-20.7</text><text x="18" y="206">Clear reversal · angles</text><rect x="233.34" y="190" width="102.66" height="21" fill="#b84425"/><text x="523" y="206" text-anchor="end" fill="#b84425" font-weight="bold">-15.8</text></g></svg>

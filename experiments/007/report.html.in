@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>007 · Learning what a neighbor needs</title>
+<style>$css
+.held{background:#dff0ec;color:#00524f}#sequence{min-width:520px}.spot{background:#e7eeea}#rows tr:nth-child(10){border-top:3px solid #b0c2bd}
+#sensors{line-height:1.85}.plot{max-width:590px}.controls{align-items:end}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a>
+<nav><a href="#design">Task</a><a href="#results">Evidence</a><a href="#inspect">Replay</a><a href="#follow">Follow-up</a></nav></header>
+<main><div class="title">
+<div class="kicker">Experiment 007 · 28 December 2026</div>
+<h1>Can one unit learn what another unit needs?</h1>
+<span class="verdict held">Held on a symbolic stream</span>
+<p class="lead">A sender learned to communicate the part of a sequence its neighbor could not predict alone. On combinations withheld throughout training, the message cut the neighbor’s error by 72.7%. Predicting the sender’s own next input cut it by just 0.8%. A frozen sender did equally well in this stable setting.</p>
+<div class="score"><div><span class="tag">Learn from the unaided forecast</span><strong>72.7% saved</strong>The sender kept supplying useful information as it learned. All 20 runs improved on the receiver alone.</div><div><span class="tag">Refit on the remaining error</span><strong>81.2% worse</strong>The same sender started well, then repeatedly lost the information that had helped.</div></div>
+</div>
+<section id="design"><h2>Four letters and a hidden delay</h2>
+<p>Each letter has two attributes, shown below as a shape and a fill. Compare the latest letter with one from a few ticks ago. Did the shape stay the same? Did the fill? Those two answers influence what the receiver will see next.</p>
+<p>The sender gets a noisy mixture of the attributes and two slowly changing distractions. The receiver gets a different mixture of the answers and those distractions. The distractions are easy to forecast and show up strongly on both sides. Spending the whole message on them helps little.</p>
+<figure id="architecture" class="arch"><div class="scroll"><svg viewBox="0 0 930 284" role="img" aria-label="The sender compresses five observations into two coordinates. The receiver corrects its own forecast. When the outcome arrives, one of two errors goes back.">
+<g fill="#224a55" stroke="#7bcac3"><rect x="15" y="18" width="205" height="78" rx="6"/><rect x="282" y="18" width="183" height="78" rx="6"/>
+<rect x="556" y="18" width="151" height="78" rx="6"/><rect x="764" y="18" width="150" height="78" rx="6"/><rect x="515" y="146" width="232" height="60" rx="6"/></g>
+<g stroke="#7bcac3" stroke-width="2" fill="none"><path d="M220 57H282m-7-6 7 6-7 6M465 57H556m-7-6 7 6-7 6M631 146V96m-6 8 6-8 6 8M707 57H764m-7-6 7 6-7 6"/>
+<path d="M839 96V242H373V96m-6 8 6-8 6 8" stroke="#ffb187" stroke-dasharray="6 4"/></g>
+<g fill="white" font-size="17" text-anchor="middle">
+<text x="118" y="48">Five mixed inputs</text><text x="118" y="72">Letters + distractions</text><text x="373" y="48">Sender</text><text x="373" y="72">Quadratic features</text>
+<text x="511" y="45" font-size="15" fill="#acdfd5">12 bits</text>
+<text x="631" y="48">Receiver</text><text x="631" y="72">Add correction</text><text x="839" y="48">Forecast</text><text x="839" y="72">next reading</text>
+<text x="631" y="171">Own six recent readings</text><text x="631" y="193">Unaided forecast</text>
+<text x="608" y="270" fill="#ffbf98">After the outcome · send one signed error vector back</text>
+</g></svg></div><figcaption>Schematic. Two 6-bit coordinates travel each way. The receiver learns a linear correction once. Its weights remain fixed while the sender updates.</figcaption></figure>
+<p>The delay is fixed within each lifetime and varies from one to four ticks. The learner sees five mixed observations without knowing which two to compare. One of the four same/different combinations never occurs during training. The last block introduces it alongside the other three. There were $held_count withheld examples across 20 runs.</p>
+<h3>Which error goes back?</h3>
+<p>The receiver has an unaided forecast based on its own history. Adding the message gives its final forecast. Once it sees the outcome, the receiver can tell the sender what the unaided forecast missed, or what was still wrong after the correction. Each signal uses the same return bandwidth.</p>
+</section>
+<section id="results"><h2>Success can remove the teaching signal</h2>
+<p>Both methods started with exactly the same messages and saved 75.1% of the receiver’s error in block 4. After a single refit, the sender trained on the remaining error made block 5 predictions 47.4% worse than leaving the receiver alone.</p>
+<figure class="panel"><div class="legend"><span>Unaided error</span><span>Remaining error</span></div>
+<div class="scroll">$trace</div><figcaption>Mean error saved versus the receiver alone, by block. Values below zero mean the message hurt. Each block contains 4,096 predictions. The shaded test block includes familiar and withheld combinations.</figcaption></figure>
+<p>When a message explains a pattern, little of that pattern remains in the final error. Replacing the entire sender with a fit to what remains can discard the successful part. Then the error returns. This offers a concrete explanation for the alternating gains and losses. The <a href="#follow">follow-up</a> tests that explanation.</p>
+<figure class="plot">$thumb<figcaption>The 12-bit message retained most of the useful information available to a full quadratic model in this experiment. The full model receives all 230 features.</figcaption></figure>
+$main
+<p class="note">Each value is the average across lifetimes of 1 − model mean squared error divided by receiver-only mean squared error. Positive is better. Updating covers blocks 4–11. Late covers 10–11. Seen and withheld split the frozen test in block 12.</p>
+<p>Raw neighbor training rewards the predictable distractions both sides already observe. Using only the current input, or shifting the return signal by half a block, removed most or all benefit. The frozen sender scored 73.6% on the withheld combination, so these results establish retention during updating. They leave the need for updating open.</p>
+<details><summary>Paired differences, decisions and model definitions</summary>
+$intervals
+<p>Unaided-error savings minus each comparison, in percentage points with 95% percentile limits from 20,000 paired whole-lifetime resamples. No runs were excluded. All three registered windows exceeded 30% mean savings, with 20 positive lifetimes each and positive lower bounds against self, raw neighbor, current only and shifted feedback. The late advantage over remaining error was 71.6 percentage points. The gap to frozen was below five points.</p>
+<p>Predict self targets the next four raw sender channels. Raw neighbor targets the other unit’s next reading. Shifted feedback rotates the completed teaching block by 2,048 samples. Current only omits history. Full features fits the residual directly from all 20 inputs and their 210 quadratic terms. Receiver alone uses its own six readings. All compressed methods use the same learned correction format.</p></details>
+</section>
+<section id="inspect"><h2>Inspect the withheld pattern</h2>
+<p>Select a lifetime and step through matched predictions. Each shape stands for one latent letter. The two marked positions were used by the simulator. The sender saw only the mixed numbers below.</p>
+<div class="panel">
+<div class="controls"><label>Lifetime<select id="seed"></select></label><label>Block<select id="block"></select></label>
+<label>Relation<select id="kind"></select></label><label>Example<select id="example"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+<button id="held" type="button">Show withheld</button><button id="collapse" type="button">Show first refit</button></div>
+<div class="output" id="status" aria-live="polite"></div>
+<div class="scroll"><svg id="sequence" viewBox="0 0 820 158" role="img" aria-label="Measured five-letter history with the compared pair marked"></svg></div>
+<details><summary>Actual sender and receiver inputs</summary><div id="sensors"></div></details>
+<p id="truth"></p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Method</th><th>Code</th><th>Prediction</th><th>Tick MSE</th><th>Block saved</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">First four examples of each available relation in each block. Tick error is averaged over both coordinates. Block savings use all 4,096 examples. The final three rows are the exploratory direct regressions.</p>
+</div></section>
+<section id="follow"><h2>Can a sender keep what it learned?</h2>
+<p><b>Exploratory follow-up.</b> We changed the sender to a direct regression in the receiver’s error coordinates. Now a new fit can either replace the old map or be added to it. Both use the same remaining error, and neither gets the weights of the decoder.</p>
+$direct
+<p>Adding corrections preserved 71.7% savings on the withheld cases, close to the 72.6% achieved by directly learning the unaided error. Replacing the mapping oscillated between useful and nearly useless. Its 51.7% withheld result occurred in a favorable block. Across the eight updating blocks it saved 36.4%.</p>
+<aside>A separate forecast for computing the teaching error is one way to preserve useful information. Adding a correction also worked when the sender had a fixed coordinate system for its output. These results leave open whether an additive update can work across independently changing codes.</aside>
+<details><summary>Protocol, costs and audit</summary>
+<p>Seeds 80700–80719. Each block ends after all its outcomes arrive. The receiver learns its unaided six-tap predictor on block 1. The sender fits on block 2. Block 3 teaches the first correction head. All later forecasts use that same head. After each block from 4 through 11, the updating sender refits using only that block and aligns the two new axes to the original projection. The test runs without updates.</p>
+<p>Signals are whitened before extracting two predictive directions. A complete refit uses a 230 × 230 input covariance and a 4,096 × 230 expanded design, about 7.2 MiB in double precision if materialized. Return traffic is 12 bits per tick in receiver-trained arms during fitting. Self-prediction needs no return message. The connection, history length, polynomial family, calibration schedule and bottleneck were supplied. The symbolic relation lies within this feature family.</p>
+<p>Before scoring, the audit found one next-input training target crossing the test boundary in the self control. It was removed for all 20 runs, leaving 4,095 self targets in the last training block. All other predictions were unchanged. We checked every stored prediction and score, replayed a seed, and changed the test inputs to verify that training stayed identical.</p>
+<p><a href="PROTOCOL.md">Registered design</a> · <a href="summary.json">Results</a> · <a href="DIAGNOSTIC.md">Exploratory design</a> · <a href="diagnostic.json">Follow-up results</a> · <a href="../../pm8/message.py">Sender code</a> · <a href="../../README.md">Reproduction</a></p></details>
+</section>
+<section><h2>Will the same message serve two listeners?</h2>
+<p>This connection was chosen in advance. The receiver’s error identified what mattered. A general representation must support several needs, including a future listener that did not shape it. The next decision is whether to keep a shared message or let each connection learn its own.</p></section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><a href="../006/report.html">006 · Active observation</a></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const el=k=>document.getElementById(k), {runs,names}=JSON.parse(el('data').textContent);
+const types=['Same shape, same fill','Same shape, new fill','New shape, same fill','New shape, new fill'];
+const fmt=v=>v.toFixed(3),vec=a=>'('+a.map(fmt).join(', ')+')';
+for(const s in runs)el('seed').add(new Option(s,s));
+for(let n=4;n<=12;n++)el('block').add(new Option(n,n));
+const run=()=>runs[el('seed').value], block=()=>run().blocks[el('block').value];
+function choices(k){
+ const old=el('kind').value;
+ el('kind').replaceChildren();
+ for(const j of new Set(block().examples.map(x=>x.kind)))el('kind').add(new Option(types[j],j));
+ el('kind').value=String(k??old);
+ if(el('kind').selectedIndex<0)el('kind').selectedIndex=0;
+ draw();
+}
+function draw(){
+ const r=run(), b=block(), k=+el('kind').value;
+ const e=b.examples.filter(x=>x.kind===k)[el('example').value-1];
+ el('status').textContent='Delay '+r.lag+' · tick '+(e.offset+1)+' of 4,096 · '+(r.missing===k?'Withheld throughout training':'Seen during training');
+ let g='';
+ [...e.letters].forEach((s,i)=>{
+ const x=90+i*160,marked=i===4-r.lag||i===4, c=marked?'#006e6a':'#627779',f='AC'.includes(s)?c:'white';
+ if(marked)g+='<rect x="'+(x-61)+'" y="7" width="122" height="144" fill="#e7f2ef" rx="7"/>';
+ const shape='AB'.includes(s)?'<circle cx="'+x+'" cy="64" r="25"':'<rect x="'+(x-23)+'" y="41" width="46" height="46"';
+ g+=shape+' stroke="'+c+'" stroke-width="4" fill="'+f+'"/><text x="'+x+'" text-anchor="middle" y="125" font-size="17" fill="#122e38">'+s+' · '+(i===4?'now':'−'+(4-i))+'</text>';
+ });
+ el('sequence').innerHTML=g;
+ el('sensors').textContent='Sender history · oldest first\n'+e.x.map(vec).join('\n')+'\nReceiver history · oldest first\n'+e.y.map(vec).join('\n');
+ el('truth').textContent='Next receiver reading '+vec(e.target);
+ el('rows').innerHTML=names.map((name,j)=>{
+ const p=e.pred[j],err=p.reduce((sum,x,i)=>sum+(x-e.target[i])**2,0)/2;
+ return '<tr'+(j===0?' class="spot"':'')+'><th>'+name+'</th><td>'+(j===7?'230 terms':j===8?'None':vec(e.z[j]))+'</td><td>'+vec(p)+'</td><td>'+fmt(err)+'</td><td>'+(100*b.savings[j]).toFixed(1)+'%</td></tr>';
+ }).join('');
+}
+el('block').onchange=el('seed').onchange=()=>choices();
+el('kind').onchange=el('example').onchange=draw;
+el('held').onclick=()=>{el('block').value=12;choices(run().missing)};
+el('collapse').onclick=()=>{el('block').value=5;choices()};
+el('held').click();
+</script></body></html>

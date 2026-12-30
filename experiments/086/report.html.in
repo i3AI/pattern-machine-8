@@ -1,0 +1,128 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>086 · Anticipating a delayed need</title><style>$css
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:18px}.plots figure{min-width:0}
+.controls label{flex:1;min-width:136px}.controls .wide{min-width:210px}
+#samples tr[aria-current=true]{background:var(--pale);font-weight:bold}
+#input,#at,#value{font:14px/1.6 var(--mono);overflow-wrap:anywhere}
+@media(max-width:850px){.plots{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a href="../../index.html#experiments" class="brand">← Pattern Machine 8</a><nav><a href="#how">Mechanism</a><a href="#results">Evidence</a><a href="#replay">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 086 · 29 December 2026</div>
+<h1>Can a worker anticipate a need while earlier actions are still taking effect?</h1>
+<span class="verdict partly">Partly held</span>
+<p class="lead">A forecast of delayed consequences cut squared error on new requests by 45–54% across four settings. The worker gave up 28–30% of immediate payoff to do it. We supplied the need and the way to weigh it against work.</p>
+<div class="plots"><figure>$thumb<figcaption>Measured advantage per choice over taking the largest predicted payoff. Dots give paired means with 95% intervals. Each row names the starting domain and number of hidden families.</figcaption></figure>
+<figure>$alt<figcaption>Measured horizon in decisions, averaged in blocks of 64 across all 48 runs of Return. The red line shows the hidden delivery schedule. Thin teal over red means the average tracks the schedule.</figcaption></figure></div></div>
+<section id="how"><h2>Today's payoff changes tomorrow's balance</h2>
+<p>Imagine choosing a job that earns money now and can either replenish or deplete a reserve several shifts later. Several jobs are already in progress. The delivery time can change without warning. The worker knows today's balance and which direction today's job will push it. How much should it earn?</p>
+<p>We extended the worker from <a href="../085/report.html">085</a>. Every 12 movements it uses an encounter pattern, a cue and memory of a similar visit to predict what eight jobs might pay. It chooses one of four instruments to refine the predictions. Only the job it takes reveals a payoff. Its signed payoff becomes a receipt. The simulated reserve changes later, even as the worker keeps choosing jobs.</p>
+<figure class="arch scroll"><svg viewBox="0 0 920 284" role="img" aria-label="Fast local payoff forecasts feed a slower predictor. Future level predictions guide the choice. Observed receipts and levels teach future decisions.">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#9adecf"/></marker></defs>
+<g font-family="Arial,sans-serif" font-size="16" fill="#cce9e6">
+<text x="12" y="21">Before choice</text><text x="12" y="180">After choice</text>
+<g stroke="#9adecf" fill="none" stroke-width="1.6" marker-end="url(#arrow)"><path d="M192 82H240"/><path d="M430 82H480"/><path d="M679 82H732"/><path d="M826 121V197"/><path d="M732 233H679"/><path d="M480 233H430"/><path d="M578 197V121"/><path d="M334 197V156H527V121" stroke-dasharray="6 5"/><path d="M775 197V138H333V121" stroke-dasharray="6 5"/></g>
+<g fill="#204650" stroke="#73bdae"><rect x="12" y="43" width="180" height="78" rx="6"/><rect x="240" y="43" width="190" height="78" rx="6"/><rect x="480" y="43" width="199" height="78" rx="6" fill="#006e6a"/><rect x="732" y="43" width="178" height="78" rx="6"/><rect x="240" y="197" width="190" height="74" rx="6"/><rect x="480" y="197" width="199" height="74" rx="6"/><rect x="732" y="197" width="178" height="74" rx="6"/></g>
+<g fill="white" text-anchor="middle">
+<text x="102" y="76">Current evidence</text><text x="102" y="99">+ past encounters</text>
+<text x="335" y="76">Fast predictor</text><text x="335" y="99">8 payoff estimates</text>
+<text x="580" y="76">Delayed predictor</text><text x="580" y="99">8 levels per job</text>
+<text x="821" y="76">Weigh against goal</text><text x="821" y="99">Choose one job</text>
+<text x="335" y="229">Observe 8 later levels</text><text x="335" y="252">Update the fit</text>
+<text x="580" y="229">Keep 7 receipts</text><text x="580" y="252">Read current level</text>
+<text x="821" y="229">Receive payoff</text><text x="821" y="252">Apply context sign</text></g></g></svg>
+<figcaption>Schematic of Return. Solid arrows carry observations or predictions. Dashed arrows teach later choices. The two predictors use local regression on different observations.</figcaption></figure>
+<p><strong>Return</strong> learns to predict the next eight levels together. During learning it sees the actual receipt. When choosing it substitutes each predicted receipt and finds the horizon where options differ most. It chooses the largest predicted payoff less twice the squared distance from the predicted level to today's request. There is one pass through the options. No future actions or requests are previewed.</p>
+<p>The actual score at each decision uses the <strong>current</strong> level, so a job can help only through its effect on later decisions. For 3,072 decisions the worker aims at zero. Then it sees a request of +0.85 or −0.85 every 32 decisions for 2,048 choices. During the last 1,024 choices we remove the penalty and restore payoff alone. Learning continues throughout.</p>
+<details><summary>What the simulator and designer supplied</summary>
+<p>Objects last 16–36 movements. A worker moves to keep a separate work output near one. The instruments and jobs share hidden family structure with the movements. Work movements are matched across policies. Motion has linear responses and rotating coordinate pairs. Tone has saturating responses and sinusoidal content. At 2,048 the domain changes and the sensory coordinates change each visit. At 4,096 the initial setup returns. The two loads keep 8 or 32 inferred encounters, use 6 or 24 families and vary the time between visits together.</p>
+<p>The existing worker compares the last 16 movements to 36 learned patterns, chooses a port with the strongest predicted response (25% random exploration) and predicts payoff with six features. These cover the cue, three memory terms, the encounter pattern and the sensor. A detected boundary can revise which pattern receives credit within 96 movements. A slow update waits an extra block. The original fast fit uses the features available at issue.</p>
+<p>A fresh fair sign multiplies the payoff. Delivery takes three decisions, seven for jobs issued in [1536,3584), then three again. Old jobs keep their dates. Given arrivals A at the next decision and current level x, Motion produces .84x + .30A and Tone produces 1.8 tanh((.92x + .34A)/1.8). Both add independent Gaussian noise with standard deviation .08. Only the specialist knows the equations and schedule. Every learner receives the current level, sign and request. Designers supplied the signed product, feedback rule, penalty, release, time range, features and candidate jobs.</p>
+<p>Return fits the eight future levels from a constant, current level, last seven signed receipts and today's signed receipt. It retains .8 of the moment matrix each 64 choices, adding the next complete sequences only when all eight outcomes have arrived. It solves ridge regression with unit penalty. We use 10 inputs, 3 for Empty or 15 for Direct, padded to 15 for a shared implementation. The slow fit adds 529 moment entries and a 15 by 15 solve with eight outputs, plus recent history, up to eight immature examples and a batch. Each choice compares 64 level predictions. The existing worker already has 89,046 regression moments, 36 maps with 36 entries, their running means, temporary copies, pending credit and encounter memory. Full logs are for audit. Larger worlds still face dense fits and explicit option lists.</p></details></section>
+<section id="results"><div class="kicker">Planned tests · 12 paired seeds per setting</div><h2>Remember what is still on its way</h2>
+<p>Return chose a different job from the original worker on 37–39% of active decisions. Forcing a one-step forecast (<strong>Next</strong>) produced exactly the same actions as the original <strong>Greedy</strong> worker throughout all 48 runs. A one-step forecast was accurate, but no action could have arrived that soon.</p>
+<p>Dropping the last seven receipts (<strong>Empty</strong>) cost 0.26–0.42 utility per decision. Rotating the feedback by one option (<strong>Swap</strong>) erased the benefit. The actor needed to know which job a forecast belonged to and what was already in flight.</p>
+<p>Two alternatives remained competitive. <strong>Expect</strong> trains on what the fast worker had forecast for the chosen job. <strong>Direct</strong> learns from all six signed fast features. Return had no consistent advantage over Expect and beat Direct most clearly at higher load. <strong>Physics</strong> uses the true delays and rolls outstanding receipts forward under today's law, with zero future disturbances or new jobs. It still earned 0.08–0.13 more utility per active decision than Return.</p>
+<details><summary>Paired utility, cost and forecast tests</summary>
+<p>Each pair gives the first policy minus the second. Payoff and error rows compare Return to Greedy. Error saved is the reduction in mean squared distance to the request. For the gap test, we change only today's action to the next numbered job, wrapping at eight. We hold later receipts and noise fixed. We compare the predicted difference in levels with the measured difference at the chosen horizon. Gap MSE saved is the error of predicting zero difference less the actor's error.</p>$effects</details>
+<h3>Behavior can improve before timing recovers</h3>
+<p>Return picked the true delay on 89–90% of active choices. It missed on every one of the first 128 after each change. Utility still improved over Greedy in seven of eight such comparisons. Tone first with 24 families was uncertain after the delay increased. By both late windows all selected horizons matched the delay.</p>
+<p>Over the full release the old skill recovered within our tolerance everywhere. The first 128 choices remain uncertain for Motion first with six families and Tone first with 24. On the same states, silencing the memory terms on third and later visits hurt payoff, as did opening a uniformly random port across release. These checks show both older abilities still contributed.</p>
+<details><summary>Adaptation, release and one-choice interventions</summary>
+<p>Rows through EarlyRelease give Return minus Greedy in actual utility. Memory gives Return minus the choice with the three memory terms silenced. Port gives Return minus the mean payoff obtained by forcing each port. These interventions use the same history and never update the worker.</p>$timing</details>
+<h3>Would it do as well aiming at zero?</h3>
+<p><strong>Exploratory check.</strong> We ran the same learner again, withholding all new requests and scoring its resulting path against the real requests. Both policies made identical choices until the first new request. Receiving the request added <strong>0.76–1.00</strong> utility per choice. The gain was clearest after the first seven positions in each block. Consecutive requests can have the same sign.</p>
+<details><summary>New requests compared with the constant target</summary>
+<p>Signed level multiplies the observed level by the sign of the actual request. Opening covers the first seven positions in each block of 32. Settled covers the remaining 25.</p>$diag</details>
+<details><summary>Audit, uncertainty and window definitions</summary>
+<p>All 48 runs and 48 exploratory replays passed. We checked 6,144 choices per policy and run, all fits, causal update times, action effects, controls, releases and summaries. Greedy matched 085 Whole. No failed seeds, empty windows or planned changes. Each setting has 61,440 active decisions, 24,576 on new requests, and 12,288 in release per policy. Seeds 88600–88611 are paired by whole life. Domain orders share draws. Brackets are descriptive 95% percentile intervals from 20,000 paired bootstrap samples with RNG 886. We require a positive lower bound in all four settings for a general gain and a lower bound above −.05 for both release windows to claim full retention.</p>
+<p>Intervals exclude the right endpoint. Active [0,5120) contains Familiar [0,3072) and Novel [3072,5120). First covers the first 128 Novel. Long [2048,3584), LateLong [3072,3584) and LateShort [4608,5120) test the two delays. Slower and Faster begin at 1536 and 3584 and last 128 choices. Release [5120,6144) starts with EarlyRelease of length 128. Updated is the subset of Release on third or later visits.</p>
+<p>Work and energy sum squared work errors and squared movement lengths over 12 movements. Regret is the best available payoff less earned payoff. Exact, Before and Port give fractions matching the delay, predicting too early and reading the informative port. Forecast is mean squared level error. Gap² is the mean squared true action difference. Only mature decisions count toward these forecast and gap scores. The policies have different histories and horizons. Greedy's level forecast is recorded for comparison only. In paired statistics positive deviation means error saved, and gap means gap MSE saved.</p></details>
+$detail</section>
+<section id="replay"><div class="kicker">Replay · measured trajectories</div><h2>Was it worth giving up a better job?</h2>
+<p>At decision 3,594 in the default run, the delay has fallen from seven to three. Return still looks seven decisions ahead. It expects job 7 to leave the reserve closer to the request than job 5. In the replay both end near −1.5. Job 7 paid −0.20 and job 5 would have paid +4.58. Switch to the largest gain to see the opposite case.</p>
+<div class="panel"><div class="controls">
+<label>Starts in · families<select id="setting"></select></label><label>Seed<select id="seed"></select></label>
+<label class="wide">Moment<select id="example"><option>First request</option><option>Largest gain</option><option selected>Largest loss</option><option>Typical gap error</option><option>Worst gap error</option><option>Delay rises</option><option>Delay falls</option><option>Release starts</option></select></label>
+<label>Policy<select id="model"></select></label></div>
+<p id="input" class="output"></p>
+<div class="plots">
+<figure><div id="profile"></div><figcaption>Teal shows the observed level, dashed orange the target. The blue diamond is the forecast at the selected horizon. The vertical lines mark issue and the cursor.</figcaption></figure>
+<figure><div id="plot"></div><figcaption>Horizontal axis gives level at the selected horizon. Each line connects a blue forecast diamond to a teal outcome. The orange line marks the request at issue. Shading marks the chosen job.</figcaption></figure>
+</div>
+<label>Time relative to issue<input type="range" min="-12" max="16" step="1" value="0" id="cursor"></label>
+<div id="value" aria-live="polite"></div><p id="at" class="output"></p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Policy</th><th>Port</th><th>Delay used</th><th>Job</th><th>Pay forecast</th><th>Pay</th><th>Level forecast</th><th>Level then</th><th>Utility now</th></tr></thead><tbody id="samples"></tbody></table></div>
+<details><summary>Input vectors and all eight options</summary><div id="sensors"></div><div id="options"></div></details></div>
+<p class="note">Each row uses its own past. For unchosen jobs the evaluator changes one signed receipt and keeps all other receipts fixed. Gains and losses rank this one change during Novel, comparing Return's choice with its own predicted payoff favorite on payoff less twice the squared level error at its selected horizon against today's target. This differs from lifetime utility. Gap examples rank Return's squared gap error in Novel. Decisions start at zero, jobs and ports at one.</p></section>
+<section id="decision"><h2>Keep the history. Question the wiring.</h2>
+<p>One learner can now use a prediction from another to choose a job with consequences beyond the current observation. It still chooses among eight supplied alternatives and receives a perfectly identified internal signal. The experiment leaves open how a population would discover which signals deserve feedback, particularly when easy predictions compete for attention.</p>
+<aside>Preserve the working combination of encounter memory, active sensing and delayed prediction. Before refining its timing, test whether an actor can find a useful feedback channel when the environment supplies several plausible ones.</aside></section></main>
+<footer><a href="../../index.html#experiments">← Notebook</a><a href="PROTOCOL.md">Protocol</a><a href="summary.json">Planned data</a><a href="diagnosis.json">Exploratory data</a><a href="../../README.md">Reproduce</a></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const el=id=>document.getElementById(id),data=JSON.parse(el('data').textContent),fmt=x=>x.toFixed(4);
+for(const [key,list] of Object.entries({setting:data.labels,seed:Array.from({length:12},(_,i)=>88600+i),model:data.names}))list.forEach((v,i)=>el(key).add(new Option(v,i)));
+const get=k=>el(k).selectedIndex,teal='#006e6a',blue='#596b97',red='#b84425';
+function text(x,y,s,anchor='middle',color='#122e38'){return '<text x="'+x+'" y="'+y+'" fill="'+color+'" text-anchor="'+anchor+'">'+s+'</text>'}
+function path(d,c,dash='',w=2){return '<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+(dash||'none')+'" fill="none"/>'}
+function diamond(x,y){return '<path d="M'+x+' '+(y-7)+'l7 7-7 7-7-7Z" fill="'+blue+'" stroke="white"/>'}
+function svg(title,content){return '<svg role="img" viewBox="0 0 480 285"><title>'+title+'</title><g font-size="15" font-family="Arial,sans-serif">'+text(8,21,title,'start')+content+'</g></svg>'}
+function replay(){
+ const e=data.examples[get('setting')][get('seed')][get('example')],m=get('model'),a=e.choice[m],h=e.horizon[m],t=e.t;
+ const now=+el('cursor').value,i=now+12,p=e.port[m],fav=e.pred[m].indexOf(Math.max(...e.pred[m]));
+ el('input').textContent='Decision '+t+' · '+e.law+' · Sign '+e.ctx+' · Request '+e.goal+' · Actual delay '+e.delay+' · '+(e.explore?'Random port':'Learned port')+(t>=5120?' · Penalty off':'');
+ el('at').textContent=data.names[m]+' · Current level '+fmt(e.level[m][12])+' · Payoff favorite '+(fav+1)+' · Chosen job '+(a+1)+' · Level forecast '+fmt(e.future[m][a])+' · Observed '+fmt(e.actual[m][a])+' at +'+h;
+ el('value').textContent='Decision '+(t+now)+' · Level '+fmt(e.level[m][i])+' · Arriving now '+fmt(e.arrive[m][i])+' · Issued '+fmt(e.receipt[m][i])+' for decision '+(t+now+e.offset[i]);
+ const bound=Math.ceil(Math.max(1,...[...e.level[m],...e.actual[m],...e.future[m]].map(Math.abs))*2)/2;
+ const x=j=>44+15*j,y=v=>143-100*v/bound,scale=v=>255+185*v/bound;
+ let s='',b='';
+ for(let j=-2;j<=2;j++){
+   const v=j*bound/2;
+   s+=path('M44 '+y(v)+'H464','#dfe5e4','',1)+text(38,y(v)+5,v,'end');
+   b+=path('M'+scale(v)+' 38V246','#dfe5e4','',1)+text(scale(v),269,v);
+ }
+ for(let j=0;j<=28;j+=4)s+=text(x(j),269,j-12);
+ s+=path('M224 33V246','#122e38','5 3')+path('M'+x(i)+' 33V246','#ac8c45','',2);
+ s+=path('M44 '+y(e.targets[0])+e.targets.slice(1).map((v,j)=>'H'+x(j+1)+'V'+y(v)).join(''),red,'6 4');
+ s+=path('M'+e.level[m].map((v,j)=>x(j)+' '+y(v)).join('L'),teal,'',3)+diamond(x(12+h),y(e.future[m][a]));
+ el('profile').innerHTML=svg('Level by decision relative to issue',s);
+ b+=path('M'+scale(e.goal)+' 35V246',red,'6 4');
+ for(let j=0;j<8;j++){
+   const yy=50+j*26,f=scale(e.future[m][j]),r=scale(e.actual[m][j]);
+   if(j===a)b+='<rect x="4" y="'+(yy-12)+'" width="467" height="24" fill="#006e6a" opacity=".10"/>';
+   b+=text(24,yy+5,j+1)+path('M'+f+' '+yy+'H'+r,'#677f85')+diamond(f,yy)+'<circle cx="'+r+'" cy="'+yy+'" r="4" fill="'+teal+'"/>';
+ }
+ el('plot').innerHTML=svg('Job outcomes at +'+h,b);
+ const cells=arr=>arr.map(v=>'<td>'+v+'</td>').join('');
+ el('samples').innerHTML=data.names.map((n,j)=>{
+   const k=e.choice[j],pay=e.pay[k],u=pay-(t<5120?2*(e.level[j][12]-e.goal)**2:0);
+   return '<tr aria-current="'+(j===m)+'"><th scope="row">'+n+'</th>'+cells([e.port[j]+1,e.horizon[j],k+1,...[e.pred[j][k],pay,e.future[j][k],e.actual[j][k],u].map(fmt)])+'</tr>'
+ }).join('');
+ const vector=v=>v.map(fmt).join(' ');
+ el('sensors').textContent='Cue     '+vector(e.cue)+'\nMemory  '+vector(e.mem)+'\nReading '+vector(e.reading[p])+'\nSlopes  '+vector(e.beta[m]);
+ el('options').innerHTML='<div class="scroll"><table class="diagnostic"><thead><tr><th>Job</th><th>Pay forecast</th><th>Pay</th><th>Level forecast</th><th>Level replay</th><th>Option vector</th></tr></thead><tbody>'+e.pay.map((v,j)=>'<tr><th>'+(j+1)+'</th>'+cells([fmt(e.pred[m][j]),fmt(v),fmt(e.future[m][j]),fmt(e.actual[m][j]),vector(e.opts[j])])+'</tr>').join('')+'</tbody></table></div>';
+}
+for(const node of document.querySelectorAll('select'))node.addEventListener('change',replay);
+el('cursor').addEventListener('input',replay);
+replay();
+</script></body></html>

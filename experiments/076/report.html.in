@@ -1,0 +1,160 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>076 · Making a memory from movement</title>
+<style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.controls label{flex:1;min-width:126px}.controls select{width:100%;padding-inline:6px}
+.controls .wide{min-width:192px}#request,#input,#probe{font:14px/1.7 var(--mono);overflow-wrap:anywhere}
+#examples tr[aria-current=true]{background:var(--pale);font-weight:600}
+#chart,#map{min-width:390px}.pair figure{min-width:0}
+@media(max-width:850px){.pair{grid-template-columns:1fr;gap:0}}
+#timeline{min-width:760px}#job,#input,#request,#probe{font:14px/1.7 var(--mono);overflow-wrap:anywhere}#focus{font-weight:600}.controls{align-items:flex-end}#examples tbody th{white-space:nowrap}
+</style></head><body><header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#loop">Mechanism</a><a href="#findings">Results</a><a href="#inspect">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title">
+<div class="kicker">Experiment 076 · 29 December 2026</div>
+<h1>Can a change in what movement does tell a unit what belongs together?</h1>
+<div class="verdict held">Held · useful grouping without object markers</div>
+<p class="lead">A learner grouped a stream of movements by how well one prediction explained their effects. When sensors changed, those memories reduced decision regret by 0.179–0.211 per choice compared with overlapping windows. The original reader still worked. The learner still knew when storage ended and a request began.</p>
+<div class="pair"><figure>$thumb<figcaption>During the sensor change. Effect infers boundaries, Rolling considers every 20-tick window at four-tick intervals, and Given receives the true boundaries. Blind takes the first option.</figcaption></figure>
+<figure>$alt<figcaption>Overlap is the fraction of ticks shared by the retrieved and requested intervals out of all ticks in either interval. A miss scores zero. Exact recall earns no special bonus.</figcaption></figure></div>
+<p class="note">Motion or Tone names the first and last content stream. The other stream appears in the middle. Numbers are objects per scan. Higher is better in both charts. Whiskers and brackets give descriptive 95% percentile intervals from 20,000 paired resamples of 12 whole lives per setting. Settings share random draws.</p></div>
+<section id="loop"><div class="kicker">01 / Mechanism</div><h2>The display stays the same. The controls change.</h2>
+<p>Imagine using a series of unfamiliar devices behind the same display. Every movement produces a reading. Somewhere in the stream the same movement starts having a different effect. You later operate one device again through a replacement display. Can you use a memory of what happened while you were operating it?</p>
+<p>In <a href="../075/report.html">075</a> a clock marked each object. Here an object lasts 12–28 movements. The sensor frame stays fixed throughout storage. Jobs, tags and content are fresh every tick, with no cue announcing a boundary. Only the mapping from movement to reading changes there.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 960 332" role="img" aria-label="A worker produces movements and readings. The grouping unit compares one prediction with two and forms intervals. A slower forecast guides retention. A new set of movements retrieves a memory. A final choice returns a single reward.">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#8ce4d5"/></marker></defs>
+<g fill="#204754" stroke="#8ce4d5"><rect x="14" y="65" width="190" height="78" rx="9"/><rect x="246" y="65" width="197" height="78" rx="9"/><rect x="488" y="65" width="211" height="78" rx="9" fill="#006e6a"/><rect x="488" y="216" width="211" height="78" rx="9"/><rect x="747" y="216" width="198" height="78" rx="9" fill="#78482e"/></g>
+<g fill="white" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="17">
+<text x="109" y="97">Work movement</text><text x="109" y="122">Sensor reading</text>
+<text x="344" y="97">Fit one map or two</text><text x="344" y="122">Cut at peaks in gain</text>
+<text x="594" y="97">Sum within intervals</text><text x="594" y="122">Keep useful records</text>
+<text x="594" y="248">Retrieve by effects</text><text x="594" y="273">of movement</text>
+<text x="846" y="248">Score eight actions</text><text x="846" y="273">Choose one</text>
+<g fill="#8ce4d5" font-size="16"><text x="109" y="34">Job + work prediction</text><text x="594" y="34">Tag + slow forecast</text>
+<text x="213" y="244">20 new movements on an earlier device</text>
+<text x="213" y="267">The display may have changed</text>
+<text x="831" y="92">One payoff teaches</text><text x="831" y="115">reading and storage</text></g></g>
+<g stroke="#8ce4d5" stroke-width="2" fill="none" marker-end="url(#arrow)"><path d="M109 42V65"/><path d="M204 104H246"/><path d="M443 104H488"/><path d="M594 42V65"/><path d="M594 143V216"/><path d="M397 254H488"/><path d="M699 255H747"/><path d="M846 216V137H699"/></g></svg></div>
+<figcaption>Schematic. Local regression predicts work, groups sensory effects, builds an address, anticipates demand and reads the retrieved content. Those roles and the wiring are supplied.</figcaption></figure>
+<h3>When should two observations share a memory?</h3>
+<p>At every fourth tick with enough context, Effect fits one movement-to-reading map over 24 ticks. It also fits separate maps on the first and last 12. It subtracts the two fits’ combined penalized error from the single fit’s error. A peak within two candidate positions on each side marks a boundary. This can take 20 ticks of later storage evidence. No request data enter that decision.</p>
+<p>Within each proposed interval the learner combines the observed tags and content. A slower unit forecasts demand from two previous context readings. That forecast helps decide which four or sixteen records to keep. A quarter of the slots are reserved at random. Each record has an address formed by predicting readings from movements and then predicting movements from readings, as in <a href="../074/report.html">074</a>.</p>
+<p>At request time the learner takes 20 new movements and finds the closest saved address. If the cosine similarity reaches .65, it uses the record’s content and a learned gain to score eight final actions. Otherwise it chooses the first. Only its chosen payoff teaches reading and retention. Better guesses about future demand therefore affect what is available next time.</p>
+<details><summary>What the world supplies and what it costs</summary>
+<p>Storage has 320 or 1,280 ticks. Durations are shuffled pairs summing to 40. Every tick carries an independent Gaussian tag pair and eight content values, either positions of a moving point or samples of a sinusoid. The hidden object tag is the normalized sum. Its content is the sum divided by square root duration. The learner sees a rotated noisy tag and noisy content and applies these aggregation rules on its own intervals.</p>
+<p>The requested object favors alignment in either direction with a rotating context, with probabilities proportional to the exponential of six times absolute alignment. Positive alignment uses the object’s content. Negative alignment uses unrelated content. Each candidate action is a unit vector and its payoff is the dot product with this noisy target. Only the evaluator sees all eight scores. Informative requests are those with positive alignment.</p>
+<p>The worker uses Spare from 075. It learns a fixed work map from chosen actions, predicts a movement for target one and varies the command in a direction preserving that prediction. Six control coordinates influence six readings via two effective directions. The same movements, measurement noise and work costs apply to all methods. The first 64 scans use random calibration, included in lifetime cost. Mean summed squared work miss per scan was 28.46 or 108.82. Mean squared lengths summed to about 2,040 or 7,800.</p>
+<p>Each life has 1,536 scans. Motion uses a linear response and Tone a saturating one during storage. In scans 512–1,023 the content type changes and requests use a fresh sensor frame, the opposite response law and a random rotation before unequal gains. The original conditions return at 1,024. No flag or fit reset occurs. Old freezes only Effect’s reader before scan 512, then reads live memories.</p>
+<p>Unit ridge regularization applies throughout. Cross-scan fits retain .8 of their accumulated moments per 64 scans. The five storage features are a bias and the four tag by forecast products. Reader features multiply them by the retrieved content’s dot product with the chosen command. The retrieved slot gets the reduction in squared error of that dot product against predicting zero. Other retained slots get zero credit.</p>
+<p>Effect checks 75 or 315 split points with three six-coordinate solves per point. Each kept address uses two additional fits, as does the query. The stored record contains 36 address, two tag and eight content values plus priority. Search compares four or sixteen records. The implementation batches whole scans with cumulative sums and evaluates candidate priorities before storing the winners. Temporary memory grows with scan duration. The object buffer clears between scans. This is a bounded experiment with a supplied scale, no claim of constant space on an unbounded stream.</p></details></section>
+<section id="findings"><div class="kicker">02 / Evidence</div><h2>Grouping improved the action, even with imperfect recall</h2>
+<p>Regret is the best available payoff minus the payoff obtained. The tables subtract Effect’s regret from the comparison’s regret. Positive numbers favor Effect. The unit did better than every unmarked alternative across both content orders and loads. Given still did better by 0.130–0.169 during the change.</p>
+<h3>During the sensor and content change</h3>$changed
+<p class="note">Sight splits on changes in mean readings. Earlier uses Effect’s cuts from the preceding scan. Clock cuts every 20 ticks. Rolling overlaps windows. Given knows the boundaries. Random retains records indiscriminately using Effect’s cuts. Blind uses no memory.</p>
+<h3>What survived storage?</h3>$paths
+<p class="note">Mean candidate count, best overlap among retained records and overlap of the actual retrieval. The two overlap columns use informative requests during change. Each score ranges from zero to one. Candidates include all windows considered, even if discarded.</p>
+<p>Rolling considered 76 or 316 windows, about five times as many as Effect. With the same number of slots, its retrieved records overlapped the intended interval by .134–.182 on average. Effect reached .419–.443. This comparison leaves open whether a rolling memory that actively avoids duplicate windows would do as well.</p>
+<h3>The original reader still helped</h3>$tests
+<p class="note">Early windows use the first 128 scans after each switch. Old uses Effect’s current stored records and recognition. The original reader remains useful even as the storage policy continues learning.</p>
+<details><summary>Lifetime comparisons, forecasts and timing</summary>$life
+<p>Life includes calibration. Start, Change and Return are consecutive thirds. Useful and Independent divide Change by the hidden payoff source. MSE is the mean squared error of the chosen payoff prediction. Candidates count all proposed records. Best and got give mean retained and retrieved overlap on informative requests.</p>$details</details>
+<p class="note">All 48 histories retained. See the <a href="PROTOCOL.md">protocol</a>, <a href="summary.json">seed results</a> and <a href="audit.py">independent checks</a>.</p></section>
+<section id="inspect"><div class="kicker">03 / Replay</div><h2>Which part of the stream became a memory?</h2>
+<p>Start with Partial recall. Then select Effect ahead or Rolling ahead and switch between the two methods. The orange line shows the interval that actually mattered. Watch which records the learner retained and which one it used.</p>
+<div class="panel"><div class="controls">
+<label>First stream · objects<select id="world"></select></label><label>Seed<select id="seed"></select></label>
+<label class="wide">Example<select id="tick"></select></label><label>Method<select id="model"></select></label>
+<label>Request step<select id="step"></select></label></div>
+<p class="output" aria-live="polite" id="focus"></p>
+<figure><div class="scroll"><div id="timeline"></div></div>
+<figcaption>Time in storage ticks. The first two traces show one sensor coordinate and the improvement from fitting separate maps, each scaled to its own range. Sight shows its own gain. Other methods show the motor gain for reference. Marks in the next two rows indicate true boundaries and proposed boundaries, or window ends for Rolling. Only Given uses true boundaries. Teal shows stored records. The final row shows the retrieved one.</figcaption></figure>
+<div class="pair"><figure><div class="scroll"><div id="map"></div></div><figcaption>Each bar is one retained slot’s similarity to the request. The dashed line is the .65 threshold. A ring marks the winning slot. Slots are ordered by storage ranking, including the random reserve.</figcaption></figure>
+<figure><div class="scroll"><div id="chart"></div></div><figcaption>Predicted payoff in teal and actual payoff in orange for each action. Shading marks the choice. Only the chosen payoff was observed. The vertical scale varies by example.</figcaption></figure></div>
+<h3>What the reader received</h3><p id="input"></p><p id="probe"></p><p id="request"></p>
+<div class="scroll"><table id="examples" class="diagnostic"><thead><tr><th>Method</th><th>Interval</th><th>Overlap</th><th>Action</th><th>Predicted</th><th>Payoff</th><th>Regret</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Intervals show start and exclusive end. Examples include both transitions, scan zero, the largest positive and negative payoff gaps between Effect and Rolling on informative changed requests, the best gain over Blind with overlap between .15 and .65, and the largest gap to Given in retained overlap. Extremes are illustrations. Old is available only from 512.</p></div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep the local test for a change in consequences</h2>
+<p>A prediction about how movement changes sensation can also organize evidence for a later action. The system inferred useful groupings without object labels, and competition guided by a slower forecast improved the use of limited storage. The frozen reader could use the result.</p>
+<p>The system still receives a window scale close to typical durations, a rule for combining content and an explicit request phase. The two streams share the same task and geometry. The evidence supports using this grouping mechanism under those conditions. It leaves autonomous selection of temporal scale and enduring memory across scans open.</p></section>
+</main><footer><a href="../../index.html#experiments">← All experiments</a><a href="../../README.md">Reproduction</a><a href="../../EVIDENCE.md">Decision record</a></footer>
+<script id="data" type="application/json">$data</script><script>
+const D=JSON.parse(document.getElementById('data').textContent),el=k=>document.getElementById(k),val=k=>+el(k).value;
+const worlds=Object.keys(D.cases),rows=()=>D.cases[worlds[val('world')]][val('seed')],row=()=>rows()[val('tick')];
+function set(k,items){el(k).replaceChildren(...items.map((s,j)=>new Option(s,j)))}
+set('world',worlds.map(k=>k.replace(/(\d+)/,' · $$1')));set('seed',Array.from({length:12},(_,i)=>87600+i));set('model',D.models);set('step',Array.from({length:20},(_,i)=>i+1));
+function reset(){const j=val('tick');set('tick',rows().map(r=>r.label+' · '+r.t));el('tick').value=j;pick()}
+function valid(r,i){return i!==8||r.t>=512}
+function pick(){
+ const r=row();D.models.forEach((name,i)=>el('model').options[i].disabled=!valid(r,i));
+ if(!valid(r,val('model')))el('model').value=0;
+}
+const fmt=x=>x.toFixed(4),vec=x=>x.map(fmt).join('  '),teal='#006e6a',red='#b84425';
+const start=title=>'<svg viewBox="0 0 460 260" role="img" aria-label="'+title+'"><g font-size="13" text-anchor="middle" fill="#122e38">';
+function timeline(r,m,a){
+ const x=v=>132+798*v/r.length,truth=r.truth,sight=m===1;
+ let svg='<svg viewBox="0 0 956 332" role="img" aria-label="Sensor, split gains, true and proposed boundaries, requested, kept and used intervals"><g font-family="Helvetica,Arial,sans-serif" font-size="14" fill="#122e38">';
+ const line=(d,c,w)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'"/>';
+ svg+='<rect x="'+x(truth[0])+'" y="7" width="'+(x(truth[1])-x(truth[0]))+'" height="282" fill="#fbe4d4"/>';
+ ['Sensor 1',sight?'Sight gain':'Effect gain','True cuts',m===4?'Window ends':'Proposed cuts','Requested','Kept','Used'].forEach((v,i)=>{
+ const q=[38,100,146,177,209,242,274][i];svg+='<text x="8" y="'+(q+5)+'">'+v+'</text>'+line('M132 '+q+'H930','#ccd5d0',1);
+ });
+ function trace(arr,first,by,mid,color){
+ const mx=Math.max(...arr),mn=Math.min(...arr),scale=51/Math.max(.00001,mx-mn);
+ return line(arr.map((v,i)=>(i?'L':'M')+x(first+i*by)+','+(mid+25-(v-mn)*scale)).join(''),color,1.45);
+ }
+ svg+=trace(r.sensor,0,1,38,'#536f94')+trace(sight?r.sight:r.curve,12,4,100,teal);
+ for(const v of r.models[5].cuts)svg+=line('M'+x(v)+' 136v20',red,1.6);
+ for(const v of a.cuts)svg+=line('M'+x(v)+' 167v20',teal,1.6);
+ const bar=(z,y,c)=>line('M'+x(z[0])+' '+y+'H'+x(z[1]),c,11);
+ svg+=bar(truth,209,red);
+ for(const v of a.slots)svg+=bar(v,242,teal);
+ if(a.win>=0)svg+=bar(a.slots[a.win],274,'#122e38');
+ for(let i=0;i<=8;i++){const t=i*r.length/8;svg+='<text text-anchor="middle" x="'+x(t)+'" y="314">'+t+'</text>'}
+ el('timeline').innerHTML=svg+'</g></svg>';
+}
+function draw(){
+ const r=row(),m=val('model'),h=val('step'),a=r.models[m],w=a.win,y=r.actual,p=r.pred[m],j=r.choice[m];
+ const loss=i=>Math.max(...y)-y[r.choice[i]];
+ function interval(v){return v.win<0?'—':v.slots[v.win].join('–')}
+ function overlap(v){
+ if(v.win<0)return 0;
+ const [lo,hi]=v.slots[v.win],[l,b]=r.truth;
+ return Math.max(0,Math.min(hi,b)-Math.max(lo,l))/(Math.max(hi,b)-Math.min(lo,l));
+ }
+ el('focus').textContent=D.models[m]+' · scan '+r.t+' · '+(r.useful?'informative':'independent')+' · requested '+r.truth.join('–')+' · retrieved '+interval(a)+' · overlap '+fmt(overlap(a));
+ el('input').textContent='Step '+(h+1)+' / movement '+vec(r.moves[h])+' / response '+vec(r.responses[h]);
+ el('probe').textContent='Context forecast '+vec(r.forecast)+' / gain '+fmt(a.gain)+' / '+(w>=0?'retrieved content '+vec(a.value):'no content');
+ el('request').textContent='Chosen action '+vec(r.cmd[j]);
+ timeline(r,m,a);
+ let s=start('Similarity to the request by retained slot'),n=a.slots.length;
+ const yy=v=>125-94*v;
+ if(n===0)s+='<text x="230" y="130">Blind uses no memory.</text>';
+ else{
+ for(const q of [-1,0,1])s+='<path d="M38 '+yy(q)+'H450" stroke="#c6d4d2"/><text x="20" y="'+(yy(q)+5)+'">'+q+'</text>';
+ a.sim.forEach((v,i)=>{
+ const x=38+(i+.5)*406/n;
+ s+='<path d="M'+x+' 125V'+yy(v)+'" stroke="'+teal+'" stroke-width="'+Math.min(42,280/n)+'"><title>'+a.slots[i].join('–')+' · '+fmt(v)+'</title></path>';
+ if(i===w)s+='<circle cx="'+x+'" cy="'+yy(v)+'" r="6" fill="none" stroke="'+red+'" stroke-width="2.5"/>';
+ s+='<text x="'+x+'" y="243">'+(i+1)+'</text>';
+ });
+ s+='<path d="M38 '+yy(.65)+'H450" stroke="#122e38" stroke-dasharray="4 3"/>';
+ }
+ el('map').innerHTML=s+'</g></svg>';
+ const scale=Math.max(1,Math.ceil(Math.max(...p.concat(y).map(Math.abs)))),cy=v=>125-94*v/scale;
+ s=start('Predicted and actual payoff by action');
+ s+='<rect x="'+(42+51*j)+'" width="42" y="10" height="243" fill="#e7eeea" rx="6"/>';
+ for(let q of [-scale,0,scale])s+='<path d="M35 '+cy(q)+'H452" stroke="#c6d4d2"/><text x="18" y="'+(cy(q)+5)+'">'+q+'</text>';
+ p.forEach((v,i)=>{
+  const x=63+i*51;
+  s+='<path d="M'+x+' '+cy(v)+'V'+cy(y[i])+'" stroke="#122e38"/><circle cx="'+x+'" cy="'+cy(v)+'" r="7" fill="'+teal+'"/><path transform="translate('+x+' '+cy(y[i])+')" d="M0 -5L5 0L0 5L-5 0Z" fill="'+red+'"/><text x="'+x+'" y="243">'+(i+1)+'</text>';
+ });
+ el('chart').innerHTML=s+'</g></svg>';
+ el('examples').tBodies[0].innerHTML=D.models.map((name,i)=>{
+   if(!valid(r,i))return '';
+   let c=r.choice[i];
+   return '<tr aria-current="'+(i===m)+'"><th scope="row">'+name+'</th>'+[interval(r.models[i]),fmt(overlap(r.models[i])),c+1,fmt(r.pred[i][c]),fmt(y[c]),fmt(loss(i))].map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+ }).join('');
+}
+for(const k of ['world','seed'])el(k).addEventListener('change',reset);
+el('tick').addEventListener('change',pick);
+document.querySelectorAll('select').forEach(e=>e.addEventListener('change',draw));reset();el("tick").value=3;pick();draw();
+</script></body></html>

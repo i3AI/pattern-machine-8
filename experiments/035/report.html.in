@@ -1,0 +1,144 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>035 · Learning while a group is offline</title>
+<style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pair figure{margin-bottom:0}
+.controls label{min-width:133px;flex:1}
+#rows tr[aria-current=true],#packets tr[aria-current=true]{background:#def0ec;color:var(--teal)}
+#rows td,#packets td{font:14px var(--mono)}
+#plot{min-width:720px}
+#reading{margin:15px 0}
+@media(max-width:850px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#setup">Design</a><a href="#inspect">Replay</a><a href="#results">Evidence</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 035 · 28 December 2026</div>
+<h1>Can a group use a prediction rule learned while it was offline?</h1>
+<div class="verdict partly">Transfer held · unreliable without temporal structure</div>
+<p class="lead">While four sensors were disconnected, the rest of the network learned a new timing pattern. The unchanged receivers used it immediately. They cut pooled error by 76.8% on the first return tick, before seeing a new outcome. Shuffling time exposed a weakness. Feedback added 5.6% error, above the 5% limit.</p>
+<div class="pair"><figure>$thumb<figcaption>Ordered stream. Each point averages 20 seeds over 128 ticks. The timing rule changes at 4,096, A returns at 8,192 and the original rule returns at 12,288. Offline scores come from read-only queries.</figcaption></figure>
+<figure>$transfer<figcaption>Mean squared error saved for A against its own local predictor. Positive values indicate improvement. Whiskers show 95% intervals from resampling whole seeds. Joint has the same number of temporal weights as Shared.</figcaption></figure></div></div>
+<section id="setup"><div class="kicker">01 / Setup</div><h2>Predict before the first measurement arrives</h2>
+<p>In <a href="../034/report.html">034</a>, one group could help another after seeing four outcomes at the same instant. Here the upper unit must predict the next four shared states together, using only the last 16 measured states. The forecast for each tick arrives before the corresponding readings.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 960 372" role="img" aria-label="B observations produce sixteen past shared states. Four forecasts leave before any new outcomes arrive. Current inputs and old reader weights turn each forecast into four predicted readings. Only B and C train while A is disconnected.">
+<defs><marker id="end" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#81e2d3"/></marker></defs>
+<g fill="#214751" stroke="#81e2d3"><rect x="20" y="60" width="220" height="85" rx="8"/><rect x="325" y="60" width="310" height="85" rx="8" fill="#006e6a"/><rect x="720" y="60" width="220" height="85" rx="8"/>
+<rect x="20" y="221" width="220" height="88" rx="8"/><rect x="325" y="221" width="310" height="88" rx="8"/><rect x="720" y="221" width="220" height="88" rx="8" fill="#6a3d34" stroke="#ffbf93"/></g>
+<g fill="none" stroke-width="2.5" stroke="#81e2d3" marker-end="url(#end)">
+<path d="M130 221V151"/><path d="M240 101H319"/><path d="M635 101H714"/><path d="M830 145V214"/><path d="M635 263H714"/></g>
+<g text-anchor="middle" fill="white" font-size="20">
+<text x="480" y="31" font-weight="bold">One slow update for every four fast observations</text>
+<text x="130" y="95">16 past estimates</text><text x="130" y="123">Two values each</text>
+<text x="480" y="95">Learn their time pattern</text><text x="480" y="123">256 weights</text>
+<text x="830" y="95">Next four estimates</text><text x="830" y="123">Issued together</text>
+<text x="130" y="256">Past B outcomes</text><text x="130" y="285">Four at each tick</text>
+<text x="480" y="256">Current inputs at A</text><text x="480" y="285">No current outcomes</text>
+<text x="830" y="256">A’s original reader</text><text x="830" y="285">Predict four readings</text>
+<text x="480" y="189" font-size="17" fill="#81e2d3">The forecast stays fixed throughout the block.</text>
+<text x="480" y="348" font-size="18" fill="#c4deda">During A’s absence, B and C keep learning. A’s predictions are evaluated in isolation.</text></g></svg></div>
+<figcaption>Schematic of Shared during the absence. The lower reader still needs its own current input. We test prediction of the response to that input. The system does not forecast the input itself.</figcaption></figure>
+<p>Twelve units see different inputs. A sees four oscillating phases. C sees four symbol streams. B sees two of each. Two hidden signs influence all three groups. Each unit learns how strongly the signs affect its own response. B combines its four observed errors into a two-number estimate. We supply the choice of B. The units never see the signs or their memberships.</p>
+<p>At tick 4,096 the timing pattern changes and A goes offline. For the next 4,096 ticks, neither A’s inputs nor its outcomes can train any part of the network. B and C learn the new pattern. We then reconnect A and score the first predictions. Another 4,096 ticks later the old pattern returns, without warning.</p>
+<h3>What should the slower unit learn from?</h3>
+<p><strong>Shared</strong> learns to predict B’s next estimates. <strong>Joint</strong> uses the same forecast architecture and history but learns from errors on the eight actual readings available each tick. <strong>Direct</strong> learns separate predictions for each endpoint sensor from the same history. It gets eight times the temporal weights. While A is offline only Shared and Joint can change the temporal rule used by A.</p>
+<p><strong>Frozen</strong> keeps the old timing rule. <strong>Old</strong> keeps the old sensory readers while the timing rule continues to learn. <strong>Copy</strong> repeats the most recent estimate. <strong>Late</strong> delivers the preceding block’s forecasts. <strong>Local</strong> removes feedback. <strong>Live</strong> waits for B’s current outcomes and shows how much simultaneous evidence could help.</p>
+<details><summary>Signals, schedules and learning rules</summary>
+<p>Each of 20 seeds generates two paired lifetimes of 16,384 ticks. Inputs are unit vectors. An oscillator advances with a period between 7 and 23 ticks plus jitter of SD .08 radians. An independent symbol selects one of the four signed axes uniformly. Each group has two sensors per hidden sign. Each output is the dot product of its input with b + z v plus independent noise of SD .06. Private random vectors b and v have lengths .45 and .9. The hidden sign z takes values −1 and +1.</p>
+<p>After 16 independent initial values, the first sign copies its value five ticks ago and the second inverts its value eleven ticks ago. Each update reverses independently with probability .08. The middle rule inverts the seven-tick value and copies the thirteen-tick value. No sign history resets. In Scrambled we jointly permute sign pairs within each 4,096-tick period, retaining inputs, noise, loadings and schedules. This preserves the pair frequencies and synchronous grouping.</p>
+<p>Every 32 ticks balance A→B, B→A, B→C and C→B in random order. During the absence use only B→C and C→B. The lower rule is unchanged from 034. Each unit learns its own response with two weights and its sensitivity to the shared state with a two-by-two matrix. For each candidate state, the four donor sensitivities predict the donors’ residuals above Local. Solve the two-variable least-squares problem with .25 added to the diagonal and clip the state to ±2. B’s estimate always uses pre-update weights. Only the active recipient learns sensitivity. Both active groups update their baselines.</p>
+<p>The upper unit stores the latest 16 B estimates, newest first and padded with zeros. Each of eight output rows predicts by dot product with those 32 history features, clipped to ±2. The four forecasts issue before the block. The receiving weights can change between ticks. After the block, Shared updates each row from the difference between the actual and forecast B estimate. Joint instead multiplies the eight output errors by their sensitivity vectors, sums and divides by .25 plus the sum of squared sensitivity norms. Direct predicts two coefficients per sensor and lead, then applies them to the current input to produce a correction to Local. Its update uses the input times the history as features.</p>
+<p>All updates add learning rate times error times features divided by one plus squared feature norm, clipping weights to ±2. Rates are .02 for the private baseline and .16 elsewhere. Only lower sensitivity weights have random initial values, Gaussian SD .25. The upper unit receives no reconstructed training target from its own predictions. The schedule of updates, history width, linear rule family, reference group, capacity and timing are supplied.</p></details>
+<details><summary>Storage, computation and traffic</summary>
+<p>Shared adds 256 weights to 72 in the lower population. At double precision that is 2,624 bytes. Add 32 history numbers, eight forecast values and eight actual values before the next update, bringing persistent and buffered values to 3,008 bytes before indexing or scratch space. Eight 32-term dot products and eight normalized row updates occur per four ticks. There is no history search. Joint has the same weight count but requires downstream error information. Direct has 2,048 temporal weights, plus the lower population. The frozen controls copy 256 timing or 48 endpoint weights for evaluation.</p>
+<p>One lower encounter uses four sets of five numbers up and four sets of two down. B’s estimate, when it is the recipient, needs its own four sets of five unless co-located. Sending the B state to the slower unit adds two numbers per tick. Returning the predicted state to one active group adds four two-number deliveries per tick, or one broadcast if available. These are logical payloads, excluding routing and evaluation probes. The implementation computes both endpoints even when only one can learn.</p></details></section>
+<section id="inspect"><div class="kicker">02 / Measured examples</div><h2>Inspect a forecast issued four ticks at a time</h2>
+<p>Select a block and a lead. The left plot shows the two coordinates of B’s history and Shared’s four forecasts. The right plot shows what the selected model predicts for the four sensors. The actual measurements are shown for scoring.</p>
+<div class="panel">
+<div class="controls"><label>Temporal order<select id="case"><option>Ordered</option><option>Scrambled</option></select></label>
+<label>Seed<select id="seed"></select></label><label>Block<select id="block"></select></label>
+<label>Receiver<select id="group"><option value="0">A · phases</option><option value="1">C · symbols</option></select></label>
+<label>Model<select id="model"></select></label></div>
+<label id="caption" for="lead">Lead</label><input type="range" min="0" max="3" value="0" id="lead">
+<div class="controls"><button id="back">← Previous lead</button><button id="next">Next lead →</button><button id="failure">Worst A tick</button><button id="toggle">Shared / Direct</button></div>
+<div class="output" id="reading" aria-live="polite"></div>
+<div class="scroll"><svg id="plot" viewBox="0 0 920 262" role="img" aria-label="Historical and predicted estimates in two coordinates, with four forecast and measurement pairs"></svg></div>
+<p class="note">Left, teal and blue are the two learned coordinates. Dotted lines show forecasts, circles show B’s later estimates, and the shaded band marks the selected lead. Right, rust diamonds show the selected forecast, teal circles the outcome and short strokes the Local prediction. The scales adapt independently.</p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Lead</th><th>Tick</th><th>Shared forecast</th><th>B estimate after observation</th><th>Training pair</th></tr></thead><tbody id="packets"></tbody></table></div>
+<p id="inputs" class="note"></p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Method</th><th>Four predictions</th><th>Four measurements</th><th>Mean squared error</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">Worst A tick maximizes Shared’s extra squared error over Local across the entire selected A lifetime. Live has access to additional evidence. Seed 83508 is the one ordered run that missed the combined criteria.</p></div></section>
+<section id="results"><div class="kicker">03 / Registered results</div><h2>The new rule reached a reader that had missed every example</h2>
+<p>Late in A’s absence, Shared saved 60.48% [59.25, 61.78] of A’s Local squared error. All 20 seeds improved, with savings of 59.0%, 60.0%, 62.5% and 60.3% at leads one through four. Joint saved 58.53%. The paired advantage for Shared was 1.95 percentage points [1.54, 2.36]. Direct added 17.3% error. The two methods that could share a timing rule both transferred it.</p>
+<p>At tick 8,192, before any A update, Shared helped 19/20 seeds. The mean of seed savings was 69.9%, and pooling the errors across seeds gave 76.8%. Over the first four ticks, 19/20 improved. Seed 83508 saved 90.3% on the first tick but lost 3.8% across the block. It was the only ordered seed to miss the combined transfer and retention criteria.</p>
+<p>Across active endpoints, Shared saved 55.5%, about five points more than Joint. It still made larger errors than Local on 14.9% of group ticks. At the end, Old saved 52.1% for A and 52.3% for C. Live saved 96.6% for both. The timing predictor did not prevent the original population from interpreting simultaneous readings.</p>
+<h3>Two failures limit the result</h3>
+<p><strong>Loss of order.</strong> Scrambling time preserved the instantaneous relationship. Live still saved 96.7% on both groups at the end. Shared added 5.58% [5.49, 5.67] error across active groups, missing the 5% limit. Joint added 3.20%. Unconditional use of the temporal signal failed this test.</p>
+<p><strong>Return of the original law.</strong> During the first 128 ticks after the old rule resumed, Shared added 27.7% error on active groups. Frozen, using the timing weights we had deliberately saved before the change, reduced error by 50.1%. A working old rule existed. The live learner had no way to retrieve it. The comparison gives the evaluator knowledge of when to save the rule.</p>
+<details><summary>Scoring, windows and acceptance tests</summary>
+<p>For each seed, sum squared errors across four sensors and ticks. Savings equal one minus model error divided by Local error. We average seeds equally. Pooled savings instead divide total errors across all seeds. Harm counts ticks on which the group’s sum of squared errors exceeds Local’s. Each interval uses 20,000 paired whole-seed resamples. The descriptive 95% intervals have no multiple-testing adjustment.</p>
+<p>Active means whichever endpoint group trains with B. Each tick A and C are also scored separately, including read-only probes. Initial, Absent, Continued and Final are the last 1,024 ticks of each quarter. Law change, Reconnected and Reversal are the first 128 ticks of the last three quarters. First tick and First block start at 8,192. A may not be scheduled to train immediately. The first query is always made before it resumes learning.</p>
+<p>Require 30% late transfer on A, positive lower bounds over Copy, Late, Frozen and Direct, positive savings at all leads, 16 first-block wins and 20% pooled first-tick savings. Require 30% on C late during absence and on both endpoints late in the next two quarters. Require 20% final Old and 80% final Live on both. At least 16 seeds must jointly improve on A during absence and on its first block, retain positive final Old and reach 80% final Live on both.</p>
+<p>Require 15% active savings on Ordered and a maximum 5% added error on Scrambled, with 80% final Live on both in Scrambled. Prefer Shared’s training target only with positive lower bounds over Joint on absent A and active Ordered. Every gate passed except the Scrambled cost limit.</p>$overview</details>
+<details><summary>Matched comparisons and all 20 ordered seeds</summary><p>Differences are percentage points in savings relative to the same baseline. Old min and Live min take the weaker endpoint on the final window. Joint criteria refers to the combined per-seed tests.</p>$contrasts$wins</details>
+<details><summary>Every method, outcome and harm rate</summary><p>Mean squared error is per recipient sensor. Local has zero savings by definition. Wins count positive savings within a seed.</p>$metrics</details>
+<details><summary>Performance by forecast lead</summary><p>Each lead is measured from the last available B estimate. These are per-group savings in windows that include at least 128 ticks.</p>$leads</details>
+<details><summary>Reproduction audit</summary>
+<p>All 40 lifetimes were retained. We reconstructed each of the 655,360 ticks independently, including both endpoints, pre-update states, four forecast leads, direct learning and the frozen readers. Maximum absolute difference from stored forecasts was below 0.00000012. We regenerated the schedules and matched streams, checked the time permutation, recalculated primary losses, harm rates and intervals, and changed inactive A data, first-block outcomes and future inputs in seed 83500. A’s absence left the learned trajectory unchanged under the perturbation. No changed future outcome altered the forecasts issued for the return block.</p></details></section>
+<section id="diagnosis"><div class="kicker">04 / Exploratory checks</div><h2>Did the extra signal point in the wrong direction?</h2>
+<p>We separated two contributions to the error saved. A correction helps when it points toward the outcome. Its squared size is a cost. With shuffled time, Shared earned just 0.04 points for alignment and spent 5.62 points on correction size. The forecasts varied without tracking the errors they needed to correct.</p>
+<p>The law change had a different signature. During those first 128 ticks, alignment still earned 17.9 points. The corrections cost 46.3 points. Old expectations remained too strong for the changed evidence.</p>
+<details><summary>Decomposition for both ways of teaching the forecast</summary><p>Define e as outcome minus Local and d as model prediction minus Local. Divide twice the sum of e times d and the sum of d squared by the same sum of e squared. The first term minus the second is the registered savings, here in percentage points across active groups. Change and Reversal each span 128 ticks.</p>$energy</details>
+<p><strong>First active encounter.</strong> A was actually scheduled at tick 8,192 in 13/20 seeds. Every first encounter occurred by 8,197. Scoring just those first active A responses gave 19/20 wins and 71.6% pooled savings on Ordered, versus 7/20 wins and 16.7% extra error on Scrambled. This check was added after scoring.</p></section>
+<section id="decision"><div class="kicker">05 / Decision</div><h2>Keep the transferable forecast. Limit its influence.</h2>
+<p>A slower predictor can learn a temporal law from one group’s estimates and influence another group’s existing reader without recalibration. The same implementation supports immediate peer inference and temporal transfer. It still needs a supplied reference group, fixed timing, known history width and a synthetic family of shared effects.</p>
+<p>We have no reliable way to withdraw a forecast or recover a useful earlier rule immediately. Next, test partial evidence. If a reading contradicts one part of a forecast, can the same units correct that part while preserving a useful prediction for what remains hidden? Compare this with simply blending the whole forecast and reading.</p>
+<p><a href="PROTOCOL.md">Protocol and exploratory checks</a> · <a href="../../README.md">Reproduction</a> · <a href="../../EVIDENCE.md">Decisions</a></p></section></main>
+<footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../../index.html#goal">Progress toward the goal</a><span>Pattern Machine 8 · 035</span></footer>
+<script type="application/json" id="data">$data</script><script>
+const el=k=>document.getElementById(k),data=JSON.parse(el('data').textContent),fmt=v=>v.toFixed(3),vec=x=>x.map(fmt).join(', ');
+const blocks=()=>data.records[el('case').value][el('seed').value];
+for(const s of Object.keys(data.records.Ordered))el('seed').add(new Option(s,s));
+data.names.forEach((m,i)=>el('model').add(new Option(m,i)));
+blocks().forEach((b,i)=>el('block').add(new Option(b.name,i)));
+function draw(){
+ const b=blocks()[+el('block').value],m=+el('model').value,g=+el('group').value,j=+el('lead').value;
+ const y=b.y[j][g],p=b.p[j][g],t=b.start+j;
+ const info=d=>['A → B','B → A','B → C','C → B'][d];
+ el('caption').textContent='Lead '+(j+1)+' of 4';
+ el('reading').textContent='Tick '+t+' · Forecast issued after '+(b.start-1)+' · '+data.names[m]+' · '+(t>=4096&&t<8192?'A offline':('Active pair '+info(b.d[j])));
+ el('inputs').textContent='Current inputs '+b.x[j][g].map((v,k)=>(g?'C':'A')+(k+1)+' ('+vec(v)+')').join(' · ');
+ const bound=Math.max(1,Math.ceil(Math.max(...[...y,...p[m],...p[7]].map(Math.abs))));
+ const H=Math.max(.5,Math.ceil(Math.max(...[...b.history,...b.codes,...b.actual].flat().map(Math.abs))*2)/2);
+ const X=i=>57+i*19,Y=v=>135-v/H*86,V=v=>721+165*v/bound;
+ let svg='<g font-family="Helvetica,Arial,sans-serif" font-size="17" fill="#122e38"><text x="10" y="23" font-weight="bold">B state · observed and forecast</text><text x="490" y="23" font-weight="bold">'+data.names[m]+' · '+(g?'C':'A')+' outcomes</text>';
+ svg+='<rect x="'+(X(16+j)-9)+'" y="40" width="18" height="182" fill="#e3f1ec"/>';
+ for(const v of [-1,0,1]){
+ svg+='<path d="M52 '+Y(v*H)+'H436M'+V(v*bound)+' 40V222" stroke="'+(v?'#ced6d1':'#51666a')+'"/><text x="44" y="'+(Y(v*H)+5)+'" text-anchor="end">'+v*H+'</text><text x="'+V(v*bound)+'" y="247" text-anchor="middle">'+v*bound+'</text>';
+ }
+ svg+='<path d="M'+(X(16)-9.5)+' 40V220" stroke="#51666a" stroke-dasharray="3 4"/><text x="57" y="247">−16</text><text x="'+X(14)+'" y="247">−1</text><text x="'+X(16)+'" y="247">+1</text><text x="'+X(19)+'" y="247">+4</text>';
+ for(let k=0;k<2;k++){
+ const c=['#006e6a','#536dac'][k];
+ for(let q=0;q<2;q++){
+ const seq=q?[b.history[15],...b.codes]:b.history;
+ svg+='<polyline points="'+seq.map((a,i)=>X(i+15*q)+','+Y(a[k])).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="2.5" stroke-dasharray="'+(q?'5 3':'none')+'"/>';
+ }
+ b.actual.forEach((v,i)=>svg+='<circle cx="'+X(16+i)+'" cy="'+Y(v[k])+'" r="4" fill="'+c+'"/>');
+ }
+ y.forEach((v,k)=>{
+ const a=V(v),z=65+k*45,h=V(p[m][k]);
+ svg+='<text x="500" y="'+(z+5)+'">'+(g?'C':'A')+(k+1)+'</text><path d="M'+a+' '+z+'H'+h+'" stroke="#b84425" stroke-width="2.5"/><path d="M'+V(p[7][k])+' '+(z-13)+'v26" stroke="#51666a" stroke-width="3"/><circle cx="'+a+'" cy="'+z+'" r="10" fill="#006e6a"/><path d="M'+h+' '+(z-7)+'l7 7-7 7-7-7Z" fill="#b84425" stroke="white"/>';
+ });
+ el('plot').innerHTML=svg+'</g>';
+ el('packets').innerHTML=b.codes.map((v,k)=>'<tr aria-current="'+(k===j)+'"><th>'+(k+1)+'</th><td>'+(b.start+k)+'</td><td>'+vec(v)+'</td><td>'+vec(b.actual[k])+'</td><td>'+info(b.d[k])+'</td></tr>').join('');
+ el('rows').innerHTML=p.map((v,k)=>'<tr aria-current="'+(m===k)+'"><th>'+data.names[k]+'</th><td>'+vec(v)+'</td><td>'+vec(y)+'</td><td>'+(v.reduce((s,q,i)=>s+(q-y[i])**2,0)/4).toFixed(5)+'</td></tr>').join('');
+}
+function move(i){el('lead').value=i;draw()}
+function select(){move(blocks()[+el('block').value].focus)}
+for(const key of ['case','seed','block'])el(key).onchange=select;
+el('group').onchange=el('model').onchange=draw;
+el('lead').oninput=draw;
+el('next').onclick=()=>move((+el('lead').value+1)%4);
+el('back').onclick=()=>move((+el('lead').value+3)%4);
+el('failure').onclick=()=>{el('model').value=0;el('group').value=0;el('block').value=7;select()};
+el('toggle').onclick=()=>{el('model').value=+el('model').value===0?5:0;draw()};
+select();
+</script></body></html>

@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who turned, the sensor or the world? · Pattern Machine 8</title><style>$css</style></head>
+<body id="top"><header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a>
+<nav><a href="#setup">Setup</a><a href="#architecture">Architecture</a><a href="#results">Results</a><a href="#examples">Compare cases</a><a href="#decision">Decision</a></nav></header>
+<main>
+<div class="title"><div class="kicker">Experiment 3 · 28 Dec 2026</div>
+<h1>Who turned, the sensor or the world?</h1>
+<span class="verdict partly">Partly held</span>
+<p class="lead">Three independent views identified 98.2% of single-sensor reversals and 71.7% of real turns. Comparing views protected forecasts even when the network could not name the cause. If all three sensors reversed together, the evidence was identical to a real turn.</p>
+<div class="score"><div><span class="tag">Private fault · forecast error</span><strong>0.282 → 0.082</strong>Equal averaging compared with excluding a conflicting view.</div><div><span class="tag">Full attribution test</span><strong>7 / 20</strong>Lifetimes meeting all three criteria. The target was 16.</div></div></div>
+<section><div class="kicker">01 / Objective</div><h2>One reading, two explanations</h2>
+<p>A dial starts to turn the other way. Did it really turn, or did the instrument change how it reports direction? We arranged for the affected instrument to send exactly the same sequence in both cases. Any rule confined to its history must give the same answer to both.</p>
+<p><a href="../002/report.html">Experiment 002</a> showed how easily a unit switches inputs when its code looks unusual. This time we let a unit check its interpretation against independently learned views of the same motion. We scored two abilities separately. Can it identify the cause? Can it protect the forecast?</p></section>
+<section id="setup"><div class="kicker">02 / Setup</div><h2>Three networks learn their own coordinates</h2>
+<p>Each network sees four noisy dials. The difference between two dial gaps reveals a slow angle. Only that angle is shared across networks. Each has its own random carriers, interference, sensor basis and wiring. The three units within each network use the <a href="../001/report.html">001 anchor rule</a>.</p>
+<figure class="arch" id="architecture"><div class="scroll">
+<svg viewBox="0 0 910 242" role="img" aria-label="Three networks learn separate codes. Two learned translations bring them into A’s frame. Pairwise disagreement filters the forecast and temporal surprise signals a possible world change.">
+<g fill="#1e4852" stroke="#71c6c0"><rect x="18" y="10" width="195" height="57" rx="5"/><rect x="18" y="92" width="195" height="57" rx="5"/><rect x="18" y="174" width="195" height="57" rx="5"/>
+<rect x="333" y="62" width="209" height="118" rx="5"/><rect x="663" y="22" width="226" height="79" rx="5"/><rect x="663" y="142" width="226" height="79" rx="5"/></g>
+<g stroke="#71c6c0" stroke-width="2" fill="none"><path d="M213 38H273V85H333M213 120H333M213 202H273V155H333M542 120H602V61H663M602 120V181H663"/></g>
+<g font-family="Helvetica,Arial,sans-serif" font-size="17" text-anchor="middle" fill="#f8f7f2">
+<text x="116" y="44">A · three units</text><text x="116" y="126">B · three units</text><text x="116" y="208">C · three units</text>
+<text x="438" y="95" fill="#9ce6dd">LEARNED MAPS</text><text x="438" y="124">Translate B and C</text><text x="438" y="149">into A’s coordinates</text>
+<text x="776" y="55" fill="#9ce6dd">Who disagrees?</text><text x="776" y="79">Exclude the odd view</text>
+<text x="776" y="175" fill="#ffba9e">Who was surprised?</text><text x="776" y="199">Flag a shared turn</text></g></svg></div>
+<figcaption>Architecture schematic · Each of the nine units has a private history. We supplied the grouping, designated A as the reference and assumed that two agreeing views are usually reliable.</figcaption></figure>
+<p>After 20 blocks of 1,024 ticks we froze the encoders and predictors. We fitted linear translations and the original external reader on blocks 16–19. The reader alone saw true directions. Blocks 20–23 set surprise thresholds. The decision rule received neither cause labels nor event times.</p>
+<p>In 20 new lifetimes we tested 48 matched events each, rotating which view was affected. At tick zero the underlying angle either continued or reversed. A faulty view could reverse alone, keep going during a real turn, or change gain. “All sensors turn” makes every view show the same reversal while reality continues.</p>
+<details><summary>How we read the two signals</summary>
+<p>We average squared differences over the latest six observations. A view is excluded only when it disagrees with both peers and they agree with each other. Separately, a shared turn is flagged when at least two views exceed their own threshold for error against a forecast issued 12 ticks earlier. Each threshold is the 99th percentile of that statistic during calibration. The length rule compares each code’s magnitude against its calibration median and uses the same temporal flag.</p>
+<p>The label is scored at tick 11. It must include the correct world flag and the exact faulty view, if any. A single-view alarm is a measure of surprise, not a classification. The timing and duration of straight segments are controlled. The six branches are matched counterfactuals, not six independent lifetimes. This is a frozen test of routing with three views and three pair comparisons.</p></details></section>
+<section id="results"><div class="kicker">03 / Findings</div><h2>Detecting a bad view was easier than identifying a turn</h2>
+<figure class="plot">$thumb<figcaption>Measured across 960 matched events per condition. Each of 20 lifetimes contributes 48 events.</figcaption></figure>
+$classification
+<p class="note">“Local alarm” counts surprises in the designated view. The next two columns require the complete diagnosis. A lifetime needed at least 80% correct for each reversal type and at most 5% false alarms with no event. Combined changes and gain were separate tests.</p>
+<p>The designated view sounded its alarm in exactly 67.5% of both private and real turns. Agreement supplied information its local history lacked. The length test caught gain faults but almost never localized a private reversal.</p>
+<h3>Forecasts after the first six observations</h3>
+$later
+<p class="note">Mean squared distance from the true direction 12 ticks ahead, for origins 6–63. Lower is better. Zero output scores 1. The privileged comparison excludes the known private fault. It has no external reference for a shared fault.</p>
+<p>For a private reversal, excluding a conflicting view reduced error by 0.199 versus averaging (95% paired interval 0.198–0.201) and 0.542 versus A alone (0.537–0.548). Mean harm relative to averaging was below 0.001 in both stable and world-turn cases, inside the 0.03 limit. The forecast test passed. We resampled whole lifetimes 20,000 times.</p>
+<details><summary>Immediate forecasts, origins 0–5</summary>$early<p>The first forecasts still reflect pre-turn motion. The test excludes prediction origins before the event.</p></details>
+<div class="panel" id="examples"><h3 style="margin-top:0">Replay the same turn with different causes</h3>
+<p>Change the case while keeping the seed and event fixed. Compare a real turn with a synchronized sensor reversal. Every forecast stays fixed and the target moves.</p>
+<div class="controls"><label>Seed<select id="seed"></select></label><label>Case<select id="case"></select></label><button id="twin">Compare with identical readings</button><button id="miss">Show a missed turn</button></div>
+<label>Event<input id="event" type="range" min="1" max="48" value="1"></label>
+<div class="output" id="readout" aria-live="polite"></div>
+<div class="scroll"><svg id="vectors" viewBox="0 0 820 177" role="img" aria-label="Measured message vectors at tick 11, followed by the peer forecast and true direction for tick 36"></svg></div>
+<p class="note">The first three circles show the aligned messages at tick 11. The last two compare the forecast issued at tick 24 with the target at tick 36. Arrows show direction and magnitude within each scale.</p>
+<details><summary>Numerical input messages at tick 24</summary><pre id="sensors"></pre></details>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Method</th><th>Forecast</th><th>Target</th><th>Sample error</th><th>Mean, origins 6–63</th></tr></thead><tbody id="rows"></tbody></table></div></div></section>
+<section><div class="kicker">04 / Lessons</div><h2>Agreement has a hard limit</h2>
+<p>The common sensor reversal and the real turn produced identical inputs and forecasts in every matched pair. Yet the peer forecast scored 1.560 in one and 0.062 in the other. An independent measurement, a trusted intervention or another source of evidence would be needed to distinguish those worlds.</p>
+<p>The result depends on a supplied group of three genuinely separate views. Three copies of one faulty instrument could agree just as readily. Nothing in the test establishes that the network can discover independence or maintain the translations as it keeps learning.</p></section>
+<section id="decision"><div class="kicker">05 / Decision</div><h2>Keep the evidence check, with limits</h2>
+<p>Use the peer rule as a conditional way to protect forecasts. A missed alarm should not be interpreted as proof that the world stayed still. The next architectural question is whether a unit can discover when multiple messages are merely copies of one source.</p>
+<p><a href="PROTOCOL.md">Protocol</a> · <a href="summary.json">Results and failures</a> · <a href="../../README.md">Reproduce</a> · <a href="../../EVIDENCE.md">Evidence ledger</a></p></section>
+</main><footer><a href="../../index.html#experiments">← All experiments</a><a href="#top">Back to top ↑</a></footer>
+<script id="payload" type="application/json">$data</script><script>
+const el=id=>document.getElementById(id), {names,models,runs}=JSON.parse(el('payload').textContent);
+const seed=el('seed'), kind=el('case'), slider=el('event'), fmt=n=>n.toFixed(3), pair=a=>'('+a.map(fmt).join(', ')+')';
+for(const s in runs)seed.add(new Option(s,s));
+for(const k in names)kind.add(new Option(names[k],k));
+kind.value='private';
+function update(){
+ const v=runs[seed.value].cases[kind.value][+slider.value-1];
+ el('readout').textContent='Event '+slider.value+' · Designated view '+'ABC'[v.view]+' · Excluded '+(v.private.map(i=>'ABC'[i]).join(', ')||'none')+' · '+(v.world?'World turn flagged':'No world alarm')+' · '+(kind.value==='common'?'Indistinguishable control':v.correct?'Correct':'Miss');
+ const labels=['View A','View B','View C','Peer forecast','Target'];
+ el('vectors').innerHTML=[...v.inputs,v.guess[3],v.target].map((p,i)=>{
+  const x=82+164*i,scale=i<3?28:42,color=i===4?'#b84425':'#006e6a',a=x+scale*p[0],b=76-scale*p[1];
+  return '<circle cx="'+x+'" cy="76" r="55" fill="#edf4f1" stroke="#bed6cc"/><path d="M'+x+' 76L'+a+' '+b+'" stroke="'+color+'" stroke-width="3"/><circle cx="'+a+'" cy="'+b+'" r="5" fill="'+color+'"/><text x="'+x+'" y="160" text-anchor="middle" fill="#122e38" font-size="15">'+labels[i]+'</text>';
+ }).join('');
+ el('sensors').textContent=v.inputs24.map((a,k)=>'ABC'[k]+'  '+pair(a)).join('\n');
+ el('rows').replaceChildren();
+ v.guess.forEach((p,i)=>{const tr=el('rows').insertRow();for(const t of [models[i],pair(p),pair(v.target),fmt(p.reduce((a,b,k)=>a+(b-v.target[k])**2,0)),fmt(v.later[i])])tr.insertCell().textContent=t});
+}
+el('twin').onclick=()=>{kind.value=kind.value==='world'?'common':'world';update()};
+el('miss').onclick=()=>{kind.value='world';for(const s of Object.keys(runs)){const i=runs[s].cases.world.findIndex(v=>!v.correct);if(i>=0){seed.value=s;slider.value=i+1;break}}update()};
+seed.onchange=kind.onchange=slider.oninput=update;update();
+</script></body></html>

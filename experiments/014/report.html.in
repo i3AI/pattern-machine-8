@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>014 · Learning without a handoff</title><style>$css
+.chosen{background:#e7eeea}#curve{min-width:700px}.plot{max-width:600px}#sensors{white-space:pre-wrap}
+.panel label{flex-grow:1}.panel p{margin-bottom:10px}.legend span:nth-child(3){color:#637480}
+#reading{font-size:15px}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a>
+<nav><a href="#design">Design</a><a href="#replay">Replay</a><a href="#results">Results</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title">
+<div class="kicker">Experiment 014 · 28 December 2026</div>
+<h1>Can senders and listeners learn together from the start?</h1>
+<div class="verdict partly">Partial · recovery took time</div>
+<p class="lead">They learned without a scheduled handoff, even when useful information arrived late. After an interruption, the working listener recovered in all 80 streams. Only 45 of the first readers met the performance target both before and after the break. None met it immediately on return.</p>
+<figure class="plot">$thumb<figcaption>Mean error saved by the first accepted reader on 20 angle streams with delayed onset. Both methods keep learning. Aligning new codes to the original convention helped the first reader recover. Aligning to the previous block left it worse off than predicting alone. Before adoption, savings are zero by definition.</figcaption></figure></div>
+<section id="design"><h2>Who decides when practice is over?</h2>
+<p>In experiment 011 the senders practiced for five blocks. They then held their messages steady while the listener learned to use them. That works if someone knows when the signal is present. Here the senders and listener can all change after every block, and the relationship they need to learn may appear much later.</p>
+<p>Each sender sees a different stream of noisy signs or angles. The next outcome depends on how each stream has changed over an unknown delay, with an unrelated slow signal mixed in. Neither sender alone can predict the joint change. Together they can. Each has room to send two six-bit numbers.</p>
+<figure class="arch" id="architecture"><div class="scroll">
+<svg viewBox="0 0 950 307" role="img" aria-label="Successive blocks fit a candidate, test it on new messages while a current reader predicts, then adopt or keep the reader. Senders learn throughout.">
+<g font-family="Helvetica,Arial,sans-serif" font-size="16" text-anchor="middle">
+<g fill="#214a55" stroke="#7bcac3"><rect x="12" y="56" width="267" height="88" rx="6"/><rect x="339" y="56" width="267" height="88" rx="6"/><rect x="666" y="56" width="267" height="88" rx="6"/>
+<rect x="12" y="200" width="267" height="64" rx="6"/><rect x="339" y="200" width="267" height="64" rx="6"/><rect x="666" y="200" width="267" height="64" rx="6"/></g>
+<g stroke="#7bcac3" stroke-width="2" fill="none"><path d="M279 100H338m-8-6 8 6-8 6M606 100H665m-8-6 8 6-8 6M279 232H338m-8-6 8 6-8 6M606 232H665m-8-6 8 6-8 6M145 200V145m-6 8 6-8 6 8M473 200V145m-6 8 6-8 6 8M800 200V145m-6 8 6-8 6 8"/></g>
+<path stroke="#ffc198" stroke-dasharray="5 4" stroke-width="2" fill="none" d="M569 144V172H694V199m-6-8 6 8 6-8"/>
+<g fill="#9de2db" font-size="17"><text x="145" y="30">Block t</text><text x="473" y="30">Block t + 1</text><text x="800" y="30">Block t + 2</text></g>
+<g fill="white"><text x="145" y="91">Fit a candidate reader</text><text x="145" y="116">from real messages</text>
+<text x="473" y="91">Predict alongside the</text><text x="473" y="116">working listener</text>
+<text x="800" y="91">Use the candidate only</text><text x="800" y="116">if it earned the switch</text>
+<text x="145" y="226">Senders A and B</text><text x="145" y="248">emit current codes</text>
+<text x="473" y="226">Both senders</text><text x="473" y="248">have updated</text>
+<text x="800" y="226">Both update again</text><text x="800" y="248">and align their codes</text></g>
+<g fill="#ffc198"><text x="632" y="165">First acceptance</text><text x="475" y="296">After each outcome the listener returns its unaided error paired with the other sender’s message.</text></g>
+</g></svg></div><figcaption>One candidate’s path through the Anchor policy. A new trial starts every block. A block contains 4,096 forecast origins. The learner knows the update clock and which two senders are connected.</figcaption></figure>
+<p>During validation, the candidate reads messages from two senders that have already changed since the candidate was fitted. The listener compares forecasts against the next actual readings. It accepts a candidate if it saves more than 6% of unaided error and improves on the working reader by more than three percentage points. A harmful working correction is retired at the end of the block.</p>
+<p>On first acceptance the senders save the coordinate system they used during validation. For every subsequent fit, each sender computes an orthogonal rotation or reflection that brings its new code as close as possible to that original convention on recent inputs. This alignment cannot restore information that an encoder has lost.</p>
+</section>
+<section id="replay"><h2>Follow the first reader through the interruption</h2>
+<p>Sensor B becomes independent of the outcome for blocks 19–22. At block 23 the original relationship returns. Compare the forecasts actually used with the forecasts that the first accepted readers would make on the same stream.</p>
+<div class="panel">
+<div class="controls"><label>World<select id="world"><option value="symbols">Signs</option><option value="angles" selected>Angles</option></select></label>
+<label>Information arrives<select id="mode"><option value="immediate">Immediately</option><option value="delayed" selected>Late</option></select></label>
+<label>Seed<select id="seed"></select></label>
+<label>Which reader?<select id="view"><option value="live">Deployed</option><option value="old" selected>First accepted</option></select></label></div>
+<div class="legend"><span>Anchor</span><span>Moving</span><span>Lock</span></div>
+<div class="scroll"><svg id="curve" viewBox="0 0 900 290" role="img" aria-label="Three forecast trajectories across 32 blocks. Shaded region marks B's interruption."></svg></div>
+<div class="controls"><button id="first">First adoption</button><button id="gap">Interruption</button><button id="back">First return</button><button id="miss">Weakest late first reader</button></div>
+<div class="output" id="reading" aria-live="polite"></div>
+<label>Forecast block <output id="number"></output><input id="block" type="range" min="0" max="31" value="29"></label>
+<label>Example within the block <output id="tick"></output><input id="sample" type="range" min="0" max="3" value="1"></label>
+<p id="sensors"></p><p id="target"></p>
+<div class="scroll"><table id="samples"><thead><tr><th>Policy</th><th>A sends</th><th>B sends</th><th>Prediction</th><th>Tick MSE</th><th>Block saved</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">The initial example is angle seed 81405, where the first reader recovers with Anchor and fails with Moving. The graph shows three policies with a local adoption decision. Deployed mode lists all six policies plus the unaided forecast. First-reader mode freezes the first accepted correction and the unaided predictor used in its validation. Until acceptance the diagnostic uses the current unaided prediction. Each block’s savings use all 4,096 ticks.</p></div>
+</section>
+<section id="results"><h2>Learning succeeded. Continuity failed.</h2>
+<p>The local rule never committed before a delayed signal appeared. On those streams it saved 23.1% of total error on signs and 23.8% on angles. The calendar rule, which had finished practicing before the signal was consistently available, saved essentially nothing. The simple Latest rule gave the best cumulative forecasts in all four comparisons.</p>
+$overall
+<p class="note">Each column averages 20 lifetimes. “Now” starts with a useful B stream. “Late” starts with unrelated readings for six to eight blocks. Each condition uses the same seeds and outcomes as its matched counterpart. The 80 streams share 20 seed numbers. Percentages measure 1 − policy MSE / unaided MSE within each lifetime, pooled over the stated blocks before taking the mean.</p>
+<details><summary>How the six policies differ</summary>
+<p><strong>Anchor</strong> uses prospective validation and aligns both new sender maps to their versions at first acceptance. <strong>Moving</strong> uses the same tests and aligns each sender to its own previous map. <strong>Lock</strong> keeps the validated senders and first correction unchanged after that first acceptance. It keeps using them even during the interruption.</p>
+<p><strong>Latest</strong> aligns to the previous map and immediately uses each newly fitted reader on the next block. <strong>Calendar</strong> starts five sender practice blocks at block 0, holds both senders still for two blocks of listener calibration, then resumes aligned sender updates and keeps that reader. <strong>Informed</strong> starts the same procedure at the first full block with useful evidence. It knows the onset but receives no warning of the interruption.</p>
+<p>On every local trial the quadratic projection uses the first 3,072 of the block’s actual message pairs. A ridge correction uses the remaining 1,024. The two scheduled comparisons use two full blocks for those fits, as in 011. They therefore differ in data allocation as well as timing.</p></details>
+<h3>The working route</h3>
+$windows
+<p>The first block without evidence cost Anchor roughly half the unaided error again. It disabled the harmful correction for the remaining three blocks. Across the interruption that still meant 12–13% more error, well outside the 5% allowance. The listener used its own forecast when the information first returned. Typically three blocks passed before the start of two consecutive blocks saving at least 30%. Latest usually took two.</p>
+<h3>Did the original reader survive?</h3>
+$counts
+<p>Each count is out of 20. Before the interruption, only 46 of 80 first readers in Anchor saved at least 30%. Of those 46, 45 reached that level again later. This conditional count helps distinguish weak initial commitments from failures of recovery. The registered test included all 80 streams. It required at least 16 successes in each group, which none achieved.</p>
+$first
+<p class="note">“Before” covers blocks 15–18 and “later” covers 29–31. Each first reader is measured against its own fixed unaided predictor. These scores describe compatibility with an old reader, independently of the policy currently in use.</p>
+<p>With moving alignment, 64 of 80 first readers did worse than their own unaided forecasts in the late window. The deployed Moving policy still recovered almost as well as Anchor because it could replace the reader. Lock kept the same messages available immediately on return, but also preserved weak early solutions.</p>
+<details><summary>Uncertainty, recovery times and failures</summary>
+$uncertainty
+<p class="note">Paired differences in percentage points with 95% percentile intervals from 20,000 bootstrap resamples of whole lifetimes per column. Comparisons use total deployment savings except the last row, which compares first readers on blocks 29–31.</p>
+$timings
+<p class="note">Median elapsed blocks from the true onset or return to the beginning of two consecutive blocks saving at least 30%. The initial search starts at the first full block after onset. The median excludes missed runs, whose counts appear in parentheses. A dash means no run qualified.</p>
+<p>Anchor acquired a useful working route before the interruption in every run except immediate sign seed 81417. It passed the stable-window criteria in all four groups, stayed within five points of Informed in those windows and beat Calendar reliably after delayed onset. It missed three other criteria in every group. Total savings trailed Latest by more than three points, interruption losses exceeded five points and too few first readers cleared both windows. No Anchor run passed the separate immediate-return test.</p>
+</details>
+<details><summary>What was supplied, measured and checked</summary>
+<p>Each of 32 blocks contains 4,096 origins. At each origin the two private sensors show either independent fair sign pairs or uniform points on a circle of radius √2. Each hidden factor compares the present to an unknown one-to-four-tick lag by sign multiplication or angular difference. The next listener input combines those factors by multiplication or angle addition, adds two independent slow signs of amplitude 2.5, then mixes and adds noise. All streams have private orthogonal frames and Gaussian noise of standard deviation 0.06. During absence only the readings sent by B are replaced by independent draws in the same frame. Temporal histories can cross a boundary.</p>
+<p>All learners begin with persistence and random lower projections. The unaided baseline learns a six-tap ridge on the preceding block. Lower learners whiten 65 linear and quadratic features of five readings and fit two predictive directions from the listener’s standardized unaided error multiplied by the other code. Each sender transmits 12 bits and receives four six-bit products per learning observation. The listener uses 14 linear and quadratic features of their codes. The first acceptance signal costs one bit per sender. An alignment reference holds 195 numbers per sender. Each full 4,096 × 65 feature matrix occupies about 2 MiB in double precision. The experiment still supplies wiring, features, synchronous updates and a common block length.</p>
+<p>The audit replayed every lifetime and independently reconstructed each live, prospective and first-reader forecast from its weights. It verified the first reader’s identity, decision thresholds, sender alignment and unchanged outcomes across timing conditions. Perturbing future inputs and replacing timing information on one seed per world left all earlier forecasts unchanged for the five policies without onset knowledge. No final-block outcomes entered a fit.</p>
+</details>
+</section>
+<section id="decision"><h2>Keep a reference for old readers</h2>
+<p>Use the most recent fit as the baseline for a single changing listener. When other units still depend on the old code, keep its coordinate reference. The current acceptance rule sometimes preserves a weak first solution. It also waits a full block to discover that a connection has become harmful.</p>
+<p>The next decision is whether a unit can keep a working route available while learning another one. A real test must let a different relationship take over and then bring the old one back. It should charge for retained state and test the first reader without revealing when the world switched.</p></section>
+</main><footer><a href="../../index.html#experiments">← All experiments</a><span>Pattern Machine 8 · 014</span></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const el=k=>document.getElementById(k),{runs,names,offset,worst}=JSON.parse(el('data').textContent);
+const vec=x=>'('+x.map(v=>v.toFixed(2)).join(', ')+')',pct=x=>(100*x).toFixed(1)+'%';
+const record=()=>runs[el('world').value][el('mode').value][el('seed').value];
+for(const s of Object.keys(runs.symbols.immediate))el('seed').add(new Option(s,s));
+el('seed').value=81405;
+function draw(){
+ const r=record(),b=+el('block').value,t=+el('sample').value,view=el('view').value,old=view==='old',gain=r[view];
+ const x=i=>75+25.6*i,y=v=>110-89*v;
+ let svg='<rect x="'+x(18.5)+'" y="12" width="102.4" height="236" fill="#f7dece"/><text x="'+x(20.5)+'" y="29" font-size="15" text-anchor="middle">Gap</text>';
+ for(const v of [.6,.3,0,-.3,-.6,-.9,-1.2,-1.5]){
+ svg+='<text x="53" y="'+(y(v)+5)+'" text-anchor="end" fill="#51666a">'+Math.round(100*v)+'%</text><path d="M62 '+y(v)+'H882" stroke="'+(v===0?'#122e38':'#c9d8d3')+'"/>';
+ }
+ for(const i of [0,4,8,12,16,19,22,26,31])svg+='<text x="'+x(i)+'" y="274" text-anchor="middle">'+i+'</text>';
+ if(r.onset)svg+='<path stroke="#51666a" stroke-dasharray="4 4" d="M'+x(r.onset/4096-.5)+' 14V249"/><text x="'+x(r.onset/4096-.25)+'" y="27" font-size="14">Onset</text>';
+ svg+='<path stroke="#122e38" d="M'+x(b)+' 10V249"/>';
+ for(const i of [2,1,0]){
+ const c=['#006e6a','#b84425','#637480'][i];
+ svg+='<polyline fill="none" stroke="'+c+'" stroke-width="3" stroke-dasharray="'+['none','7 4','3 4'][i]+'" points="'+gain.map((v,h)=>x(h)+','+y(v[i])).join(' ')+'"/>';
+ svg+='<circle cx="'+x(b)+'" cy="'+y(gain[b][i])+'" r="5" fill="'+c+'"/>';
+ }
+ el('curve').innerHTML=svg;
+ el('reading').textContent='Block '+b+' · '+names.slice(0,3).map((v,k)=>v+' '+pct(gain[b][k])).join(' · ')+' · First Anchor deployment '+r.first[0];
+ el('number').textContent=b+' of 31 · '+(r.enabled[b][0]?'Anchor uses a correction':'Anchor uses local history alone');
+ el('tick').textContent='Offset '+offset[t]+' · hidden lags '+r.lag.join(' and ');
+ el('sensors').textContent='Sensor A '+vec(r.input[b][0][t])+' · sensor B '+vec(r.input[b][1][t])+' · listener '+vec(r.reading[b][t]);
+ const target=r.target[b][t];
+ el('target').textContent='Next reading '+vec(target)+(b>0?' · Anchor trial saved '+pct(r.trial[b])+(b<31?(r.new[b]?' · accepted for next block':' · no new adoption'):' · end of run'):' · first trial in training');
+ const policies=old?names.slice(0,3):[...names,'Unaided'];
+ el('rows').innerHTML=policies.map((name,k)=>{
+ const p=k===6?r.alone[b][t]:(old?r.original:r.pred)[b][k][t],loss=p.reduce((sum,v,i)=>sum+(v-target[i])**2,0)/2;
+ const z=r.sent[b][k];
+ return '<tr class="'+(k===0?'chosen':'')+'"><th>'+name+'</th><td>'+(z?vec(z[0][t]):'—')+'</td><td>'+(z?vec(z[1][t]):'—')+'</td><td>'+vec(p)+'</td><td>'+loss.toFixed(3)+'</td><td>'+(k===6?'0.0%':pct(gain[b][k]))+'</td></tr>';
+ }).join('');
+}
+function go(b){el('block').value=b;draw()}
+el('first').onclick=()=>go(record().first[0]);
+el('gap').onclick=()=>go(19);el('back').onclick=()=>go(23);
+el('miss').onclick=()=>{el('seed').value=worst[2*el('world').selectedIndex+el('mode').selectedIndex];el('view').value='old';go(31)};
+el('world').onchange=el('mode').onchange=el('seed').onchange=el('view').onchange=el('sample').oninput=el('block').oninput=draw;
+draw();
+</script></body></html>

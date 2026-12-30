@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>011 · Teaching two senders</title><style>$css
+.held{color:#00524f;background:#dff0ec}.chosen{background:#e7eeea}.warn{color:#a13c20}
+#trajectory{min-width:660px}.legend span:nth-child(3){color:#637480}.panel p{margin-bottom:8px}
+#reading{font-size:15px}.plot{max-width:580px}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a>
+<nav><a href="#design">Design</a><a href="#replay">Replay</a><a href="#evidence">Results</a><a href="#limits">Limits</a></nav></header>
+<main><div class="title">
+<div class="kicker">Experiment 011 · 28 December 2026</div>
+<h1>Can a listener teach two units when neither can predict the outcome alone?</h1>
+<div class="verdict held">Held in both synthetic worlds</div>
+<p class="lead">Yes, when the listener paired its error with the other unit’s message. The original listener saved about 59% of forecast error in both worlds. Direct error feedback saved almost nothing. We supplied the pair and gave the senders time to learn before the listener committed to their codes.</p>
+<div class="score"><div><span class="tag">Signs · final block</span><strong>59.5%</strong>Mean error saved · 95% interval 58.8–60.1%</div>
+<div><span class="tag">Angles · final block</span><strong>59.4%</strong>Mean error saved · 95% interval 58.7–60.0%</div></div></div>
+<section id="design"><h2>One error, two different lessons</h2>
+<p>Imagine two switches. The light turns on if both have changed, or if neither has. Watching one switch tells you nothing about the light when the other changes at random. But if you know the light is on and suspect the second switch changed, you have a clue about the first.</p>
+<p>Here each sender sees its own noisy readings. It must work out <em>which</em> change matters. A listener sees a noisy outcome one tick later, mixed with an unrelated, slowly changing signal. It can usually predict much of the slow part on its own. What remains is the teaching signal.</p>
+<figure class="arch" id="architecture"><div class="scroll">
+<svg viewBox="0 0 930 326" role="img" aria-label="Two private senders send messages to one listener. After the next observation the listener sends error times B to A and error times A to B.">
+<g fill="#214a55" stroke="#7bcac3"><rect x="18" y="53" width="204" height="77" rx="6"/><rect x="18" y="193" width="204" height="77" rx="6"/>
+<rect x="365" y="99" width="206" height="123" rx="6"/><rect x="702" y="97" width="210" height="57" rx="6"/><rect x="702" y="181" width="210" height="57" rx="6"/></g>
+<g fill="none" stroke="#7bcac3" stroke-width="2"><path d="M222 92H300V127H364m-8-6 8 6-8 6M222 231H300V195H364m-8-6 8 6-8 6M571 126H701m-8-6 8 6-8 6"/></g>
+<g fill="none" stroke="#ffc198" stroke-width="2" stroke-dasharray="6 4">
+<path d="M807 181V165H626V33H120V52m-6-8 6 8 6-8M626 165V296H120V271m-6 8 6-8 6 8"/></g>
+<g fill="white" font-family="Helvetica,Arial,sans-serif" text-anchor="middle" font-size="17">
+<text x="120" y="85">Sender A</text><text x="120" y="109">5 local readings</text>
+<text x="120" y="225">Sender B</text><text x="120" y="249">5 local readings</text>
+<text x="266" y="79">12 bits</text><text x="266" y="254">12 bits</text>
+<text x="468" y="136">Listener</text><text x="468" y="163">Combine A and B</text><text x="468" y="190">Correct local forecast</text>
+<text x="807" y="132">Predict next reading</text><text x="807" y="204">After observation</text><text x="807" y="226">Unaided error</text>
+<g fill="#ffc198"><text x="374" y="23">A receives error × B · 24 bits</text><text x="374" y="318">B receives error × A · 24 bits</text></g></g>
+</svg></div><figcaption>Signal flow, schematic. Blue paths carry current observations toward a prediction. Orange paths teach the next version of each sender. The unaided error comes from the listener’s own six most recent readings and the new outcome.</figcaption></figure>
+<p>Each sender starts with a different random projection. By chance, its messages carry a trace of the relevant relationship. The listener multiplies each component of its signed error by each component of the partner’s message. Each sender fits its next projection to these four products. A better clue from A makes the next lesson for B more informative, and vice versa.</p>
+<figure class="plot">$thumb<figcaption>Measured across both senders and 20 runs per world. A separate linear probe tries to recover the true hidden relationship from the transmitted code. The vertical axis shows the fraction of squared error saved over predicting zero. The two gray direct-error curves overlap near zero. These probes never feed the listener.</figcaption></figure>
+<p>After five updates the probes recovered over 98% in both worlds. In the signs world the hidden relationship was a pair of matches with a past reading. In the angle world it was a rotation. Only the projections had to discover the relevant lag and coordinates. The experiment supplied the two senders and a five-reading memory.</p>
+</section>
+<section id="replay"><h2>What the first listener can still read</h2>
+<p>Choose a run, then move between forecast blocks. The first two lines show what happens when the senders do or do not align new codes to the ones the listener learned. The third line shows how much information a fresh probe can recover without alignment.</p>
+<div class="panel">
+<div class="controls"><label>World<select id="world"><option value="symbols">Signs</option><option value="angles">Angles</option></select></label>
+<label>Seed<select id="seed"></select></label><label>Forecast block<select id="block"></select></label>
+<button id="miss">Worst final loss without alignment</button></div>
+<div class="legend"><span>Aligned</span><span>Unaligned</span><span>Unaligned · fresh probe</span></div>
+<div class="scroll"><svg id="trajectory" viewBox="0 0 870 295" role="img" aria-label="Original listener forecast savings and unaligned factor recovery across six blocks"></svg></div>
+<p class="note">The zero line means equal error to the unaided listener for forecasts, or to a zero estimate for probes. Negative savings mean more error. Probe and forecast targets differ.</p>
+<div class="output" id="reading" aria-live="polite"></div>
+<label>Inspect a tick · <output id="tick"></output><input id="sample" type="range" min="0" max="31" value="0"></label>
+<p id="sensors"></p><p id="target"></p>
+<div class="scroll"><table id="samples"><thead><tr><th>Method</th><th>A sends</th><th>B sends</th><th>Prediction</th><th>Tick MSE</th><th>Block saved</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note" id="return"></p>
+<p class="note">Each slider step advances 128 ticks. The table shows one matched prediction of the next two coordinates from each method. Block savings use all 4,096 predictions. Hidden lags and factors are visible here only for diagnosis.</p></div>
+<aside>On angle seed 81102, the unaligned codes still revealed over 98% of the hidden relationships in the final block. The original listener made 2.76 times its unaided error. A new decoder can conceal a broken connection.</aside>
+</section>
+<section id="evidence"><h2>What made the difference?</h2>
+<p>Every run cleared the 30% final threshold, with minima of 56.0% and 56.1%. Conditioned teaching achieved 98.1% and 98.3% of the savings obtained by giving both senders their true factors. Sending a partner message from 512 ticks earlier used the same bandwidth and lost the advantage.</p>
+$gains
+<p class="note">Mean of per-run savings, 1 − model mean squared error divided by unaided mean squared error. The first scored block is 8 and the untouched last block is 13. All six pools errors within each lifetime before division. Twenty seeds per world, shared seed numbers across worlds.</p>
+<p>Continuing to update the senders preserved the listener’s forecasts about as well as freezing the senders. Without alignment, the listener underperformed its unaided baseline in 15 of 20 sign runs and 19 of 20 angle runs on the final block.</p>
+<h3>Paired differences in percentage points</h3>
+$paired
+<p class="note">Final block unless marked. Parentheses give 95% percentile intervals from 20,000 paired resamples of whole runs. All comparisons share the same observations and initialization within a run. Intervals describe these generators.</p>
+<details><summary>Protocol, controls and audit</summary>
+<p>For signs, each sensor sees two independent fair signs and the hidden factor multiplies current and delayed signs coordinate by coordinate. For angles, each sees a uniform point on a circle of radius √2 and the factor is the angle difference encoded at the same radius. The target combines factors by multiplication or angle addition, then adds 2.5 times two slow signs with independent 1% flip probabilities. Each stream has a private orthogonal mix and Gaussian noise of standard deviation 0.06. The two unknown lags are independently drawn from one to four ticks.</p>
+<p>Block 0 calibrates the local six-tap ridge forecast and random whitened sender maps. Both senders update after each of blocks 1–5. The listener learns a quadratic projection of four incoming coordinates in block 6 and a ridge correction from its two quantized coordinates in block 7. The listener keeps both fits. After each of blocks 8–12, eligible senders refit simultaneously and align to their block 6 coordinates by orthogonal Procrustes. The last block receives no updates.</p>
+<p>Each sender uses 65 linear and quadratic terms. Each refit whitens inputs and teaching targets separately, then keeps two leading predictive directions. The listener uses the same rule on 14 terms. Feedback uses the unaided error divided by its calibration RMS per coordinate. Error, partner and their outer product are each clipped to ±3 and quantized to six bits per entry. Self prediction uses the next local reading. Direct feedback uses the two error coordinates alone. Fixed senders stop after five updates. The unaligned alternative skips only convention matching. The diagnostic fits a fresh ridge on each block’s first half and scores its second half.</p>
+<p>To pass in each world we required at least 16 of 20 runs to save 30% on the last block, positive lower interval bounds against the four weaker controls, positive supplied savings with at least 75% retained, and a pooled mean within five points of fixed or better. All criteria passed. No protocol deviations. Exact replay and independent reconstruction checked all maps used for conditioned and delayed updates and all scored forecasts. Label substitution and future perturbations checked one seed in each world at three forecast boundaries.</p>
+</details></section>
+<section id="limits"><h2>Keep the teaching rule. Test the timing.</h2>
+<p>Every tick of joint inference uses two 12-bit incoming codes. Teaching costs another 24 bits per sender per training example, twice direct feedback per sender. The ten lower refits per sender each use 3,583 completed examples, skipping the first 512 and last one to match controls. This costs 1,719,840 return bits across both senders if only used examples are transmitted. A single 3,583 × 65 double-precision design matrix takes about 1.8 MiB before whitening and temporary arrays. These are block fits, with 32,768 origins before scoring starts.</p>
+<p>Both worlds hide a product that the supplied quadratic operations can express. The network had no need to choose the pair, learn when a convention was ready or recover from a change. The result supports a local way to assign credit. It leaves open whether a prediction from a slower unit can help interpret the evidence <em>before</em> the outcome arrives.</p>
+<p>Next, test a learned expectation against uncertain observations. Keep independently measured outcomes, include misleading expectations and measure whether the first listener still benefits when the evidence contradicts its prior.</p>
+</section></main><footer><a href="../../index.html#experiments">← All experiments</a><span>Pattern Machine 8 · 011</span></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const el=k=>document.getElementById(k);
+const {runs,names,samples,worst}=JSON.parse(el('data').textContent);
+const vec=x=>'('+x.map(v=>v.toFixed(2)).join(', ')+')',pct=x=>(100*x).toFixed(1)+'%';
+for(const seed of Object.keys(runs.symbols))el('seed').add(new Option(seed,seed));
+for(let j=8;j<=13;j++)el('block').add(new Option(j,j));
+el('seed').value=worst.symbols;el('block').value=13;el('sample').value=12;
+function draw(){
+ const r=runs[el('world').value][el('seed').value],b=+el('block').value-8,t=+el('sample').value;
+ const x=i=>92+146*i,y=v=>27+(1-v)*75;
+ let svg='<rect x="'+(x(b)-36)+'" y="14" width="72" height="249" rx="5" fill="#e7eeea"/>';
+ for(const v of [1,0,-1,-2]){
+ svg+='<text x="61" y="'+(y(v)+5)+'" text-anchor="end" fill="#51666a">'+pct(v).replace('.0','')+'</text><path d="M72 '+y(v)+'H850" stroke="'+(v===0?'#122e38':'#ced6d1')+'"/>';
+ }
+ for(let j=0;j<6;j++)svg+='<text x="'+x(j)+'" y="284" text-anchor="middle" fill="#122e38">Block '+(8+j)+'</text>';
+ const series=[r.gain.map(v=>v[0]),r.gain.map(v=>v[6]),r.probe.slice(7).map(v=>v[6])];
+ series.forEach((a,i)=>{
+ const c=['#006e6a','#b84425','#637480'][i];
+ svg+='<polyline fill="none" stroke="'+c+'" stroke-width="3" stroke-dasharray="'+['none','8 5','3 4'][i]+'" points="'+a.map((v,j)=>x(j)+','+y(v)).join(' ')+'"/>';
+ a.forEach((v,j)=>svg+='<circle cx="'+x(j)+'" cy="'+y(v)+'" r="'+(j===b?7:4)+'" fill="'+c+'"><title>'+pct(v)+'</title></circle>');
+ });
+ el('trajectory').innerHTML=svg;
+ el('reading').textContent='Block '+(8+b)+' · Aligned saved '+pct(series[0][b])+' · Unaligned saved '+pct(series[1][b])+' · Factor recovery without alignment '+pct(series[2][b]);
+ el('tick').textContent='Offset '+samples[t]+' of 0–4095';
+ el('sensors').textContent=['A','B'].map((name,j)=>name+' reads '+vec(r.x[b][j][t])+' · lag '+r.lag[j]+' · hidden factor '+vec(r.factor[b][j][t])).join('\n');
+ el('target').textContent='Listener reads '+vec(r.y[b][t])+' · Next target '+vec(r.target[b][t]);
+ el('rows').innerHTML=r.pred[b].map((a,j)=>{
+ const loss=a[t].reduce((sum,v,i)=>sum+(v-r.target[b][t][i])**2,0)/2;
+ const z=r.sent[b][j];
+ return '<tr class="'+(j===0?'chosen':j===6?'warn':'')+'"><th>'+names[j]+'</th><td>'+(z?vec(z[0][t]):'—')+'</td><td>'+(z?vec(z[1][t]):'—')+'</td><td>'+vec(a[t])+'</td><td>'+loss.toFixed(3)+'</td><td>'+pct(r.gain[b][j])+'</td></tr>';
+ }).join('');
+ el('return').textContent=b===5?'No updates in this final block.':samples[t]<512?'This offset is excluded from all lower fits.':'After the target arrives, the conditioned listener pairs error '+vec(r.teacher[b][t])+' with each partner. A receives '+vec(r.back[b][0][t])+' and B receives '+vec(r.back[b][1][t])+'.';
+}
+el('miss').onclick=()=>{el('seed').value=worst[el('world').value];el('block').value=13;draw()};
+el('world').onchange=el('seed').onchange=el('block').onchange=el('sample').oninput=draw;
+draw();
+</script></body></html>

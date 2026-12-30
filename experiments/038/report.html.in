@@ -1,0 +1,128 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>038 · Choosing what to measure</title>
+<style>$css
+.held{color:var(--teal);background:#e4f2ed}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pair figure{margin-bottom:0}
+.controls label{min-width:133px;flex:1}
+#rows tr[aria-current=true],#packets tr[aria-current=true]{background:#def0ec;color:var(--teal)}
+#rows td,#packets td{font:14px var(--mono)}
+#plot{min-width:720px}
+#reading{margin:15px 0}
+@media(max-width:850px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#setup">Design</a><a href="#inspect">Replay</a><a href="#results">Evidence</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 038 · 28 December 2026</div>
+<h1>Can a learner choose what to measure without losing earlier skills?</h1>
+<div class="verdict partly">Mixed · no policy met every requirement</div>
+<p class="lead">Choosing the reading that helped another unit cut error by 50.3% on unseen outcomes when a sensor failed. Random sampling saved 33.8%. But when both learners had to use the same sensor on a returning group’s first query, the learned policy saved 9.28%, below the 10% requirement.</p>
+<div class="pair"><figure>$thumb<figcaption>Mean squared error saved against private prediction across 20 seeds. From tick 4,096 to the end, one policy chooses a reading and a separate random draw determines which endpoint can teach. Three outcomes per tick stay hidden.</figcaption></figure>
+<figure>$selection<figcaption>Last 1,024 ticks before the fault ends. In Fault one designated sensor follows a private random signal. Intact shows its share when it still follows the common signal. Surprise spent more of its observations on the faulty sensor.</figcaption></figure></div></div>
+<section id="setup"><div class="kicker">01 / Setup</div><h2>A choice changes what the learner can know tomorrow</h2>
+<p>In <a href="../037/report.html">037</a>, the system learned from two outcomes per tick, both picked at random. Here four candidate sensors in group B can each bid to supply the first observation. Only the winner sees its outcome. The learner then predicts four readings in A or C. One randomly chosen reading arrives afterward. The remaining three are scored privately and never used for learning.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="-12 0 966 345" role="img" aria-label="Four prospective bids lead to one B reading. A corrected temporal forecast drives four predictions. Only one later outcome teaches. Benefit returns a measured change in error to the winning sensor.">
+<defs><marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#81e2d3"/></marker></defs>
+<g stroke="#81e2d3" fill="#214751"><rect x="15" y="54" width="227" height="80" rx="8"/><rect x="15" y="184" width="227" height="80" rx="8"/>
+<rect x="342" y="54" width="248" height="80" rx="8" fill="#006e6a"/><rect x="685" y="54" width="245" height="80" rx="8"/><rect x="685" y="184" width="245" height="80" fill="#6a3d34" stroke="#ffbe96" rx="8"/></g>
+<g fill="none" stroke-width="2.4" stroke="#81e2d3" marker-end="url(#tip)"><path d="M242 94H336"/><path d="M242 224H288V116H336"/><path d="M590 94H679"/><path d="M808 134V178"/><path d="M685 224H635V108H679"/><path d="M808 264V305H4V110H12"/></g>
+<g fill="white" text-anchor="middle" font-size="20" font-family="Helvetica,Arial,sans-serif">
+<text x="128" y="86">Four local bids</text><text x="128" y="113">One B reading</text>
+<text x="128" y="215">Prior from memory</text><text x="128" y="242">Before any reading</text>
+<text x="466" y="86">Correct the forecast</text><text x="466" y="113">Store the revision</text>
+<text x="808" y="86">Predict A or C</text><text x="808" y="113">Four outcomes</text>
+<text x="808" y="216">One actual outcome</text><text x="808" y="243">Three remain hidden</text>
+<text x="518" y="216" fill="#81e2d3">Train the pair</text><text x="461" y="292" fill="#81e2d3">Benefit and Greedy return the measured error reduction</text></g></svg></div>
+<figcaption>Schematic of the observation loop. The pair schedule selects the direction of lower learning. Only selected units can change their weights. The common measurement used to test retained skill is isolated from this loop.</figcaption></figure>
+<p>Every policy starts with the same 4,096 random encounters and identical learned maps. Then A disconnects and the policies take over. At the same time two hidden signs change their timing. In Fault, one B sensor also starts following a private random sign, keeping its usual signal strength. Nothing tells the learner that it has become unreliable. A returns at 8,192. The sensor and timing recover at 12,288. Both worlds run for 16,384 ticks.</p>
+<details><summary>What the units observe, predict and remember</summary>
+<p>Each group has four sensors. A sees oscillating two-value inputs, C sees random symbols and B sees both. A scalar outcome combines a private response to the input with a change driven by one of two hidden signs. Each sign repeats with a delay and an 8% chance of reversal. Delays switch from 5 and 11 ticks to 7 and 13, then back. The learner gets neither sign, delay, membership nor change time.</p>
+<p>The network reuses Teach from 037. For private input x, a unit predicts u·x and computes a sensitivity h = W x. A slower predictor uses the last 16 corrected states to issue four successive forecasts. A gain learned from the preceding 256 ticks scales each forecast to F. If B’s measured deviation from u·x is r, the revised state is F + h (r − h·F) / (0.25 + h·h), clipped to ±2. The slower unit remembers the revised state and learns to forecast it. Each endpoint sensor applies its own sensitivity to that state to predict its outcome. Its private input is supplied at prediction time.</p>
+<p>One observed sensor sends its measurement-based estimate to the other to train the recipient’s sensitivity. Both update their private predictors. The left return path carries the selection reward only. A scheduled training direction, two state coordinates, the bilinear response form, groups, B’s reference role, update stride, start of autonomy and observation budget are given. The acquisition policy controls one of two observations. This is a small synthetic test of selective sensing.</p></details>
+<details><summary>What makes a reading worth acquiring?</summary>
+<p><strong>Random</strong> samples one B sensor uniformly. <strong>Cycle</strong> samples each once per block of four ticks, in a fresh random order. <strong>Strong</strong> takes the largest squared sensitivity. <strong>Surprise</strong> predicts the squared error in a candidate’s own reading before measuring it.</p>
+<p><strong>Benefit</strong> predicts how much the winning measurement will reduce squared error at the single endpoint that later reports its outcome. Both the prior prediction and the revised prediction precede that outcome. Only the winner learns from their difference in loss. <strong>Greedy</strong> uses the same target without the random reserve. Strong, Surprise and Benefit use the common random sensor on a quarter of ticks in expectation. Ties go to the lowest index.</p>
+<p>Each learned bid uses three quadratic features of its own input and a normalized error update with rate 0.16. The deployed path has 328 prediction weights plus 12 for a learned bid, 32 history values, 128 calibration statistics and block buffers. Strong uses the original weights. All active rules can inspect four private inputs before selecting one outcome. Learned selection computes four three-term dot products, three comparisons and one local update. Benefit and Greedy require one scalar of return credit and one extra forecast of the later observed sensor. That credit uses no measurements from the other three targets. The simulation retains extra controls and probe data separately.</p></details></section>
+<section id="inspect"><div class="kicker">02 / Replay</div><h2>Change the evidence without retraining</h2>
+<p>At A’s first return, compare what each policy chose with the reading every policy was assigned for the common test. Then force any one of B’s four readings. The learner’s history stays fixed.</p>
+<div class="panel"><div class="controls">
+<label>World<select id="case"><option>Fault</option><option>Intact</option></select></label>
+<label>Seed<select id="seed"></select></label><label>Example<select id="sample"></select></label>
+<label>Policy<select id="model"></select></label><label>Evidence and reader<select id="view"></select></label></div>
+<div id="reading" class="output" aria-live="polite"></div>
+<div class="controls"><button id="toggle">Chosen / Common</button><button id="force">Force designated sensor</button><button id="failure">Return failure</button></div>
+<div class="scroll"><svg id="plot" viewBox="0 0 940 282" role="img" aria-label="Acquisition bids for four B sensors beside predictions and actual values in the selected receiving group"></svg></div>
+<p class="note">Left, the green bar marks the actual choice. The outlined row marks the evidence used for this query. Random and Cycle have no bids. Right, diamonds mark forecasts and circles mark actual outcomes in sensor units. Vertical strokes show the private prediction. Both scales adjust to fit.</p>
+<p id="inputs" class="note"></p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Policy</th><th>Took</th><th>Used</th><th>Predictions</th><th>Targets</th><th>MSE</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">The largest loss and gain compare Benefit against Random on common A readings in the final 1,024 ticks of absence. Return failure selects seed 83802 in Fault. Each model uses its own learned weights. Old fixes the endpoint weights just before autonomy. All targets appear here for scoring. The active endpoint contributes only one training outcome.</p></div></section>
+<section id="results"><div class="kicker">03 / Evidence</div><h2>Surprise can attract attention to a broken sensor</h2>
+<p>In Intact, Surprise saved 60.98% on the three unrevealed outcomes, leading Benefit at 58.29% and Random at 55.06%. In Fault, Surprise saved just 32.15%. Random saved 33.80%. Over the last 1,024 faulty ticks Surprise took 32.8% of its readings from the unrelated sensor. Benefit took 6.5% and Strong 6.1%.</p>
+<p>Benefit gained 16.48 percentage points [15.47, 17.46] over Random in Fault. Strong gained 15.01 [13.78, 16.28]. Both passed all Intact checks. In Fault both missed only the first common return query, with pooled savings of 9.28% for Benefit and 5.71% for Strong. The threshold was 10%. With its own chosen evidence on that tick, Benefit saved 39.43%.</p>
+<h3>What did exploration buy?</h3>
+<p>Greedy and Benefit learn from the same credit. Greedy saved 54.25% on unrevealed readings across the autonomous period of Fault. Reserving a quarter of choices for random exposure cost Benefit 3.98 points [2.29, 5.44]. By the end, that reserve improved the common tests by 3.52 points for A and 4.34 for C. In Intact it also gained 2.50 points on autonomous outcomes.</p>
+<p>Greedy passed the combined checks in 14 of 20 Fault seeds. Four seeds fell more than ten points behind Random on the final common reading in both groups. Benefit passed those combined checks in 17 Fault seeds and all 20 Intact seeds. The original Teach readers using Benefit still saved 47.4% for A and 46.3% for C at the end of Fault. The first-query threshold is a separate condition.</p>
+<details><summary>Registered criteria and policy verdicts</summary>
+<p>Require at least three points over Random on autonomous unrevealed readings and positive lower bounds over Random and Cycle in both worlds. Allow at most ten points behind Random in the first 128 ticks of each change. Final common A and C must be within five points of Random or better, with 20% savings for each frozen reader. Require 20% common A late in absence, 10% pooled on the first common return query and 10% blind A late in absence.</p>
+<p>Require 16 seeds per world to jointly beat Random on autonomous unrevealed readings, beat Local on the first four common A return queries and both final old readers, and stay within ten points of Random or better on both final common groups. First query means tick 8,192 whether or not A is scheduled. The primary limits are fixed. A missed requirement in either world rules out the policy.</p>$gates
+<p>Each interval is a descriptive 95% percentile interval from 20,000 paired resamples of whole seeds. There is no adjustment for multiple tests. No policy reached the simplicity tie-break.</p>$failures</details>
+<details><summary>Selection, concentration and the return signal</summary>
+<p>For selective avoidance require a decrease of at least ten points in the share going to the designated channel between Intact and Fault with positive paired lower bound in the last 1,024 faulty ticks. Strong, Benefit and Greedy passed. Surprise increased that share.</p>$avoid
+<p>Benefit minus Greedy isolates the random reserve. Reward is mean measured reduction in squared error at the single later outcome. Other rows show differences in error saved.</p>$reserve
+<p>Concentration is the sum of squared selection shares within each seed. Equal exposure yields 0.25 and taking one sensor exclusively yields one. B indices are physical slots. The designated index varies by seed.</p>$choices</details>
+<details><summary>All prediction scores and harm rates</summary>
+<p>Savings are one minus the ratio of total squared error to total private Local error on the same targets. Average seeds equally. Pooled adds errors before division. MSE is per sensor. Harm is the share of group ticks worse than Local. Chosen uses actual policy readings. Common uses the current Random reading without modifying memory. Blind uses the temporal prior alone. Old uses the frozen endpoint with current common evidence. Active covers all four outcomes, Revealed the one used after prediction and Unrevealed the other three.</p>
+<p>Autonomous runs from 4,096 through 16,383. Initial, Absent, Late fault and Final cover the last 1,024 ticks of each quarter. Change and Reversal cover 128 ticks starting at 4,096 and 12,288. First tick and First block start at 8,192.</p>$stats</details>
+<h3>Did a single forced reading decide the result?</h3>
+<p><strong>Exploratory check.</strong> The common draw gave five seeds the designated sensor at the first return tick. Testing all four readings separately at that tick gave Benefit 31.87% pooled savings in Fault. The three functioning sensors yielded 45.79%. Forcing the broken sensor alone added 9.91% error. The registered draw is sensitive to which readings were available in which runs.</p>
+<p>The problem also appeared over a longer interval. Late in absence, on common queries using the faulty sensor, Benefit added 15.25% error. Its forecast without any fresh reading saved 24.16% on those same queries. A learner can avoid a poor source and still be led astray when that source is imposed.</p>
+<details><summary>All forced readings and independent checks</summary>
+<p>Every channel, Designated, Others and Blind use only the first query, averaging squared errors before pooling seeds. Each sensor is tried separately. Absent rows group the last 1,024 offline queries by the sensor assigned on each tick. The extra probes do not change the verdict.</p>$extra
+<p>All 40 paired-world runs with six separate populations were retained. Independent replay checked 3,932,160 decisions, forecasts, rewards, updates and checkpoints within 0.00000033. The Random path reproduced 037 Teach. Perturbing every withheld outcome separately for each policy on seed 83800 left choices and learning identical. Changing unavailable A inputs, the later return outcome and future readings preserved the return forecasts. Exposure schedules, targets, contrasts, selection masks and controls were checked.</p></details></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep independent sampling as the reference</h2>
+<p>The network can learn to avoid a source whose fluctuations no longer help other units. A simple sensitivity score also avoided it. Neither established reliable performance across all checks. The declared decision leaves independent sampling in place, with Benefit as a comparison. Tuning the reserve would leave a larger uncertainty untouched.</p>
+<p>Next, test the shared predictor on streams where the experimenter does not supply the private input and its matching response. Require a useful forecast before any current sensor outcome arrives. This separates prediction through time from reconstructing a simultaneous signal.</p>
+<p><a href="PROTOCOL.md">Protocol and follow-up</a> · <a href="../../README.md">Reproduction</a> · <a href="../../EVIDENCE.md">Goal review</a></p></section></main>
+<footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../../index.html#goal">Progress toward the goal</a><span>Pattern Machine 8 · 038</span></footer>
+<script type="application/json" id="data">$data</script><script>
+const el=k=>document.getElementById(k),data=JSON.parse(el('data').textContent),fmt=v=>v.toFixed(3),vec=x=>x.map(fmt).join(', ');
+const labels=['Chosen · A','Common · A','Blind · A','Old · A','Chosen · active','Force B1','Force B2','Force B3','Force B4'];
+for(const s of Object.keys(data.records.Fault))el('seed').add(new Option(s,s));
+data.names.forEach((m,i)=>el('model').add(new Option(m,i)));
+['First return','Largest loss','Largest gain','Fault starts','After 128 ticks','Last offline','Before repair','Repair','Final tick'].forEach((m,i)=>el('sample').add(new Option(m,i)));
+const sample=()=>data.records[el('case').value][el('seed').value][+el('sample').value];
+const sensor=k=>k===-1?'None':'B'+(k+1);
+function draw(){
+ const b=sample(),v=+el('view').value,m=+el('model').value,g=v===4?b.active:0,y=b.y[g];
+ const picked=j=>v===2?-1:v===1||v===3?b.forced:v>=5?v-5:b.choice[j];
+ const take=picked(m),p=b.p[v],z=b.bids[m];
+ const fault=el('case').value==='Fault'&&b.t>=4096&&b.t<12288;
+ const reason=m===0?'Uniform draw':m===1?'Balanced draw':b.reserve&&m!==5?'Random reserve':'Highest bid';
+ el('reading').textContent='Tick '+b.t+' · '+data.names[m]+' · '+reason+' · Took '+sensor(b.choice[m])+' · Used '+sensor(take)+' · '+sensor(b.fault)+(fault?' faulty':' intact')+' · Later outcome '+(b.end<4?'A':'C')+(1+b.end%4);
+ el('inputs').textContent=(take<0?'No current B reading':sensor(take)+' input ('+vec(b.bx[take])+') → '+fmt(b.by[take]))+' · '+b.x[g].map((a,j)=>(g?'C':'A')+(j+1)+' ('+vec(a)+')').join(' · ');
+ const lim=Math.max(.01,...z.map(Math.abs)),bound=Math.max(1,Math.ceil(Math.max(...[...y,...p[m],...b.local[g]].map(Math.abs))));
+ const X=a=>203+a*112/lim,V=a=>740+a*151/bound;
+ let svg='<g font-family="Helvetica,Arial,sans-serif" fill="#122e38" font-size="17"><text x="10" y="24" font-weight="bold">'+(m<2?'Assigned observation':'Bids before seeing the outcomes')+'</text><text x="489" y="24" font-weight="bold">Group '+(g?'C':'A')+' · '+labels[v].split(' · ')[0]+'</text>';
+ for(const a of [-1,0,1]){
+  svg+='<path d="M'+V(a*bound)+' 46V228" stroke="'+(a?'#ced6d1':'#51666a')+'"/><text x="'+V(a*bound)+'" y="254" text-anchor="middle">'+a*bound+'</text>';
+  if(m>=2)svg+='<path d="M'+X(a*lim)+' 46V228" stroke="'+(a?'#ced6d1':'#51666a')+'"/><text x="'+X(a*lim)+'" y="254" text-anchor="middle">'+fmt(a*lim)+'</text>';
+ }
+ for(let k=0;k<4;k++){
+  const h=67+46*k,a=V(p[m][k]),r=V(y[k]),u=V(b.local[g][k]),c=k===b.choice[m]?'#006e6a':'#84969f';
+  if(take===k)svg+='<rect x="4" y="'+(h-20)+'" width="425" height="40" rx="5" fill="none" stroke="#122e38"/>';
+  svg+='<text x="18" y="'+(h+6)+'" fill="'+c+'" font-weight="bold">'+sensor(k)+(k===b.fault&&fault?' *':'')+'</text><rect x="'+Math.min(X(z[k]),203)+'" y="'+(h-9)+'" width="'+Math.abs(X(z[k])-203)+'" height="18" fill="'+c+'"/><text x="419" y="'+(h+6)+'" text-anchor="end" fill="'+c+'">'+(m>=2?fmt(z[k]):k===b.choice[m]?'Selected':'')+'</text>';
+  svg+='<text x="498" y="'+(h+6)+'">'+(g?'C':'A')+(k+1)+'</text><path d="M'+u+' '+(h-13)+'v26" stroke="#51666a" stroke-width="3"/><path d="M'+a+' '+h+'H'+r+'" stroke="#b84425" stroke-width="2"/><circle cx="'+r+'" cy="'+h+'" r="9" fill="#006e6a"/><path d="M'+a+' '+(h-7)+'l7 7 -7 7 -7 -7Z" fill="#b84425" stroke="white"/>';
+ }
+ el('plot').innerHTML=svg+'</g>';
+ el('rows').innerHTML=p.map((q,j)=>'<tr aria-current="'+(j===m)+'"><th>'+data.names[j]+'</th><td>'+sensor(b.choice[j])+'</td><td>'+sensor(picked(j))+'</td><td>'+vec(q)+'</td><td>'+vec(y)+'</td><td>'+(q.reduce((s,a,k)=>s+(a-y[k])**2,0)/4).toFixed(5)+'</td></tr>').join('');
+}
+function options(v){
+ el('view').replaceChildren();sample().p.forEach((p,i)=>el('view').add(new Option(labels[i],i)));
+ el('view').value=v<sample().p.length?v:1;draw()
+}
+for(const k of ['seed','case','sample'])el(k).onchange=()=>options(+el('view').value);
+el('model').onchange=el('view').onchange=draw;
+el('toggle').onclick=()=>{el('view').value=+el('view').value===0?1:0;draw()};
+el('force').onclick=()=>{el('sample').value=0;options(5+sample().fault)};
+el('failure').onclick=()=>{el('sample').value=0;el('seed').value='83802';el('case').value='Fault';el('model').value=4;options(1)};
+el('model').value=4;el('seed').value='83802';options(1);
+</script></body></html>

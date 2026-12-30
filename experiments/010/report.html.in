@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>010 · Discovering a hidden pair</title><style>$css
+.spot{background:#e7eeea}#ranking{min-width:650px}.controls{align-items:end}#inputs{font-variant-numeric:tabular-nums}
+.plot{max-width:590px}.label{font-weight:650;color:#086560}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a>
+<nav><a href="#design">Design</a><a href="#inspect">Replay</a><a href="#evidence">Evidence</a><a href="#cost">Cost</a></nav></header>
+<main><div class="title">
+<div class="kicker">Experiment 010 · 28 December 2026</div>
+<h1>Can a unit find two inputs that only help together?</h1>
+<span class="verdict partly">Passed at 64 · failed at 256</span>
+<p class="lead">Comparing each input with a pooled signal found the hidden pair in 20 of 20 runs among 64 candidates. Among 256 candidates it worked in 8 of 20. Checking on fresh observations rejected every wrong proposal and preserved the forecast the unit already had.</p>
+<div class="score"><div><span class="tag">Receiver error saved · 64 inputs</span><strong>30.8% → 58.6%</strong>The old link kept working. Adding a new pair matched exhaustive search on the test window.</div>
+<div><span class="tag">First-stage misses · 256 inputs</span><strong>12 of 20</strong>The search committed to the wrong first address. Its second stage could no longer find the true pair.</div></div>
+</div>
+<section id="design"><h2>The clue is in the combination</h2>
+<p>Suppose one input gives a random sign now and another gave a random sign a few ticks ago. The next observation depends on whether those signs match. Either sign alone leaves the answer unpredictable. In <a href="../009/report.html">009</a>, testing inputs individually found no useful connection.</p>
+<p>In this experiment an earlier link already explains part of the receiver’s observations. We search for a pair that explains more. For each candidate, the unit checks whether its current reading, multiplied by a delayed mixture of all readings, predicts the error the old link left behind.</p>
+<figure id="architecture" class="arch"><div class="scroll">
+<svg viewBox="0 0 946 280" role="img" aria-label="An old link continues forecasting. A signed pool proposes a first address, new observations identify a second, and independent validation determines whether to add the pair.">
+<g stroke="#7bcac3" fill="#214a55"><rect x="15" y="18" width="199" height="66" rx="6"/><rect x="282" y="18" width="222" height="66" rx="6"/><rect x="721" y="18" width="208" height="66" rx="6"/>
+<rect x="15" y="160" width="199" height="82" rx="6"/><rect x="270" y="160" width="213" height="82" rx="6"/><rect x="543" y="160" width="166" height="82" rx="6"/><rect x="757" y="160" width="172" height="82" rx="6" stroke="#ffc198"/></g>
+<g fill="none" stroke="#7bcac3" stroke-width="2"><path d="M214 51H282m-8-6 8 6-8 6M504 51H721m-8-6 8 6-8 6M214 201H270m-8-6 8 6-8 6M483 201H543m-8-6 8 6-8 6M709 201H757m-8-6 8 6-8 6"/>
+<path stroke="#ffc198" d="M392 84V160m-6-8 6 8 6-8M392 123H626V160m-6-8 6 8 6-8M838 160V84m-6 8 6-8 6 8" stroke-dasharray="6 4"/></g>
+<g text-anchor="middle" fill="white" font-size="17"><text x="114" y="45">Local forecast</text><text x="114" y="67">+ existing link</text>
+<text x="393" y="45">Keep prediction</text><text x="393" y="67">Observe signed error</text>
+<text x="825" y="45">Next forecasts</text><text x="825" y="67">with accepted links</text>
+<text x="114" y="193">Pool all inputs</text><text x="114" y="216">with random signs</text>
+<text x="376" y="191">Pick first address</text><text x="376" y="216">4,096 ticks</text>
+<text x="626" y="191">Pick partner</text><text x="626" y="216">1,024 ticks</text>
+<text x="843" y="191">Fit and check</text><text x="843" y="216">2,048 ticks</text>
+<text x="503" y="112" font-size="15" fill="#ffc198">After outcomes</text><text x="475" y="270" fill="#b9ddd9">The working prediction stays unchanged until validation succeeds.</text></g></svg>
+</div><figcaption>Schematic. The receiver gets two coordinates per input. The unit considers four possible delays. Only the selected pair gets a joint predictor.</figcaption></figure>
+<h3>Why pooling can work</h3>
+<p>One term in the mixture comes from the true partner. For the correct current address, that term repeatedly lines up with the signed forecast error. Unrelated terms tend to cancel. Multiplying each channel by a fixed random sign changes the direction of the association, so the unit measures its squared strength.</p>
+<p>The unit keeps the strongest first address. It checks that address against every possible partner on new observations. The resulting pair gets a single quadratic encoder from 009. A separate validation period decides if the new correction helps enough to use. The earlier link and its original decoder remain fixed.</p>
+</section>
+<section id="inspect"><h2>Follow a proposal through both stages</h2>
+<p>Compare a successful search with a miss. The receiver gets exactly one proposal. Remove the true partner to see how validation responds when no correct pair is available.</p>
+<div class="panel"><div class="controls">
+<label>Inputs<select id="size"><option>16</option><option selected>64</option><option>256</option></select></label>
+<label>Lifetime<select id="seed"></select></label><label>Evidence<select id="case"><option value="present">Pair present</option><option value="absent">Partner removed</option></select></label>
+<button id="miss" type="button">Show a miss</button><button id="toggle" type="button">Remove partner</button></div>
+<div class="output" id="reading" aria-live="polite"></div>
+<div class="scroll"><svg viewBox="0 0 900 290" id="ranking" role="img" aria-label="Highest measured screening and partner scores with the true addresses highlighted"></svg></div>
+<p class="note">Each column shows the six highest scores, with a flagged reference address included if it fell below sixth. Bars are relative to that stage’s maximum. Values are squared association scores across the best of four delays. Address numbers start at 1.</p>
+<p id="detail"></p>
+<label>Test origin <output id="time"></output><input type="range" id="sample" min="0" max="31" value="0"></label>
+<p id="target"></p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Search</th><th>Proposal</th><th>Admitted</th><th>Forecast</th><th>Tick MSE</th><th>Test saved</th></tr></thead><tbody id="rows"></tbody></table></div>
+<details><summary>Current candidate readings for each proposed pair</summary><div id="sensors"></div></details>
+<p class="note">The replay samples every 128th test origin. Tick error averages the two output coordinates. Test savings use all 4,096 held-out origins. A rejected proposal uses the old-link prediction.</p></div></section>
+<section id="evidence"><h2>Scale changed the answer</h2>
+<figure class="plot">$thumb<figcaption>Fraction of lifetimes finding and admitting the correct pair. The primary size was 64. All sizes had the same observation schedule.</figcaption></figure>
+<p>At 64 inputs the selected pair was correct in all 20 runs. Randomly choosing 63 ordered pairs for direct scoring succeeded once. Exhaustive search succeeded in every run at all sizes. The 256-input failure was confined to the first stage. The true first address’s median rank fell from first to third.</p>
+$gains
+<p class="note">Mean error saved on the held-out test window. For each lifetime, divide a method’s mean squared forecast error by receiver-alone error and subtract from one. Higher is better. Each size uses the same 20 underlying lifetimes.</p>
+<p>At 64 inputs, the pooled method gained 27.75 percentage points over keeping the original link alone. At 256 it recovered only 41.1% of the improvement that exhaustive search provided. That missed the registered 80% requirement. With the partner removed, all searches left the original forecast unchanged in every matched control.</p>
+<details><summary>Search delay, uncertainty and decision criteria</summary>
+<p>Before search, the receiver calibrated its local forecast over 4,096 origins. Four 2,048-tick contact trials then acquired the stable link among four addresses in all 20 runs. The following 7,168 search and validation ticks kept that link’s forecast, saving 30.5% of receiver error. Including this delay and the test period gives the following savings.</p>
+$combined
+<p>Paired gains below are percentage points with 95% percentile limits from 20,000 whole-lifetime resamples. A lifetime supplies all matched methods and partner-removal controls.</p>
+$stats
+<p>Each size needed 16 of 20 exact admitted pairs, a positive lower bound against sparse random pairs, at least 80% of the positive incremental gain of exhaustive search, 16 preserved stable links, at most one false admission and at most two percentage points of mean loss on the absent control. Only the largest size failed. It missed the pair count and gain fraction.</p></details>
+</section>
+<section id="cost"><h2>Fewer comparisons, equally wide observation</h2>
+<p>At 64 inputs, the pool required about 63 times fewer comparisons than checking every directed pair. It still read all 64 inputs each tick. If each reading must travel separately, that is 768 incoming bits per search tick before any teaching traffic. At 256 inputs it is 3,072 bits.</p>
+$cost
+<p class="note">Counts are accumulated input comparisons per delay. Each comparison contributes eight scalar products to a three-way association. Median elapsed times cover the two screening stages or the dense screen, including matched negative controls, on this machine with three concurrent runners. They exclude data generation, candidate fitting and validation.</p>
+<p>With K candidates the pool checks K traces for 4,096 ticks and K − 1 for 1,024 ticks, plus the signed sum itself. Exhaustive search checks K(K − 1) directed pairs for 5,120 ticks. The dense implementation also computes the excluded diagonal. The random control preselects K − 1 pairs and reads their scores from the same dense calculation. Its count describes the sampled algorithm, not measured speed.</p>
+<aside>The true partner contributes only one term to a normalized sum. Its amplitude falls as 1/√K while the number of competing addresses grows. The result supports a bounded local search. It gives no guarantee of linear total work at a fixed success rate.</aside>
+<details><summary>Signals, traffic and reproducibility</summary>
+<p>Seeds 81000–81019. Every candidate observes an independently rotated binary pair with noise SD 0.06, quantized to six bits per coordinate. A hidden delay of one to four ticks determines the original link’s sign agreements and the new interaction between distinct streams. Equal weights combine those influences. The receiver also has independent slow distractions. The absent control substitutes a fresh candidate at the second address while keeping the original outcomes.</p>
+<p>For each delay, accumulate the mean product of a current input coordinate, a delayed pool coordinate and a signed residual coordinate. Sum squares over all eight coordinate triples. Stage two uses a delayed candidate in place of the pool. The residual is quantized using calibration scale. This assumes physical access to every local candidate and one 12-bit teaching vector. Four delays use 32 running sums per input for the first screen. The simulation uses batch arrays to reproduce those sums. Only one proposed link is fitted per method.</p>
+<p>The old link transmits 12 bits per tick. Fitting a proposed link requires two 12-bit input streams and 1,024 teaching vectors, then 512 calibration and 512 validation messages. It needs validation improvement above 6% of unaided error. An accepted encoder adds 12 bits per prediction plus access to the two chosen streams. The unit receives a scheduled search window and a fixed family of pairwise statistics. No search was performed for other interaction types.</p>
+<p><a href="PROTOCOL.md">Protocol</a> · <a href="summary.json">Scores</a> · <a href="../../pm8/coincidence.py">Search rule</a> · <a href="verify.py">Audit</a> · <a href="../../README.md">Reproduction</a></p></details>
+<h3>Next decision</h3>
+<p>Keep pooled discovery as an option in small neighborhoods. A more consequential uncertainty is whether the same units can organize into a useful hierarchy when a distant consumer’s prediction is the only reason to preserve a local pattern. The current receiver still supplies an informative teaching signal directly.</p>
+</section></main><footer><a href="../../index.html#experiments">← All experiments</a><a href="../009/report.html">009 · Choosing connections</a></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const el=k=>document.getElementById(k),{runs,names,failed}=JSON.parse(el('data').textContent);
+for(const seed in runs[64])el('seed').add(new Option(seed,seed));
+const fmt=x=>x.toFixed(3),vec=v=>'('+v.map(fmt).join(', ')+')',addr=i=>'#'+(i+1);
+let cursor=0;
+function draw(){
+ const r=runs[el('size').value][el('seed').value], present=el('case').value==='present',a=r[el('case').value], t=+el('sample').value;
+ el('toggle').textContent=present?'Remove partner':'Restore partner';
+ el('time').textContent=128*t+1;
+ el('reading').textContent=(present?'Hidden pair ':'Reference addresses ')+r.pair.map(addr).join(' × ')+' · delay '+r.lag+' · proposed '+a.pairs[0].map(addr).join(' × ')+' · '+(a.accept[0]?'Accepted':'Rejected');
+ let svg='';
+ ['first','second'].forEach((key,j)=>{
+ const rank=a[key+'_rank'],scores=a[key],reference=r.pair[j],max=Math.max(...scores);
+ const ids=rank.map((v,i)=>i).sort((u,v)=>rank[u]-rank[v]).slice(0,6);
+ if(!ids.includes(reference))ids.push(reference);
+ const x=12+j*452;
+ svg+='<text font-size="18" font-weight="600" x="'+x+'" y="24">'+(j?'2 · Test potential partners':'1 · Compare with the pool')+'</text>';
+ ids.forEach((id,i)=>{
+ const y=43+i*35,color=id===reference?(j&&!present?'#b84425':'#006e6a'):'#789091';
+ svg+='<text x="'+x+'" y="'+(y+15)+'" fill="'+color+'">'+addr(id)+'</text><rect x="'+(x+54)+'" y="'+y+'" width="'+(230*Math.max(0,scores[id])/max)+'" height="19" fill="'+color+'"/><text x="'+(x+298)+'" y="'+(y+15)+'">'+(scores[id]<0?'excluded':scores[id].toFixed(4))+(id===reference?' ◀':'')+'</text>';
+ });
+ });
+ el('ranking').innerHTML=svg;
+ el('detail').textContent='First address rank '+a.first_rank[r.pair[0]]+' · '+(present?'Partner rank ':'Substitute rank ')+(a.second[r.pair[1]]<0?'excluded':a.second_rank[r.pair[1]])+' · validation gain '+(100*a.gain[0]).toFixed(1)+'% · admission requires more than 6%.';
+ el('target').textContent='Current receiver input '+vec(r.obs[t])+' · next target '+vec(r.target[t]);
+ el('sensors').textContent=a.inputs.map((p,i)=>names[i].padEnd(15)+p[t].map(vec).join(' × ')).join('\n');
+ el('rows').innerHTML=a.pred.map((p,j)=>{
+ const err=p[t].reduce((sum,v,i)=>sum+(v-r.target[t][i])**2,0)/2;
+ return '<tr'+(j===0?' class="spot"':'')+'><th>'+names[j]+'</th><td>'+(j<4?a.pairs[j].map(addr).join(' × '):'—')+'</td><td>'+(j<4?(a.accept[j]?'Yes':'No'):'—')+'</td><td>'+vec(p[t])+'</td><td>'+fmt(err)+'</td><td>'+(100*a.saving[j]).toFixed(1)+'%</td></tr>';
+ }).join('');
+}
+el('miss').onclick=()=>{el('size').value=256;el('case').value='present';el('seed').value=failed[cursor++%failed.length];draw()};
+el('toggle').onclick=()=>{el('case').value=el('case').value==='present'?'absent':'present';draw()};
+el('size').onchange=el('seed').onchange=el('case').onchange=el('sample').oninput=draw;
+draw();
+</script></body></html>

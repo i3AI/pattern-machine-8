@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>029 · What a longer prediction should learn</title><style>$css
+.not{background:#fae9de;color:#9f351d}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+#rows tr:first-child{font-weight:400;color:inherit}
+#rows tr[aria-current=true]{background:#def0ec;color:var(--teal)}
+#plot{min-width:760px}
+#values{font:13px/1.65 var(--mono);overflow-wrap:anywhere}
+.controls label{flex:1}
+#reading{margin-top:18px}
+@media(max-width:840px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#mechanism">Mechanism</a><a href="#compare">Paired probes</a><a href="#scores">Results</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 029 · 28 December 2026</div>
+<h1>Should a longer history predict the entire change or just what the local forecast missed?</h1>
+<div class="verdict not">Independent forecasts failed · keep residual learning</div>
+<p class="lead">Learning two complete forecasts and combining them lost 30.7 percentage points against learning a correction on the original tasks. The new learner responded to a second sensor but often lost the earlier cue. It missed the acceptance criteria in all eight conditions.</p>
+<div class="pair"><figure>$thumb</figure><figure>$driven</figure></div>
+<p class="note">Error saved on unseen pairs relative to repeating the last reading. Each bar averages 20 seeds, using the weaker of two rules in each seed. AB and BA indicate training order. Negative bars mean extra error. Refit* was an exploratory replay.</p>
+<p>In <a href="../028/report.html">028</a>, removing the local prediction sometimes helped at the answer. But even then, the distant predictor had learned from the local predictor’s errors. This experiment separates <em>what a message learns</em> from <em>how much of it a reader uses</em>.</p></div>
+<section id="mechanism"><div class="kicker">01 / What is being learned?</div><h2>Two ways to use the same history</h2>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 960 336" role="img" aria-label="A local memory and sensor predict P. A second link learns either the complete change T for Blend or the remaining error R for Residual. After each prediction the actual change teaches both paths.">
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="#81e2d3"/></marker></defs>
+<g stroke="#81e2d3" fill="#214751"><rect x="10" y="25" width="224" height="78" rx="7"/><rect x="306" y="25" width="284" height="78" rx="7"/><rect x="10" y="198" width="224" height="78" rx="7"/><rect x="306" y="147" width="284" height="71" rx="7"/><rect x="306" y="241" width="284" height="71" rx="7"/><rect x="705" y="83" width="236" height="84" rx="7" fill="#6a3d34" stroke="#ffbf93"/><rect x="705" y="229" width="236" height="84" rx="7" fill="#006e6a"/></g>
+<g stroke="#81e2d3" fill="none" stroke-width="2" marker-end="url(#arr)"><path d="M236 64H301"/><path d="M236 237H265V182H301"/><path d="M265 237V277H301"/><path d="M592 64H822V79"/><path d="M592 182H675V141H700"/><path d="M592 277H700"/><path d="M627 64V212H823V225"/></g>
+<g font-size="18" text-anchor="middle" fill="white">
+<text x="122" y="55">Recent changes</text><text x="122" y="80">and current input F</text>
+<text x="448" y="55">Local proposal P</text><text x="448" y="81">Mean L + learned gain × F</text>
+<text x="122" y="227">Earlier histories</text><text x="122" y="253">5–10 arrivals back</text>
+<text x="448" y="175">Predict full change T</text><text x="448" y="200" fill="#ffbf93">Target · next change</text>
+<text x="448" y="269">Predict correction R</text><text x="448" y="294" fill="#81e2d3">Target · next change − P</text>
+<text x="823" y="114" fill="#ffbf93">BLEND</text><text x="823" y="143">Learn aP + bT</text>
+<text x="823" y="260" fill="#81e2d3">RESIDUAL</text><text x="823" y="289">Add P + R</text></g></svg></div>
+<figcaption>Schematic. Both learners receive the same observations and use the same context vote. The current key chooses a reader for the earlier message. Each learns after the outcome arrives.</figcaption></figure>
+<p><strong>Blend</strong> separately trains the distant link to predict the full change. Each local address learns two weights from the actual performance of the local and distant forecasts. A weight may become negative. <strong>Residual</strong> gives the distant link a different job. It learns the error left after the local forecast and returns a correction.</p>
+<h3>Give the short history unique information</h3>
+<p>The reference streams preserve the conflicting tone and path tasks from 028. The driven streams add a second sensor. It shows an independent value that can change at every waypoint. The endpoint depends on which of eight queries was observed.</p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Query role</th><th>Queries</th><th>Clean ending</th><th>Reverse the input</th></tr></thead><tbody>
+<tr><th>History</th><td>3</td><td>Original answer</td><td>No change</td></tr>
+<tr><th>Input</th><td>2</td><td>Signed input</td><td>Reverse answer</td></tr>
+<tr><th>Both</th><td>3</td><td>Original + signed input</td><td>Reverse input term</td></tr>
+</tbody></table></div>
+<p>The learner receives neither the role nor the sign. At each detected arrival the local predictor sees the extra input. The distant predictor sees histories of the main signal. Reversing the input on the last hold keeps the earlier observations identical and changes only the input’s contribution to the answer.</p>
+<details><summary>Sequence geometry and independent tests</summary>
+<p>Each sequence visits 0, cue c, 0, 3m, 0, then one to three loops through −6 and 0, then query q, 0, 6, 0 and the answer. The sign m is +1 under A and −1 under B. Scalar constants lie on the horizontal axis in paths. Each hold lasts four to eight ticks independently, with .008 standard deviation Gaussian noise on the main coordinates.</p>
+<p>Tones use c and q from ±1 through ±4. Hidden balanced signs f and g give 4m f(c)g(q). In B flip two of each sign in g. Paths use a radius-three octagon with shuffled angles f and g in steps of π/4. The answer is 4m times the unit vector at f(c) + g(q), replacing g with −g in B. The independent input is ±3 in tones or a random vector of length three in paths. Its sign and query role are randomly assigned per seed, fixed across rules. Reference runs set the input to zero.</p>
+<p>Withhold two pairs in each row and each column of the eight-by-eight grid using a random permutation and its cyclic shift. Present the remaining 48 in 24 shuffled rounds for each rule. The learner gets no reset or switch announcement. From the same final state branch separately for each of 16 new and 48 familiar pairs under each rule. Familiar pairs reuse each rule’s last training round, including noise. Driven runs include a second branch per pair and rule with reversed input on the penultimate hold. All branch updates remain isolated.</p></details>
+<details><summary>What is supplied and how updates work</summary>
+<p>Keep the 027 event detector and the Always policy of 028. A step exceeding four times the preceding 64-step median marks an arrival. Match the last four changes on a .25 grid, clipped to [−8,7.75], within distance 1.25. The 128-cell bank predicts its rounded next-change mean L. Counts cap at 16. Evict the least supported, oldest first on ties. Reset the affected reader and local statistics.</p>
+<p>Use six random signed projections of each four-change history. Pool the codes from five to ten detected arrivals back into a normalized 128-vector h. Each distant link has its own message z = Uᵀh and output 4Wz, with W chosen by current cell. Let y be the next grid-rounded change. For Blend the teaching error is y − 4Wz. For Residual it is y − P − 4Wz. Divide by four and clip to ±1 to obtain e. Add .12 e zᵀ / max(1, ‖z‖²) to W and .12 hᵢ Wᵀe / max(1, ‖W‖²<sub>F</sub>) to each row of U using the previous weights. Clip to ±2 and initialize at Gaussian standard deviation .1.</p>
+<p>The local fit uses P = L + βF. Compute β from previous F·y sums divided by 1 plus previous F·F sums. For Blend solve ridge regression on previous P and T against y with identity penalty. Clip gains to ±2. Discount the sums by .98 per matched visit at that address. All predictions precede their outcomes. No current match means zero predicted change.</p>
+<p>Compare 1,024-event frequencies of the first code byte against the previous four blocks by total variation. Trigger one split above 1.75 times the maximum distance in blocks five to eight. Keep the previous link and start a fresh one, with the shared link continuing to learn. Choose reference or fresh using summed log count ratios for six earlier keys with one pseudocount, comparing 4,096 reference and recent arrivals. No 028 replay gate or labels. The detector, context limit, lag range, role of each channel and clock rule are supplied.</p>
+<p>Schedule a change once on the estimated arrival tick by repeating the last interval, canceled by an earlier observation change. Fit a gain every 128 ticks from the last 1,024 resolved observations with .001 ridge per coordinate example. Otherwise repeat the latest reading. Old shares Blend’s scheduling gain.</p></details></section>
+<section id="compare"><div class="kicker">02 / Same memory, two continuations</div><h2>Reverse the sensor and inspect both forecasts</h2>
+<p>In a driven run switch the input while keeping the query and both histories fixed. Each panel is an isolated continuation under one rule. The role labels below are supplied only for evaluation.</p>
+<div class="panel">
+<div class="controls"><label>World<select id="world"><option value="tone">Tones</option><option value="path">Paths</option></select></label>
+<label>Stream<select id="case"><option value="reference">Reference</option><option value="driven">Driven</option></select></label>
+<label>Training order<select id="order"><option>AB</option><option>BA</option></select></label>
+<label>Seed<select id="seed"></select></label>
+<label>Pair<select id="sample"></select></label>
+<label>Predictor<select id="model"></select></label></div>
+<div class="controls"><button type="button" id="reverse" aria-pressed="false">Reverse input</button><button type="button" id="failure">Largest new error</button><button type="button" id="switch">Blend / Residual</button></div>
+<div id="reading" class="output" aria-live="polite"></div>
+<div class="scroll"><svg id="plot" role="img" aria-label="Side by side examples for each rule showing observed measurements, the next content forecast and target."></svg></div>
+<p class="note">Each point on the slate line is the last observed sample of one hold. Hold numbers run left to right at equal spacing. The shaded band marks the sign. A rust diamond marks the content forecast and a teal circle the next reading. Paths show horizontal and vertical coordinates separately.</p>
+<div class="pair" id="routes"></div><p id="timed"></p>
+<div class="scroll"><table><thead><tr><th>Predictor</th><th>First forecast</th><th>Target</th><th>Error</th><th>Second forecast</th><th>Target</th><th>Error</th></tr></thead><tbody id="rows"></tbody></table></div>
+<details><summary>Decision scores and measured samples</summary><div id="values"></div></details>
+<p class="note">Errors are squared differences averaged over coordinates. The failure button selects the new pair with the largest single-rule error for this predictor in this run. Example 17 is the familiar pair with the largest Blend error for this run across both rules and polarities. The asterisk marks an exploratory replay. Pair and cue numbers start at one. Ticks count from zero within the branch.</p>
+</div></section>
+<section id="scores"><div class="kicker">03 / Registered evidence</div>
+<h2>The right response to a reversal can hide a wrong answer</h2>
+<p>Imagine that reversing the input should move a prediction from 7 to 1. A learner that moves from 3 to −3 gets the change exactly right and misses both answers by four. This illustration explains why we measured the change and the answer separately.</p>
+<p>Blend saved 96.2–100% of the squared error in the reversal effect for input alone and 91.8–97.2% when the history also mattered. It mostly ignored the input when it should. But on those history-only queries it added 11.7–37.5% error over copying the latest reading on the weaker rule.</p>
+<details><summary>How each predictor responded to the reversal</summary>
+<p>On each unseen pair subtract the reversed forecast from the original. Compare that difference with the actual change in targets. The signed input moves by six units. Divide squared vector error by 36 and average over both rules. For history alone report that fraction directly, so smaller is better. The last two columns show one minus that fraction, so larger is better.</p>$effects</details>
+<h3>What we required before changing the unit</h3>
+<p>In each of 20 seeds compute one minus the ratio of squared errors to Copy. For joint scores take the smaller saving across the two rules at the end of one lifetime. Both input directions count toward each driven rule. Average across seeds. Brackets show descriptive 95% percentile intervals from 20,000 resamples of whole seeds, keeping conditions paired.</p>
+<p>Blend needed 30% joint savings on new pairs and positive savings on both rules in 16 seeds. Its old reader needed 20% on the first rule. We allowed losses against Residual up to five points on familiar pairs and one point across training ticks. Driven runs also needed 30% for each role, 50% on both reversal effects, at most 10% spurious response and positive lower bounds over each single source.</p>
+$decisions
+<p>Wins count seeds with positive savings on both rules. Across the four reference conditions paired within seed, Blend needed positive lower bounds over both alternatives. It lost 30.7 points [−40.8, −21.2] to Residual and 44.9 [−55.5, −35.1] to Drop mean. Even an informed choice of the better complete forecast lost ground to copying the last sample on the reference paths.</p>
+<details><summary>What each comparison knows and learns</summary>
+<p>Local uses P. Distant uses T. Convex interpolates between them with a single fitted weight between zero and one. Global shares one two-weight fit across all addresses. Old saves the shared reader and Blend weights after 12,000 arrivals and reads the current shared sender and local proposal. Best source uses the next detected, rounded change to choose P or T. This privileged comparison cannot combine sources. Copy expects no change.</p>
+<p>Drop mean learns the same correction R as Residual and always emits βF + R. Its striking endpoint savings came at a price. Across all ticks Drop mean saved −0.01% to 0.20% compared with 3.30% to 4.46% for Residual. This argues against permanently removing the short mean.</p>
+<p>We kept the arrival detector, memory and learning rule of 027. A step exceeding four times the median of the preceding 64 steps triggers a forecast. Four recent changes rounded to quarters select one of 128 cells within distance 1.25. On a miss clear the cell’s estimates and predict zero change. Six random signed indices encode each address. Pool the histories five to ten arrivals back, normalize and project to two numbers. At a match, the cell reads those numbers. A clipped prediction error trains both projection and reader with step .12.</p>
+<p>Use 028’s Always rule. A histogram change can trigger a single split. The earlier features vote between a frozen and a fresh interpretation. No replay gate is used. At each matched address estimate β by the sum of input dot outcome divided by one plus the sum of squared inputs. Fit Blend by two-variable least squares with unit ridge and clip each weight to ±2. Discount past sums by .98 per visit. Update after the next detected change.</p>
+<p>The clock repeats the last interval once unless another arrival intervenes. Scale each proposal by its own gain estimated every 128 ticks on up to 1,024 resolved ticks. Old shares Blend’s gain. At other times simply copy the last reading.</p></details>
+<details><summary>All scores by rule, role and window</summary>
+<p>Late covers the final 192 training endings per rule. New and Known use the isolated probes. For content we add the latest proposed change to the reading immediately before the scored ending, regardless of timing. Timed uses the actual next-tick forecast. All ticks covers training. Role columns use weaker-rule savings on new probes. Dashes indicate unavailable comparisons, including Old before the snapshot.</p>$primary</details>
+<details><summary>Paired differences in percentage points</summary><p>Blend minus each named forecast on new joint savings. Ticks and Known compare Blend with Residual in their respective windows.</p>$stats</details>
+<details><summary>Counts and mean squared error</summary><p>Average squared error per coordinate, then average seed means. Counts include all 20 seeds.</p>$raw</details>
+</section>
+<section><div class="kicker">04 / Exploratory replay</div><h2>Change only what the second link learns</h2>
+<p>Was learning two gains itself the problem? We replayed the same streams with P and the correction R as the two features. The resulting Refit* improved on Blend in every condition. It also gained 3.5–12.9 points over Residual on new joint savings. The effect supports teaching the second link the error that remains after local prediction. We designed this test after seeing the failures, so the apparent benefit of fitting gains needs fresh evidence.</p>
+$explore
+<p class="note">New and Known show weaker-rule savings. Differences show new joint savings in percentage points with paired intervals. Refit* saved only 7.6% and 0.6% on the history-only queries in driven paths.</p>
+<details><summary>Audit, search and storage</summary>
+<p>All 160 runs and 30,720 continuations were retained. We regenerated the streams and predictions, verified the paired interventions, checked the forecast schedule and reconstructed the scores. On seed 82900 in all eight conditions we also changed branch order, perturbed future answers and checked prior-model equivalence and independent fits. Familiar probes match by cue and query because the last rounds have different orders. Noise can trigger another update within a hold, so histories were checked at the first affected arrival.</p>
+<p>Means per lifetime. Due counts scheduled opportunities. Keys counts bank comparisons. Rows is the average number of active sender rows per arrival. Alarm gives the arrival of the split. Matches counts bank hits. On time measures the fraction of new endings reached by the clock.</p>$cost
+<p>Active storage per Blend learner includes 128 × (16d + 16) bytes for the local bank, three links of 128 × 16(d + 1) bytes for d coordinates, and seven doubles per cell for the fits. Add 5,120 feature bytes, 256 counts and log odds, and 1.5 or 3 KiB of feature tables. This count excludes reset copies, timing buffers, padding, controls and logs.</p></details>
+</section>
+<section id="decision"><div class="kicker">05 / Program decision</div><h2>Keep the correction. Change the test.</h2>
+<p>The learner has a way to teach a longer link what the shorter one missed. It still needs a supplied detector, a narrow range of lags, a fixed wiring pattern and a single allowed change of context. Tones and paths share a grammar and train separately.</p>
+<p>The clock reached just 19.1% of new tone endings and 19.7% of new path endings. Hold lengths were independently random, so no learner can infer the exact next length from the past. This limits what further work on these endings can tell us.</p>
+<aside>Next, test whether the same local update repeated at different rates can learn when a prediction matters on unrelated continuous streams. Measure what reaches the sensor on every tick. Include a single unit with the same memory and a broken feedback link to test whether the second level earns its cost.</aside>
+<p><a href="PROTOCOL.md">Protocol and follow-up</a> · <a href="../../README.md">Reproduce the run</a> · <a href="../../EVIDENCE.md">Decision record</a></p></section></main>
+<footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../../index.html#goal">Progress toward the goal</a><span>Pattern Machine 8 · 029</span></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const el=k=>document.getElementById(k),data=JSON.parse(el('data').textContent);
+const vec=v=>v.map(q=>q.toFixed(3)).join(', '),error=(r,k)=>r.pred[k].reduce((s,v,j)=>s+(v-r.target[j])**2,0)/r.target.length;
+const run=()=>data.records[['world','case','order'].map(k=>el(k).value).join(' ')][el('seed').value];
+Object.keys(data.records['tone driven AB']).forEach(s=>el('seed').add(new Option(s,s)));
+for(let i=0;i<17;i++)el('sample').add(new Option(i+1,i));
+data.names.forEach((v,i)=>el('model').add(new Option(v,i)));
+function plot(pair,k){
+ const d=pair[0].target.length,H=d*146+68,svg=el('plot');
+ svg.setAttribute('viewBox','0 0 924 '+H);
+ let u='<g font-size="15" fill="#122e38">';
+ pair.forEach((r,i)=>{
+  const X=j=>52+305*j/(r.x.length-1);
+  u+='<g transform="translate('+(i*462+4)+' 0)"><rect width="452" height="'+(H-3)+'" rx="6" fill="#f1f5f3"/><text x="17" y="24" font-size="17" font-weight="bold">'+(i?'Second':'First')+' rule · '+el('order').value[i]+' · '+data.names[k]+'</text>';
+  for(let a=0;a<d;a++){
+   const scale=Math.max(8,...pair.map(p=>Math.ceil(Math.max(Math.abs(p.pred[k][a]),Math.abs(p.target[a])))+1));
+   const cy=105+146*a,Y=v=>cy-v[a]*59/scale;
+   u+='<rect x="'+(X(3)-9)+'" y="'+(cy-60)+'" width="18" height="120" fill="#d6e7df"/>';
+   for(const n of [-scale,0,scale]){
+    const y=cy-n*59/scale;
+    u+='<path d="M47 '+y+'H430" stroke="#c3d5ce"/><text x="40" y="'+(y+5)+'" text-anchor="end">'+n+'</text>';
+   }
+   u+='<text x="50" y="'+(cy-39)+'" font-weight="bold">'+(d===1?'Pitch':a?'Y':'X')+'</text>';
+   u+='<polyline points="'+r.x.map((v,j)=>X(j)+','+Y(v)).join(' ')+'" fill="none" stroke="#415e6b" stroke-width="2.5"/>';
+   const last='M357 '+Y(r.x[r.x.length-1])+'L413 ';
+   u+='<path d="'+last+Y(r.target)+'" stroke="#006e6a" stroke-dasharray="4 4" stroke-width="2"/><circle cx="413" cy="'+Y(r.target)+'" r="8" fill="#006e6a"/><path d="'+last+Y(r.pred[k])+'" stroke="#b84425" stroke-width="2"/><path transform="translate(413 '+Y(r.pred[k])+')" d="M0 -6L6 0L0 6L-6 0Z" fill="#b84425" stroke="white"/>';
+  }
+  u+='<text x="49" y="'+(H-19)+'">Holds 1–'+r.x.length+'</text><text x="430" text-anchor="end" y="'+(H-19)+'">Target tick '+(r.ticks[r.ticks.length-1]+1)+'</text></g>';
+ });
+ svg.innerHTML=u+'</g>';
+}
+let reversed=false;
+function draw(){
+ const driven=el('case').value==='driven';
+ if(!driven)reversed=false;
+ el('reverse').disabled=!driven;
+ el('reverse').setAttribute('aria-pressed',String(reversed));
+ el('reverse').textContent=reversed?'Restore input':'Reverse input';
+ const i=+el('sample').value,k=+el('model').value,rs=run(),offset=reversed?34:0;
+ const pair=[rs[i+offset],rs[i+offset+17]];
+ plot(pair,k);
+ el('reading').textContent='Cue '+(pair[0].pair[0]+1)+' · Query '+(pair[0].pair[1]+1)+' · '+data.names[k]+' · First target '+vec(pair[0].target)+' · Second target '+vec(pair[1].target);
+ el('routes').innerHTML=pair.map((r,h)=>{
+  const other=rs[i+34-offset+17*h];
+  const effect=driven?'<br>Forecast minus opposite · '+vec(r.pred[k].map((v,j)=>v-other.pred[k][j]))+'<br>Target minus opposite · '+vec(r.target.map((v,j)=>v-other.target[j])):'';
+  return '<aside><strong>Rule '+el('order').value[h]+' · '+r.role+(r.role==='history'?'':r.sign>0?' · +F':' · −F')+'</strong><br>Input at last arrival · '+vec(r.f)+'<br>Last reading · '+vec(r.x[r.x.length-1])+'<br>Forecast · '+vec(r.pred[k])+effect+'</aside>';
+ }).join('');
+ el('timed').textContent=(k===8?'Privileged comparison. ':'')+'Scheduled forecasts for the target tick in training order were '+pair.map(r=>vec(r.pred[k].map((v,j)=>{let x=r.x[r.x.length-1][j];return x+(v-x)*r.gain[k]}))).join(' and ')+'.';
+ el('rows').innerHTML=data.names.map((v,j)=>'<tr aria-current="'+(j===k)+'"><th scope="row">'+v+'</th>'+pair.map(r=>'<td>'+vec(r.pred[j])+'</td><td>'+vec(r.target)+'</td><td>'+error(r,j).toFixed(4)+'</td>').join('')+'</tr>').join('');
+ el('values').innerHTML=pair.map((r,h)=>'<strong>Rule '+el('order').value[h]+'</strong><br>Arrival tick · '+r.arrival+'<br>Cell · '+r.slot+(r.hit?' matched':' missed')+'<br>Input on final tick before target · '+vec(r.observed)+'<br>Local mean · '+vec(r.l)+'<br>β, a, b · '+vec(r.abc)+'<br>Refit weights · '+vec(r.refit)+'<br>Tick multiplier · '+r.gain[k].toFixed(4)+'<br>Tick · reading<br>'+r.x.map((v,j)=>r.ticks[j]+' · '+vec(v)).join('<br>')).join('<br><br>');
+}
+document.querySelectorAll('select').forEach(s=>s.onchange=draw);
+el('reverse').onclick=()=>{reversed=!reversed;draw()};
+el('failure').onclick=()=>{
+ const a=reversed?34:0,e=run().slice(a,a+34).map((r,i)=>i%17===16?-1:error(r,+el('model').value));
+ el('sample').value=e.indexOf(Math.max(...e))%17;draw();
+};
+el('switch').onclick=()=>{el('model').value=+el('model').value===0?1:0;draw()};
+el('case').value='driven';draw();
+</script></body></html>

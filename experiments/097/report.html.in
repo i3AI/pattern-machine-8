@@ -1,0 +1,136 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>097 · When to bring back a computation</title><style>$css
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}.pair figure{min-width:0}
+.controls label{flex:1;min-width:136px}.focus{background:#e1f1eb}
+#logic{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));margin:14px 0}
+#logic div.focus{background:#bfdfd4}#logic div{background:#e7efea;padding:12px}#logic strong,#logic code{display:block;font-size:15px}
+#logic code{color:var(--teal);font-size:18px}#logic small{color:var(--dim)}
+.legend span:last-child{color:#697e89}.legend span:last-child:before{border-top-style:dotted}
+#block{margin:10px 0;cursor:pointer}#desc{font-variant-numeric:tabular-nums}
+@media(max-width:810px){.pair{display:block}.panel{padding:12px}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a>
+<nav><a href="#unit">Unit</a><a href="#results">Evidence</a><a href="#replay">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 097 · 29 December 2026</div>
+<h1>Can a neighbor tell a unit which computation to bring back?</h1>
+<span class="verdict partly">Faster recovery · worse first guesses</span>
+<p class="lead">Once feedback arrived, units that could retrieve earlier computations saved 48.58% of a distant listener’s error against a private predictor. Continued learning alone saved 10.32%. Before that feedback the retrieval network made larger errors. A centralized replay recovered faster, and raw text still favored the private predictor.</p>
+<div class="pair"><figure>$before<figcaption>First 64 predictions of each controlled return. No evidence of the new rule has entered an update yet. Negative values mean higher error than Private.</figcaption></figure>
+<figure>$thumb<figcaption>Predictions 65–512, after at least one update. Each bar is a paired 95% interval across 12 worlds. Both plots use the same axis. Full uses local feedback, Adapt keeps learning and Joint coordinates the entire ring.</figcaption></figure></div></div>
+<section id="unit"><div class="kicker">01 / One rule at every site</div>
+<h2>What would my old message have changed?</h2>
+<p>Imagine one sensor that sees a random sign. Its own next reading is unpredictable, but several ticks later a distant sensor needs that sign. The first sensor cannot judge how useful its message was from its own accuracy. In <a href="../096/report.html">096</a>, changing a single unit’s learned transformation redirected a distant forecast. Here each unit chooses for itself whether to retrieve an old transformation.</p>
+<figure class="arch scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 930 290" role="img"><title>Each unit forecasts its next private reading and forwards a vector. A downstream correction and cost matrix let the unit score up to eight earlier operators. It restores one or continues learning.</title>
+<g fill="none" stroke="#8fd9ca" stroke-width="2.5">
+<rect x="276" y="21" width="344" height="88" rx="10"/><path d="M18 72H275l-9 -6m9 6 -9 6M620 72H903l-9 -6m9 6 -9 6"/>
+<rect x="276" y="160" width="344" height="96" rx="10"/>
+<path d="M451 160V110l-6 9m6 -9 6 9M25 208H276l-9 -6m9 6 -9 6"/>
+<path stroke="#ffb286" stroke-dasharray="7 5" d="M903 144H641V210H620"/>
+<path stroke="#ffb286" d="M630 204L620 210 630 216"/></g>
+<g fill="#eff8f6" font-family="Arial,sans-serif" font-size="18">
+<text x="18" y="35">Incoming vector</text><text x="18" y="57">+ private reading</text>
+<text x="646" y="35">Next site gets eight</text><text x="646" y="57">numbers one tick later</text>
+<g text-anchor="middle"><text x="448" y="56" font-size="22">Mix and forecast</text><text x="448" y="86" fill="#8fd9ca">predict the next private reading</text>
+<text x="448" y="198" font-size="22">Compare past operations</text><text x="448" y="231" fill="#8fd9ca">local gain + downstream gain</text></g>
+<text x="467" y="141">restore or learn</text>
+<text x="24" y="173">Up to eight snapshots</text><text x="24" y="196">of this unit’s own maps</text>
+<g fill="#ffb286"><text x="659" y="171">From the next site</text><text x="659" y="195">correction g and cost H</text><text x="659" y="221">after 64 observations</text></g></g></svg>
+<figcaption>Schematic. Each of 16 identical units occupies one site on a directed ring. A unit sees its predecessor’s vector and its private reading. It receives no site role, rule label or signal that the world changed.</figcaption></figure>
+<p>The sign of the private reading selects one of two learned orthogonal matrices. It mixes that reading with the incoming vector. One coordinate predicts the next reading through a learned gain and bias. Eight coordinates travel on. After each block of 64 predictions the network returns a correction from the successor. Ordinary learning uses that correction to rotate the matrices.</p>
+<aside><strong>Full also treats feedback as evidence.</strong> For each saved operator it asks how much error the alternative message would have avoided. If the outgoing change is d, the saving downstream is <strong>gᵀd − ½ dᵀHd</strong>. The vector g points toward lower error. The matrix H measures how much that change would move subsequent forecasts. It penalizes large changes in sensitive directions.</aside>
+<p>The formula is exact for one change at one tick with future readings and all other operations held fixed through the block. Each unit adds its own forecast saving and sums these estimates over the block. Changes at multiple ticks or sites can interfere. We measure that separately. A unit retrieves the best snapshot if the sum exceeds log(128) ≈ 4.85 in half squared error units. Otherwise it takes the usual gradient step. Messages in flight stay live.</p>
+<details><summary>What was supplied and what it costs</summary>
+<p>The gate, fixed wiring, 64-tick reverse sweep, threshold and synchronized archive clock are supplied. The eight snapshots each contain two 9 × 9 maps and two calibration terms, 1,312 stored numbers per site in addition to current parameters. One sample every 79 blocks with a world-specific phase. Every unit scores up to eight alternative maps at every tick. Full sends eight corrections and a symmetric matrix with 36 independent entries in reverse. The simulator stores dense matrices. Scalar approximates that cost with one number. Slope uses no cost term. None changes the forward message width.</p>
+<p>Own scores only its private forecasts. Shift scores its outgoing changes with returns from eight sites away. All five local selectors keep the same gradient calculation. Adapt has no retrieval. Joint uses up to eight full replays per block and one global decision to restore a whole snapshot. Private sees only the current scalar and learns gain and bias. The additional controlled replays for diagnosis never enter Full’s learning.</p></details>
+<h3>One continuous lifetime</h3>
+<p>Each run has 53,248 ticks. The order is A, B, C, X, A, C, Y, B, A, Y, B, C, X. X and Y are text bits and handwriting pixels from the <a href="../089/report.html">089 archive</a>, with both orders tested. Controlled first visits last 8,192 ticks each, returns 2,048 and raw visits 4,096. The learner updates through transitions. Scores omit the last prediction of each visit.</p>
+<p>In A, site 0 needs an earlier sign from site 8 or 9 according to a cue at site 12. B reverses that choice. C moves both sources to sites 10 and 11, shifts the cue to site 13 and reverses the polarity. Site 6 always needs site 4. Each delay equals distance on the ring. The two endpoints have fixed random polarities before C’s reversal and 10% noise. Other signs are independent.</p></section>
+<section id="results"><div class="kicker">02 / Registered comparisons</div>
+<h2>Recovery came after the first surprise</h2>
+$scores
+<p class="note">Except where labeled, controlled forecasts are for site 0. Values are percent of Private mean squared error saved. The last column is the paired advantage in percentage points of Private error. Higher is better. The two orders are pooled before each world’s ratio. Intervals use 20,000 whole-world bootstrap draws across 12 worlds, without correcting for multiple comparisons.</p>
+<p>In blocks 2–8 after a controlled return, Full beat continued adaptation by <strong>38.26 points [35.19, 40.97]</strong>. It beat selection from private error by 29.86 points and selection with misdirected feedback by 30.04. The benefit survived moving the sources and reversing polarity in C. The unchanged short route also improved, clearing the two-point tolerance for harm.</p>
+<p>Full beat Slope by 4.59 [2.45, 6.78] points, but Scalar came within 1.51 [0.33, 2.76]. The prespecified statistical case for curvature held. Paying for the full matrix is a separate design choice. The whole-snapshot controller beat Full by 10.68 points in early recovery. On raw text Full lost to Private, failing the general-use criterion.</p>
+<div class="panel"><h3>Follow the recovery</h3><div class="controls">
+<label>Forecast<select id="case"><option>Returns</option><option>A+B</option><option>C</option><option value="First">First exposures</option><option>Short</option><option value="Other">Other sites</option><option value="Ring">Ring on returns</option><option>Text</option><option value="Ink">Handwriting</option></select></label>
+<label>Window<select id="window"><option value="first">First block</option><option value="early" selected>Blocks 2–8</option><option value="late">Last 16</option><option value="all">Whole visit</option></select></label>
+<label>Compare with<select id="method"></select></label></div>
+<div class="legend"><span>Full</span><span id="legend"></span><span>Private</span></div><div class="scroll" id="plot"></div><p id="trend" aria-live="polite"></p>
+<p class="note">Vertical axis shows mean squared error. The shaded window determines the table below. Short, Other sites and Ring cover the six controlled returns. Text and handwriting each pool both visits. Wins count worlds with positive savings against Private.</p>
+<div class="scroll"><table><thead><tr><th>Method</th><th>MSE</th><th>Saved % [95%]</th><th>Wins</th><th>Median %</th><th>Worst % · world</th><th>Full advantage · points [95%]</th></tr></thead><tbody id="stats"></tbody></table></div></div></section>
+<section id="replay"><div class="kicker">03 / Replay the evidence</div><h2>When local choices collide</h2>
+<p>Full restored 2,660 operators across 661 blocks. In just one of these blocks the changes together increased error on the observations that prompted them. On the <em>next</em> block, 154 of 661 decisions cost more than taking ordinary updates from the exact same starting point.</p>
+$diag
+<p class="note">Counts cover both orders of all 12 worlds. Rows overlap. Earlier visit counts choices taken from any previous visit. Last four columns show mean savings per switching block in total half squared error across 16 sites and 64 ticks. One site at a time sums separate replays, each restoring one chosen site for the entire block. Together replays all selections. Next block compares the deployed choices with the updates they displaced, using fresh observations. Diagnostics include crossings.</p>
+<div class="panel"><div class="controls">
+<label>World<select id="seed"></select></label><label>First raw stream<select id="order"><option value="0">Text</option><option value="1">Handwriting</option></select></label>
+<label>Full decision<select id="change"></select></label></div>
+<p id="desc" aria-live="polite"></p><div id="logic"></div>
+<p class="note">Shaded sites restore the indicated snapshot block. Other sites update normally. Block numbers start at zero here. The opening example is the single conflict, at block 452 in world 4. Four sites retrieved their initial operators. Together they lost 0.57 on the same observations but saved 8.65 on the next block.</p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Effect</th><th>Half squared error saved</th></tr></thead><tbody id="impact"></tbody></table></div>
+<h3>Matched predictions in this history</h3><div class="controls"><label>Visit<select id="visit"></select></label><label>Origin<select id="sample"></select></label>
+<label>Site<select id="site"><option value="0">0 · distant</option><option value="1">6 · short</option><option value="2">5 · other</option></select></label></div>
+<p id="label" aria-live="polite"></p><div class="scroll"><table><thead><tr><th>Method</th><th>Private input</th><th>Forecast</th><th>Target</th><th>Squared error</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">This separate selector shares the world and order above. Each method except Private also gets its own incoming vector. Extreme examples use the difference in squared error between Full and Adapt at site 0. At the opening failure, origin 29,759, Full predicted +1.3123 and the next reading was −1. Predictions are unrestricted.</p></div></section>
+<section><div class="kicker">04 / Exploratory intervention</div><h2>Whose memory mattered?</h2>
+<p>Starting with exactly the same live state after the first block of each return, we changed which sites could implement Full’s choices. Then we measured site 0’s error on the next 64 observations. Sites without a restoration took their normal learning step. The single-snapshot comparison uses the best prior whole population on the preceding block from Full’s archive. Joint in the earlier table has its own history.</p>
+$attr
+<p class="note">Raw MSE, lower is better. The last column subtracts Full’s MSE from each alternative. We ran 144 comparisons, three returns after controlled visits and three after raw visits per history. Previous stream and returning rule are partly confounded by the schedule.</p>
+<p>Restoring just the other sites helped more than restoring the listener alone. On direct controlled changes they even did better without the listener’s own restoration. Full combined snapshots from different dates on 142 of 144 returns. The single coordinated snapshot did better on average. Combining dates is evidence of independent decisions. It does not demonstrate a new combination that no earlier population could handle.</p></section>
+<section id="decision"><div class="kicker">05 / Architectural decision</div><h2>Keep feedback as a way to choose memory</h2>
+<p>Downstream evidence can help a unit decide when to reinstate an older computation. A stubborn problem remains. All controlled tasks returned as whole regimes. One globally correct date often existed. The stronger test is whether independent decisions can recover a combination the population has never experienced together.</p>
+<p>The ring and its archive clock are supplied. This result establishes neither immediate recall nor autonomous timescales, spatial organization or population scaling. The general raw-stream test failed.</p>
+<details><summary>Audit and sources</summary><p>All 24 histories and 192 method runs replayed exactly. Independent calculations checked the streams, selected block updates and valuations, isolated interventions, error windows and paired uncertainty. The attribution analysis followed the registered results. No jobs were dropped.</p>
+<nav><a href="PROTOCOL.md">Protocol</a><a href="DESIGN.md">Derivation</a><a href="../../pm8/history.cpp">Simulation</a><a href="summary.json">Scores</a><a href="attribution.json">Interventions</a><a href="../../README.md">Reproduce</a></nav></details></section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><a href="../../EVIDENCE.md">Cumulative evidence</a></footer>
+<script type="application/json" id="data">$data</script><script>
+const el=k=>document.getElementById(k),val=k=>el(k).value,n=k=>+val(k),fmt=(x,d=3)=>x.toFixed(d)
+const {z,s,names,cut,vis}=JSON.parse(el('data').textContent)
+function opts(k,values){el(k).replaceChildren(...values.map((v,i)=>new Option(v,i)))}
+opts('method',names);el('method').value='5'
+opts('seed',Array.from({length:12},(_,i)=>'World '+i));el('seed').value='4'
+opts('sample',['Start','63','64','127','511','Last','Largest loss vs Adapt','Largest gain vs Adapt']);el('sample').value='6'
+function scores(){
+ const a=z[val('case')],w=val('window'),v=a[w],m=n('method')
+ el('stats').innerHTML=names.map((name,i)=>{
+  const g=v.gains[i],q=v.diff[i],ci=d=>fmt(d.mean,2)+' ['+fmt(d.lo,2)+', '+fmt(d.hi,2)+']'
+  return '<tr class="'+(m===i?'focus':'')+'"><th>'+name+'</th><td>'+fmt(v.mse[i],5)+'</td><td>'+ci(g)+'</td><td>'+g.wins+'/12</td><td>'+fmt(g.median,2)+'</td><td>'+fmt(g.worst,2)+' · #'+g.seed+'</td><td>'+(i?ci(q):'—')+'</td></tr>'}).join('')
+ const l=a.length,lines=[a.curve[7],a.curve[0],a.curve[m]],lo=Math.min(...lines.flat()),hi=Math.max(...lines.flat())
+ const X=i=>80+664*i/(l-1),Y=p=>188-157*(p-lo)/(hi-lo||1),range={first:[0,1],early:[1,8],late:[l-16,l],all:[0,l]}[w]
+ let g='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 235" role="img"><title>Mean squared error over time. Shaded region matches the selected window.</title><rect y="23" height="170" x="'+X(range[0]-.5)+'" width="'+(X(range[1])-X(range[0]))+'" fill="#e9f2eb"/><g font-family="Arial,sans-serif" font-size="15" fill="#122e38">'
+ for(let i=0;i<5;i++){
+ let p=lo+i*(hi-lo)/4
+ g+='<path d="M64 '+Y(p)+'H765" stroke="#ccd8d3"/><text x="3" y="'+(Y(p)+5)+'">'+fmt(p,4)+'</text>'}
+ for(let i of [0,l/4-1,l/2-1,l*3/4-1,l-1])g+='<text x="'+X(i)+'" y="219" text-anchor="middle">'+(i+1)+'</text>'
+ lines.forEach((line,i)=>g+='<polyline fill="none" stroke="'+['#81858c','#006e6a','#b84425'][i]+'" stroke-width="'+(i?3:2)+'" stroke-dasharray="'+['3 5','none','7 5'][i]+'" points="'+line.map((p,j)=>X(j)+','+Y(p)).join(' ')+'"/>')
+ el('plot').innerHTML=g+'</g></svg>';el('legend').textContent=names[m]
+ el('trend').textContent='Full saved '+fmt(v.gains[0].mean,2)+'% against Private. '+(val('case')==='Controlled'?'Mixed durations. The plot shows the first 32 blocks only. The table uses the actual visit lengths.':'The horizontal axis counts blocks since the visit began.')
+}
+const visitName=j=>({X:n('order')?'Ink':'Text',Y:n('order')?'Text':'Ink'}[vis[j]]||vis[j])
+function historyOptions(){
+ const u=s[2*n('seed')+n('order')],j=el('visit').value
+ opts('visit',Array.from(vis,(_,i)=>(i+1)+' · '+visitName(i)));el('visit').value=j||'4'
+ opts('change',u.changes.map(c=>'Block '+c.b+' · '+visitName(cut.findIndex(t=>t>c.b)-1)))
+ const idx=u.changes.findIndex(c=>c.val[2]<0)
+ el('change').value=String(idx<0?0:idx)
+}
+function replay(){
+ const u=s[2*n('seed')+n('order')],t=8*n('visit')+n('sample'),j=n('site')
+ el('label').textContent=visitName(n('visit'))+' · origin '+u.t[t]+' · site '+[0,6,5][j]+' · private input '+fmt(u.x[t][j])+' → '+fmt(u.y[t][j])
+ el('rows').innerHTML=names.map((name,m)=>{
+  const p=u.p[t][j][m],y=u.y[t][j]
+  return '<tr><th>'+name+'</th><td>'+fmt(u.x[t][j])+'</td><td>'+fmt(p,4)+'</td><td>'+fmt(y)+'</td><td>'+fmt((p-y)**2,4)+'</td></tr>'
+ }).join('')
+}
+function showChange(){
+ const u=s[2*n('seed')+n('order')],c=u.changes[n('change')]
+ el('logic').innerHTML=c.date.map((v,j)=>'<div class="'+(v>=0?'focus':'')+'"><small>Site '+j+'</small><strong>'+(v<0?'Update':'← '+v)+'</strong><small>'+(v<0?'live':visitName(cut.findIndex(t=>t>v)-1))+'</small></div>').join('')
+ el('desc').textContent='Block '+c.b+' · '+c.date.filter(d=>d>=0).length+' sites restored · '+new Set(c.date.filter(d=>d>=0)).size+' distinct dates'
+ el('impact').innerHTML=c.val.map((v,i)=>'<tr><th>'+['Predicted sum','One site at a time','All chosen sites together','Actual next block vs normal updates'][i]+'</th><td>'+fmt(v,4)+'</td></tr>').join('')
+}
+document.querySelectorAll('select').forEach(q=>q.addEventListener('change',()=>{
+ if(['order','seed'].includes(q.id))historyOptions()
+ scores();replay();showChange()
+}))
+historyOptions();scores();replay();showChange()
+</script></body></html>

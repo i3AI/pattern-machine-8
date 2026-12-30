@@ -1,0 +1,124 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>060 · Acting while teaching</title>
+<style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.controls label{flex:1;min-width:106px}.controls label:first-child{min-width:184px}
+tr[aria-current=true]{background:#e0f0ed;color:var(--teal)}
+.key,.jump{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:14px;font-weight:600}
+.jump{margin:14px 0}.jump button{font-size:14px}
+#readings{font:13px/1.8 var(--mono);overflow-wrap:anywhere}
+@media(max-width:800px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#design">Design</a><a href="#findings">Evidence</a><a href="#replay">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 060 · 29 December 2026</div>
+<h1>Can a learner keep teaching while acting for itself?</h1>
+<div class="verdict partly">Partly · control survived</div>
+<p class="lead">Both learners pursued their own goals. When the teacher’s sensors changed and the reader lost outcome feedback, the reader still cut its action cost by 31–44% over idling. It could estimate how a command would change the result, but often misjudged where the result would land.</p>
+<div class="pair"><figure>$thumb<figcaption>Reader action cost saved by Separate over idling, including recovery. All four paired intervals favor acting.</figcaption></figure>
+<figure>$other<figcaption>Reader forecast error saved over Silent, which receives no message. Separate lost in both queues. Each policy visits its own states.</figcaption></figure></div>
+<p class="note">Rows give teacher → reader and motors per world. Positive values favor Separate, which removes the expected contribution of its own action while learning the baseline. Whiskers show descriptive 95% paired intervals from 16 seeds. Both charts cover all 2,048 decisions without reader feedback.</p></div>
+<section id="design"><div class="kicker">01 / Design</div><h2>Let the choices shape the next observation</h2>
+<p>In <a href="../059/report.html">059</a>, only random commands affected the next state. A learner could make a useful suggestion without ever having to live with it. Here each pair follows its own choices. A mistake can change both the next problem and the evidence available for learning.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 960 340" role="img" aria-label="Teacher and reader use a shared prediction. Each issues its own command. The teacher continues learning when the reader loses feedback.">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#8ce4d5"/></marker></defs>
+<g stroke="#8ce4d5" stroke-width="2" fill="none" marker-end="url(#arrow)">
+<path d="M191 99H229"/><path d="M443 99H496"/><path d="M337 142V244H496"/>
+<path d="M696 99H754"/><path d="M696 244H754"/>
+<path d="M852 57V21H335V56"/><path stroke-dasharray="6 5" d="M852 286V320H600V287"/></g>
+<g stroke="#8ce4d5" fill="#204551"><rect x="5" y="57" width="186" height="85" rx="6"/><rect x="230" y="57" width="213" height="85" rx="6" fill="#006e6a"/>
+<rect x="497" y="57" width="199" height="85" rx="6"/><rect x="497" y="202" width="199" height="84" rx="6"/>
+<rect x="755" y="57" width="195" height="85" rx="6" fill="#784933"/><rect x="755" y="202" width="195" height="84" rx="6" fill="#784933"/></g>
+<g text-anchor="middle" fill="white" font-size="17"><text x="98" y="91">Early third of</text><text x="98" y="116">teacher’s readings</text>
+<text x="337" y="91">Temporal prediction</text><text x="337" y="116">+ sensory correction</text>
+<text x="597" y="91">Teacher’s goal</text><text x="597" y="116">and motor choice</text>
+<text x="597" y="236">Reader’s translation,</text><text x="597" y="261">goal and motor choice</text>
+<text x="852" y="91">Teacher’s world</text><text x="852" y="116">moves forward</text>
+<text x="852" y="236">Reader’s world</text><text x="852" y="261">moves forward</text>
+<text x="594" y="15" fill="#8ce4d5">All readings and measured outcome</text><text x="726" y="312" fill="#ffc58f">Feedback stops halfway</text>
+<text x="415" y="205" fill="#8ce4d5">Predicted</text><text x="415" y="227" fill="#8ce4d5">motor effects</text></g></svg></div>
+<figcaption>Schematic. The two processes share an event stream and a clock. They have different motors, disturbances and requests. The reader never sees the teacher’s raw sensors.</figcaption></figure>
+<p>The teacher predicts its motor effects from the last complete message. It predicts the readings those effects imply and corrects the message using only the early readings. The reader translates that estimate into its own predicted effects. Each motor chooses a positive, negative or idle command to get closest to its requested level.</p>
+<p>After the choice the complete readings arrive. Both learners initially use their own measured outcomes to learn. At decision 2048 the teacher gets a fresh random mixture of the same sources, the reader loses all outcome measurements, and the preferred target of every motor reverses. The teacher must learn the new sensors while the reader keeps its existing translation. The change is never announced to a fit.</p>
+<details><summary>Worlds, supplied structure and timing</summary>
+<p>Three or nine hidden signs follow a fixed signed permutation with independent 12% flips each step. Each motor mixes two components with weights 0.75 and 0.25 and random polarities. The command multiplies this mixture by 1.5. A store retains 84% of its level each tick and adds 0.19 times the input and Gaussian noise. A queue moves up or down one place between 0 and 12 with upward probability 0.5 − 0.045 × (position − 6) + 0.22 × input. Positions are centered and divided by six for measurement.</p>
+<p>Each decision lasts eight ticks. The first three have no actuation. The learner targets a noisy mean over all eight ticks. Requests have magnitude 0.7 with each motor’s preferred sign shown 90% of the time. Eighteen or 54 teacher sensors mix the hidden signs with twice as many independent distractions and channel noise. One random third arrive early. The remaining readings always arrive after choice. At 2048 the reader still has the preceding measurement. Later its previous reading is zero-filled.</p>
+<p>Each local regression receives only its own inputs and the available teaching signals. It updates every 32 decisions with ridge 1 and retains 90% of earlier statistics. Each motor has a corresponding level. The pair, clock, motor addresses, sensor mask, shared cause and initial 32 random commands are supplied. The action-to-sensor relationship is learned.</p></details>
+<details><summary>What each teaching rule uses</summary>
+<p>Let b be the level forecast from the preceding reading, a the actual command, y the measured mean, and z the predicted effect using the complete message before updating. Decisions use the early estimate s, giving prediction b + a × s. Idle wins ties.</p>
+<p><strong>Signed</strong> learns the baseline from y and effects from a × (y − b). <strong>Separate</strong> teaches the baseline with y − a × z. It uses the same signed target for a nonzero command and keeps z as the target while idle. This comparison changes both teaching targets.</p>
+<p><strong>Probe</strong> uses Signed but independently replaces 25% of motor choices with random signs while receiving measurements. <strong>Surprise</strong> uses this schedule and teaches with the part of the command that was unpredictable. For greedy command g, its effect target after the initial block is (a − 0.75g) × (y − b) / (0.25 + 0.1875g²). <strong>Shadow</strong> applies the same rule on Probe’s exact stream using Probe’s g. It never controls a motor.</p>
+<p><strong>Fixed</strong> freezes all Signed fits halfway. <strong>Silent</strong> uses the Signed reader with the incoming early message set to zero and follows its own outcomes. <strong>Idle</strong> always abstains. <strong>Random</strong> always chooses a random sign. Both display forecasts made with Signed’s fits on their own previous readings.</p></details></section>
+<section id="findings"><div class="kicker">02 / Measurements</div><h2>Helpful control can coexist with a poor forecast</h2>
+<figure><div class="scroll">$curves</div><div class="key"><span style="color:var(--teal)">━ Separate</span><span style="color:var(--blue)">━ Surprise</span><span style="color:var(--red)">┄ Fixed</span><span>┄ Idle</span></div>
+<figcaption>Reader action cost by decision, lower is better. Each point averages 128 decisions and 16 seeds. Shading starts with the sensor replacement, loss of feedback and goal reversal. Every action, including exploration, counts.</figcaption></figure>
+<p>All four active rules passed the action tests in both directions and sizes. Separate saved 31.3–44.3% over Idle and 46.2–62.6% over Silent during the whole second half. With eighteen motors and Queue teaching Store, Separate initially cost 0.6483 against Idle’s 0.5306 over the first 256 decisions. Its final 1,024 cost 0.2943 against 0.5310.</p>
+<p>Only Separate passed the full test in either direction, and only when Store was the reader. Relative to Signed its reader forecast error for both commands fell 15.2–30.7% across all four settings. Its action advantage was smaller and uncertain with six motors and a Queue reader. There is no general winner under the registered rules.</p>
+<p>Learning from just the unpredictable part of each action failed even when the experience was held fixed. Shadow had higher mean forecast error for the reader than Probe in all four settings. Deliberately replacing commands also cost the teacher more than letting it act throughout.</p>
+<details><summary>Whole second half · mean squared losses</summary>$results
+<p class="note">Cost measures the distance to the goal. Reader ± averages errors for the results of positive and negative commands from each policy’s own state with the same noise. Reader effect measures the error in half their difference. Silent shares the Signed teacher. Shadow’s only trajectory is Probe’s.</p></details>
+<h3>What survived in the message?</h3>
+<p>For the two possible outcomes, the midpoint describes the level around which commands act. Half their difference measures what the command changes. The mean squared forecast error over both signs equals the sum of squared errors in those two estimates.</p>
+<p><strong>Exploratory check.</strong> The midpoint accounted for 80–94% of Separate’s forecast error after feedback stopped. Keeping that baseline and the same physical states, we replaced each message with zeros. The original message reduced effect error by 38.5–53.0% compared with this muted prediction. It helped in every seed. This calculation holds the trajectory fixed, so it cannot measure what would happen if the reader actually stopped listening.</p>
+$diag
+<p class="note">Separate, reader, entire second half. Savings equal muted effect error minus actual effect error. The registered Silent comparison above allows the physical trajectories to diverge.</p></section>
+<section id="replay"><div class="kicker">03 / Inspect a decision</div><h2>What happened to each motor?</h2>
+<p>Start with a failure. At decision 2080, Separate’s reader cost 0.51073 and idling cost 0.46505. Jump to the end of the same run to see how the teacher’s continued learning changed the predictions. These individual decisions illustrate the spread behind the averages.</p>
+<div class="panel">
+<div class="controls"><label>Teacher → reader<select id="world"></select></label><label>Seed<select id="seed"></select></label><label>Role<select id="role"></select></label><label>Method<select id="method"></select></label><label>Decision<select id="moment"></select></label></div>
+<div class="jump"><button id="failure">Early failure</button><button id="late">Final decision</button></div>
+<p id="reading" aria-live="polite"></p>
+<div class="key"><span style="color:var(--teal)">● Measured</span><span style="color:var(--red)">◆ Predicted</span><span>│ Goal</span></div>
+<div class="scroll"><svg id="map" role="img" aria-label="Level forecast, observed result and request by motor"></svg></div>
+<p class="note">Horizontal axis gives the normalized level. A longer line means a larger forecast miss. Measurements here are visible to the evaluator even when the reader has lost access.</p>
+<details><summary>Teacher’s sensor inputs and expectations</summary><div id="readings"></div></details>
+<h3>Check both possible signs</h3>
+<div id="motors"></div>
+<p class="note">Each row shows the prior input, actual request and command, followed by predicted and measured levels. The last four columns apply each sign from the same physical state. They never teach. A hidden prior is supplied as zero.</p>
+<h3>Compare the policies</h3><div id="comparison"></div>
+<p class="note">Each policy experiences the same outside disturbances but builds its own state. Shadow observes Probe’s decisions. Its cost is Probe’s. Select a method above to see all its motors.</p>
+</div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Preserve the message about effects</h2>
+<p>Both agents can pursue goals while the teacher relearns how to interpret its sensors. The original reader still acts usefully without seeing the consequences. Keep Separate as a candidate alongside Signed. Drop the requirement to isolate spontaneous motor deviations for teaching in this setting.</p>
+<p>The reader loses track of its current level. Zero-filling a missing observation discards information about what the reader just did. A stronger architecture would need to carry forward a prediction about its own state and recognize when evidence can correct it. The simultaneous changes here prevent assigning the whole transition cost to a particular cause.</p>
+<p>These are two synthetic processes at two widths. We supplied the pair and the schedule. No autonomous choice of a partner, discovery of a clock or general recovery of arbitrary sensors is demonstrated. The seven fits of an active pair store 2,011 or 16,603 statistics and coefficients before buffers. Storage grows quadratically in width, and dense solves grow cubically.</p>
+<details><summary>Protocol, verification and statistical decision</summary>
+<p>64 histories, 16 independent seeds per direction and width, nine methods including one observer. All retained. Two command branches share the current state and disturbances with each factual decision. An independent replay used Cholesky solves, excluded unavailable outcomes, enumerated all three command choices and rebuilt physical states, branches and scores. No planned criteria changed. The within-state muting check was added after seeing the results.</p>
+<p>All covers 0–4095, Before 0–2047, Early 2048–2303, Hidden 2048–4095 and Late 3072–4095. Each seed averages motors and decisions. Each difference uses the displayed subtraction order. Intervals are descriptive 95% percentile ranges over 20,000 paired resamples of whole seeds. Wins count positive differences. Individual actions are dependent. Settings are evaluated separately.</p>
+<p>Require positive lower limits on All and Hidden action savings over Idle and Random for both roles, plus Silent at the reader. Require Hidden action savings over Fixed in both roles and reader forecast savings for both signs over Fixed and Silent. Replacing Signed also requires lower lifetime cost in both roles and lower Hidden reader cost and two-sign error. Surprise must additionally beat Probe and show benefits to both forecasts on the same stream. The full test must hold in every setting.</p>
+<p>Cost is squared error to the request. Forecast uses the chosen command. Both averages squared errors over signs. Effect scores half the outcome difference. Shadow’s action statistics repeat Probe’s. Its forecast statistics reflect its own fits.</p></details>
+$details
+<p><a href="PROTOCOL.md">Protocol</a> · <a href="../../README.md">Reproduce 060</a> · <a href="summary.json">Scores</a> · <a href="matched.json">Matched diagnostic</a> · <a href="../../EVIDENCE.md">Decisions</a></p></section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><span>Pattern Machine 8 · 060</span></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const el=k=>document.getElementById(k), d=JSON.parse(el('data').textContent);
+const options=(k,obj)=>Object.entries(obj).forEach(([key,v])=>el(k).add(new Option(v,key)));
+options('world',d.labels);options('method',d.names);options('moment',d.times);options('role',d.roles);
+options('seed',Object.fromEntries(Object.keys(d.records.Queue9).map(k=>[k,k])));
+function grid(k,head,rows,selected=-1){
+ el(k).innerHTML='<div class="scroll"><table class="diagnostic"><thead><tr>'+head.map(v=>'<th scope="col">'+v+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr aria-current="'+(i===selected)+'"><th scope="row">'+r[0]+'</th>'+r.slice(1).map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
+function show(){
+ const q=+el('role').value,m=+el('method').value,t=+el('moment').value,a=d.records[el('world').value][el('seed').value][t];
+ const val=k=>a[k][q][m], y=val('y'), g=a.goal[q], u=val('act'), b=val('base'), s=val('slope'),pred=b.map((v,i)=>v+s[i]*u[i]),fmt=v=>v.toFixed(4);
+ el('reading').textContent=d.names[m]+' · decision '+d.times[t]+' · action cost '+val('cost').toFixed(5)+' · two-sign error '+val('both').toFixed(5)+(m===8?' · following Probe':'');
+ const limit=Math.ceil(Math.max(1,...[...y,...pred].map(Math.abs))*2)/2,X=v=>451+368*v/limit,h=50+31*y.length;
+ let svg='<g font-size="14" fill="#122e38">';
+ for(let i=-2;i<=2;i++){let v=i*limit/2;svg+='<text text-anchor="middle" x="'+X(v)+'" y="18">'+v+'</text><path stroke="#d2dfdb" d="M'+X(v)+' 25V'+(h-10)+'"/>'}
+ const rows=y.map((v,i)=>{
+  const j=43+i*31,p=X(pred[i]),o=X(v);
+  svg+='<text x="6" y="'+(j+5)+'">M'+(i+1)+'</text><path d="M'+p+' '+j+'H'+o+'" stroke="#a9bab4" stroke-width="3"/><path d="M'+X(g[i])+' '+(j-10)+'v20" stroke="#122e38" stroke-width="2"/><path d="M'+p+' '+(j-6)+'l6 6 -6 6 -6 -6Z" fill="#b84425"/><circle cx="'+o+'" cy="'+j+'" r="5" fill="#006e6a"/>';
+  return [i+1,fmt(val('previous')[i]),g[i],u[i],fmt(pred[i]),fmt(v),fmt(b[i]-s[i]),fmt(val('minus')[i]),fmt(b[i]+s[i]),fmt(val('plus')[i])];
+ });
+ el('map').setAttribute('viewBox','0 0 850 '+h);el('map').innerHTML=svg+'</g>';
+ grid('motors',['Motor','Prior','Goal','Action','Forecast','Outcome','Predict −','Actual −','Predict +','Actual +'],rows);
+ grid('comparison',['Method','Cost','Chosen error','Both signs','Effect error'],d.names.map((name,k)=>{
+ const mean=f=>fmt(g.reduce((r,_,i)=>r+f(i)**2,0)/g.length);
+ return [name,fmt(a.cost[q][k]),mean(i=>a.base[q][k][i]+a.act[q][k][i]*a.slope[q][k][i]-a.y[q][k][i]),fmt(a.both[q][k]),mean(i=>a.slope[q][k][i]-(a.plus[q][k][i]-a.minus[q][k][i])/2)];
+ }),m);
+ el('readings').textContent='Address, expected → measured. Only early channels can correct the current message. '+a.x.map((v,i)=>(i+1)+' '+fmt(a.expected[d.models[m]][i])+' → '+fmt(v)+(a.mask[i]?' early':' late')).join(' · ');
+}
+for(const s of document.querySelectorAll('select'))s.onchange=show;
+el('failure').onclick=()=>{for(const [k,v] of Object.entries({world:'Queue9',role:1,method:1,seed:86000,moment:4}))el(k).value=v;show()};
+el('late').onclick=()=>{el('moment').value=7;show()};el('failure').click();
+</script></body></html>

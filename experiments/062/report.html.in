@@ -1,0 +1,144 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>062 · Keeping a shared meaning</title>
+<style>$css
+.verdict.held{color:#00524f;background:#dff0ec}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.controls label{flex:1;min-width:106px}.controls label:first-child{min-width:184px}
+tr[aria-current=true]{background:#e0f0ed;color:var(--teal)}
+.key,.jump{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:14px;font-weight:600}
+.jump{margin:14px 0}.jump button{font-size:14px}
+#readings{font:13px/1.8 var(--mono);overflow-wrap:anywhere}
+@media(max-width:800px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#design">Design</a><a href="#findings">Evidence</a><a href="#replay">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 062 · 29 December 2026</div>
+<h1>Can a group keep a shared meaning when every member changes?</h1>
+<div class="verdict held">Held · staggered changes</div>
+<p class="lead">Every source got new sensors and new motor effects. By predicting one another’s messages, the group kept an unchanged reader acting on unfamiliar requests. After the last group changed, its action cost was 18–45% lower than with fixed translations. The reader still lost to idling in five of sixteen runs in the hardest setting.</p>
+<div class="pair"><figure>$thumb<figcaption>What did continued translation buy? Both methods used the same messages and reader until the first change. Only Align kept updating the translations.</figcaption></figure><figure>$idle<figcaption>Was acting worthwhile? The original reader beat idling on average in both directions and group sizes. Note the smaller horizontal scale.</figcaption></figure></div>
+<p class="note">Rows show source process → reader process and number of sources. Bars show comparison cost minus Align’s cost in squared level units, averaged over the final 1,280 decisions. Positive values favor Align. Whiskers show descriptive 95% paired intervals over 16 seeds.</p></div>
+<section id="design"><div class="kicker">01 / Design</div><h2>No permanent teacher</h2>
+<p>In <a href="../061/report.html">061</a>, a new actor learned to stand in for a lost source while its motors retained their meaning. Here every source’s relationship to the world changes. The question is whether the other actors can maintain a common interpretation until that source learns again.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 948 352" role="img" aria-label="Each actor predicts its own effects. Each private map learns to match the other actors. The early mean drives an unchanged reader while complete estimates later update the maps.">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#8ce4d5"/></marker></defs>
+<g font-size="16" fill="#8ce4d5"><text x="9" y="22">Before action · One forward pass</text><text x="9" y="206">After action · Update each private map</text></g>
+<g stroke="#8ce4d5" stroke-width="2" fill="none" marker-end="url(#arrow)">
+<path d="M191 86H242"/><path d="M425 86H485"/><path d="M686 86H747"/>
+<path d="M191 274H242"/><path d="M425 274H485"/><path d="M747 274H687"/>
+<path d="M586 232V163H334V129" stroke-dasharray="5 4"/></g>
+<g stroke="#8ce4d5" fill="#204551">
+<rect x="8" y="44" width="183" height="84" rx="6"/><rect x="243" y="44" width="182" height="84" rx="6" fill="#006e6a"/><rect x="486" y="44" width="200" height="84" rx="6"/><rect x="748" y="44" width="192" height="84" rx="6" fill="#784933"/>
+<rect x="8" y="232" width="183" height="84" rx="6"/><rect x="243" y="232" width="182" height="84" rx="6" fill="#006e6a"/><rect x="486" y="232" width="200" height="84" rx="6"/><rect x="748" y="232" width="192" height="84" rx="6"/></g>
+<g text-anchor="middle" fill="white" font-size="17"><text x="100" y="78">My six predicted</text><text x="100" y="102">motor effects</text>
+<text x="334" y="78">My private</text><text x="334" y="102">translation</text>
+<text x="586" y="78">Mean of all early</text><text x="586" y="102">messages</text>
+<text x="844" y="78">Reader chooses</text><text x="844" y="102">six actions</text>
+<text x="100" y="266">Estimate with</text><text x="100" y="290">all readings</text>
+<text x="334" y="266">My private</text><text x="334" y="290">translation</text>
+<text x="586" y="266">Fit a rotation</text><text x="586" y="290">or reflection</text>
+<text x="844" y="266">Mean of the</text><text x="844" y="290">others’ messages</text>
+<text x="476" y="154" fill="#8ce4d5">Next block</text></g></svg></div>
+<figcaption>Schematic for one of 3 or 12 sources. The reader never returns a target to the group. Each source acts on its own predictions and receives its own consequences.</figcaption></figure>
+<p>Each actor learns how six motors change its own measured levels. Its previous estimate predicts the next, including what its sensors should see. The first six of eighteen readings correct that forecast before action. The remaining readings arrive afterwards.</p>
+<p>Actors in a group observe the same evolving event through different mixtures. Each one turns its six predicted effects into a message using its own learned map. Align fits that map to predict the average message of the other actors. It can rotate or reflect the vector, preserving its length. The reader translates the average into estimates of what <em>its</em> motors will do.</p>
+<p><strong>First 1,536 decisions.</strong> The reader practices only two requests, all levels high or all low. <strong>From decision 1536</strong> it loses every outcome reading and receives only the other 62 combinations. Its weights stay fixed. One third of sources get entirely new sensor mixtures and motor maps at 1536, another third at 2176 and the rest at 2816. They receive no notification.</p>
+<details><summary>Observations, dynamics and learning</summary>
+<p>Three shared signs evolve by a signed permutation with independent 12% flips. Each actor sees 18 private noisy mixtures of the signs and six fresh Gaussian distractions. A random third are early. Each motor combines two signs with weights 0.75 and 0.25, independent polarities and a gain factor of 1.5. New maps are independent draws, so individual entries can recur. The reader has a stable map and no event sensors.</p>
+<p>Each decision lasts eight ticks, three quiet and five active. A store retains 84% of its level and adds 0.19 times input plus noise per tick. A queue moves one position up or down in [0,12], with upward probability 0.5 − 0.045 × (position − 6) + 0.22 × input. We center and divide positions by six. Each learner targets the noisy mean over those eight ticks. Each request has magnitude 0.7. Sources independently favor one sign per motor with 90% probability.</p>
+<p>After 32 initial random actions, each motor chooses −1, 0 or +1 to minimize squared distance between its requested value and baseline plus command times estimated effect, with idle winning ties. Separate from 060 learns the baseline by subtracting the expected action contribution from the actual outcome. A signed deviation from the baseline teaches the effect, retaining its current estimate while idle. The reader uses its last measurement at 1536, then zero for that input. Each policy follows its own trajectory with identical outside disturbances.</p>
+<p>Local regressions update after 32 decisions with ridge 1 and retention 0.9. Each Align map Q begins at identity. For complete private vectors X and mean translated peer vectors Y, update C to 0.9C + XᵀY. The next Q is the orthogonal factor of C + 0.1Q, computed by singular value decomposition. Peers all use their previous maps to supply targets. The small prior favors retaining the current orientation when data are ambiguous.</p></details>
+<details><summary>Controls and the information limit</summary>
+<p><strong>Fixed</strong> stops changing Align’s translations at 1536 while source learning continues. <strong>Plain</strong> simply averages private effects. <strong>Late</strong> delays the peer teaching targets by 13 decisions, initially filling with zeros. <strong>Free</strong> uses ordinary regression with an intercept. Each has a reader trained from its own message stream. <strong>Release</strong> is a separate exploratory comparison described below.</p>
+<p><strong>Off</strong> gives the original Align reader a zero message after 1536. <strong>Idle</strong> uses the same forecasts but always abstains after 1536. <strong>Mirror</strong> leaves the reader’s available evidence unchanged but negates its hidden motor effects at 1536. This tests whether the sources could detect an unobserved change to the reader itself.</p></details></section>
+<section id="findings"><div class="kicker">02 / Evidence</div><h2>When the last original source changed</h2>
+<figure><div class="scroll">$curves</div><div class="key"><span style="color:var(--teal)">━ Align</span><span style="color:var(--red)">━ Fixed</span><span>┄ Idle</span><span style="color:var(--blue)">┄ Release · exploratory</span></div>
+<figcaption>Reader cost by decision, lower is better. Each point averages 128 decisions over 16 seeds. Darkening bands mark the three turnovers. The first band also starts the new requests and loss of reader feedback. Idle copies Align before then.</figcaption></figure>
+<p>Over all 2,560 decisions without feedback, Align reduced action cost by 9.2–17.2% against idling. With every mapping replaced, it saved 6.1–15.7% over idling and 18.1–44.7% over Fixed. Error in the estimated effect of changing a command fell 44.8–57.6% relative to Fixed.</p>
+$results
+<p class="note">Final 1,280 decisions. Cost measures squared distance to the request. Effect compares the predicted change with half the measured difference between positive and negative commands. Both averages forecast errors for those two outcomes from that policy’s physical state, with the same disturbance. Neither branch teaches. Percentages divide by the comparison’s mean loss.</p>
+<p>Forecasting the absolute level remains a weakness. Idle’s two-sign loss was lower in every setting. The policies visit different states, so the comparison includes how predictable each trajectory is. Sources also paid a cost as they relearned. Their first 128 decisions after each change averaged 0.402–0.424 in goal error across groups, versus 0.248–0.318 before turnover.</p>
+<aside><strong>What the group cannot tell.</strong> Align and Mirror issued identical forecasts and commands in every run. After all sources changed, Mirror cost 0.786–1.193 compared with 0.447–0.545 for Align. No peer saw the reversal of the reader’s own action effects. Maintaining a convention depends on some continuity between that convention and the reader’s world.</aside>
+<h3>Does preserving length matter once the group has learned?</h3>
+<p>Free never produced a nonzero message. In the first block the private predictors started at zero. Fitting those zeros to one another erased the initial identity maps. Every later target was then zero. This comparison cannot answer what happens to an established message.</p>
+<p><strong>Exploratory follow-up.</strong> Release inherited the functioning Align system. It had also accumulated ordinary regression statistics on the aligned peer targets. After the first block of turnover it began using those unconstrained fits. Its experience and outputs through decision 1567 matched Align exactly.</p>
+$release
+<p class="note">With all sources changed. Power is mean squared amplitude per coordinate of the complete group message. It measures message size, not accuracy. Wins count positive Release minus Align differences.</p>
+<p>Release’s message shrank. Align predicted motor effects more accurately in every setting. That accuracy helped action when Store was the reader. With Queue reading, Release did better with three sources and was statistically unresolved with twelve. The constraint is a useful way to preserve forecasts. The action results leave room for other approaches.</p></section>
+<section id="replay"><div class="kicker">03 / Replay</div><h2>From private predictions to shared action</h2>
+<p>In the example, after all three sources changed, Align cost 0.5703 against Idle’s 0.5285 over 1,280 decisions. At decision 2944 the reader also misses its goal. Compare Fixed on the same history of source observations, or Mirror to see identical commands lead to different outcomes.</p>
+<div class="panel">
+<div class="controls"><label>Direction · sources<select id="world"></select></label><label>Seed<select id="seed"></select></label><label>Method<select id="method"></select></label><label>Decision<select id="moment"></select></label></div>
+<div class="jump"><button id="failure">A losing run</button><button id="before">Before changes</button><button id="late">Final decision</button><button id="mirror">Mirror</button></div>
+<p id="reading" aria-live="polite"></p>
+<div class="scroll"><svg id="group" role="img" aria-label="Color grid comparing each actor’s private effects and translated message"></svg></div>
+<p class="note" id="caption"></p>
+<p class="note">Each row shows one actor. A star means that actor’s sensor and motor maps have changed. Rust represents negative values, teal positive values. Color strength is relative to the largest absolute value shown. Numbers are early predictions before action. The last row gives the message received.</p>
+<h3>The reader’s six choices</h3>
+<div class="key"><span style="color:var(--teal)">● Measured</span><span style="color:var(--red)">◆ Predicted</span><span>│ Goal</span></div>
+<div class="scroll"><svg id="map" role="img" aria-label="Forecast and measured level compared with the requested goal"></svg></div>
+<p class="note">Horizontal axis gives the normalized level. The reader has no access to measured outcomes from 1536 onward. The evaluator can also apply either sign from the same starting point.</p>
+<div id="motors"></div>
+<h3>All readers at this decision</h3><div id="comparison"></div>
+</div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep peer alignment as a way to preserve predictions</h2>
+<p>The same reader could still use a group’s message when no source retained its original mapping. The only supervision for a private translation came from other changing actors. No individual actor was designated as an example for the rest. Keeping the initial maps failed to preserve as much useful information.</p>
+<p>The experiment supplied a group with a common event, six corresponding motor and level addresses per actor, a common clock, staggered changes and a stable reader. The actors had different physical maps but shared the same family of dynamics. The timing of turnover guarantees that two thirds retain their mappings at each change. We have no evidence here for discovery of a group, continued performance under arbitrary drift or a reader that can relearn while all sources change.</p>
+<p>Each actor maintains 1,745 regression statistics and coefficients plus 72 numbers for its alignment and cross-products. The reader stores 266. These counts omit block buffers and solver workspace. The alignment uses a six-dimensional decomposition per actor per block. With a shared sum each actor contributes two six-number vectors per decision and can subtract its own contribution. Explicit pairwise delivery would require traffic quadratic in the number of actors.</p>
+<details><summary>Decision rules, uncertainty and audit</summary>
+<p>16 independent seeds per setting, 64 histories and 64 matching Release replays. No exclusions. The same seed numbers recur across settings. Average over levels and decisions within each seed, then compare across paired seeds. Intervals are descriptive percentiles over 20,000 whole-seed resamples. Wins count strictly positive differences.</p>
+<p>Before is 1024–1535. All is 1536–4095. Changed is 2816–4095. Late is 3456–4095. Early pools the first 128 decisions beginning at each of 1536, 2176 and 2816. The method named Late delays the peer target and is evaluated in every window.</p>
+<p>For All and Changed, require positive lower limits for action savings over Fixed, Plain, Late, Off and Idle and for effect savings over all but Idle. To favor the length constraint require savings over Free as well. All four settings passed. Free’s initialization failure limits that comparison. Release was specified after the primary results and failed to establish a general advantage for Align on action.</p>
+<p>Independent replay checked the local fits with Cholesky solves, verified orthogonality and the optimum of every alignment, reconstructed motor choices by enumeration, reproduced trajectories and checked both interventions. Adding 10 to every unavailable reader outcome left ordinary choice and prediction arrays unchanged. Audit calculations exclude hidden values. All summaries were checked by direct resampling.</p></details>
+$details
+<p><a href="PROTOCOL.md">Protocol</a> · <a href="../../README.md">Reproduce 062</a> · <a href="summary.json">Registered scores</a> · <a href="release.json">Exploratory scores</a> · <a href="../../EVIDENCE.md">Decisions</a></p></section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><span>Pattern Machine 8 · 062</span></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const el=k=>document.getElementById(k),d=JSON.parse(el('data').textContent);
+const options=(k,obj)=>Object.entries(obj).forEach(([key,v])=>el(k).add(new Option(v,key)));
+options('world',d.labels);options('method',d.names);options('moment',d.times);
+options('seed',Object.fromEntries(Object.keys(d.records.Queue3).map(k=>[k,k])));
+function group(r,a,m,t){
+ const j=m<5?m:m===8?5:0,spoken=a.spoken[j],n=spoken.length;
+ const limit=Math.max(.001,...[...a.early.flat(),...spoken.flat(),...a.msg[m]].map(Math.abs));
+ const label=(x,y,s)=>'<text x="'+x+'" y="'+y+'">'+s+'</text>';
+ const row=(x,y,arr)=>arr.map((v,i)=>{
+ const xx=x+63*i;
+ return '<rect x="'+xx+'" y="'+y+'" width="61" height="27" rx="3" fill="'+(v<0?'#b84425':'#006e6a')+'" fill-opacity="'+(.04+.5*Math.abs(v)/limit)+'"/>'+label(xx+30,y+18,v.toFixed(3))}).join('');
+ let svg='<g font-size="13" font-family="Helvetica,Arial,sans-serif" text-anchor="middle" fill="#122e38">'+label(243,19,'Private motor effects')+label(654,19,'Translated messages');
+ for(let i=0;i<n;i++){
+ const h=32+i*30;
+ svg+=label(25,h+18,'A'+(i+1)+(d.times[t]>=r.change[i]?'*':''))+row(56,h,a.early[i])+row(467,h,spoken[i]);
+ }
+ svg+=label(386,58+n*30,'Reader input')+row(467,40+n*30,a.msg[m]);
+ el('group').setAttribute('viewBox','0 0 850 '+(75+n*30));el('group').innerHTML=svg+'</g>';
+ el('caption').textContent=(m===5||m===6)&&d.times[t]>=1536?'Align messages shown for reference. The reader receives zeros.':m===7?'The reader sees exactly the same message as Align. Its physical response reverses at 1536.':'The reader receives the mean of the translated rows.';
+}
+function grid(k,head,rows,selected=-1){
+ el(k).innerHTML='<div class="scroll"><table class="diagnostic"><thead><tr>'+head.map(v=>'<th scope="col">'+v+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr aria-current="'+(i===selected)+'"><th scope="row">'+r[0]+'</th>'+r.slice(1).map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
+function show(){
+ const m=+el('method').value,t=+el('moment').value,r=d.records[el('world').value][el('seed').value],a=r.samples[t];
+ group(r,a,m,t);
+ const val=k=>a[k][m], y=val('y'),g=a.goal,u=val('action'),b=val('base'),s=val('slope'),pred=b.map((v,i)=>v+s[i]*u[i]),fmt=v=>v.toFixed(4);
+ el('reading').textContent=d.names[m]+' · decision '+d.times[t]+' · action cost '+val('cost').toFixed(5)+' · effect error '+val('effect').toFixed(5);
+ const limit=Math.ceil(Math.max(1,...[...y,...pred].map(Math.abs))*2)/2,X=v=>451+368*v/limit,h=50+31*y.length;
+ let svg='<g font-size="14" fill="#122e38">';
+ for(let i=-2;i<=2;i++){let v=i*limit/2;svg+='<text text-anchor="middle" x="'+X(v)+'" y="18">'+v+'</text><path stroke="#d2dfdb" d="M'+X(v)+' 25V'+(h-10)+'"/>'}
+ const rows=y.map((v,i)=>{
+  const j=43+i*31,p=X(pred[i]),o=X(v);
+  svg+='<text x="6" y="'+(j+5)+'">M'+(i+1)+'</text><path d="M'+p+' '+j+'H'+o+'" stroke="#a9bab4" stroke-width="3"/><path d="M'+X(g[i])+' '+(j-10)+'v20" stroke="#122e38" stroke-width="2"/><path d="M'+p+' '+(j-6)+'l6 6 -6 6 -6 -6Z" fill="#b84425"/><circle cx="'+o+'" cy="'+j+'" r="5" fill="#006e6a"/>';
+  return [i+1,fmt(s[i]),g[i],u[i],fmt(pred[i]),fmt(v),fmt(b[i]-s[i]),fmt(val('minus')[i]),fmt(b[i]+s[i]),fmt(val('plus')[i])];
+ });
+ el('map').setAttribute('viewBox','0 0 850 '+h);el('map').innerHTML=svg+'</g>';
+ grid('motors',['Motor','Effect','Goal','Action','Forecast','Outcome','Predict −','Actual −','Predict +','Actual +'],rows);
+ grid('comparison',['Method','Cost','Chosen error','Both signs','Effect error'],d.names.map((name,k)=>{
+ const mean=f=>fmt(g.reduce((r,_,i)=>r+f(i)**2,0)/g.length);
+ return [name,fmt(a.cost[k]),mean(i=>a.base[k][i]+a.action[k][i]*a.slope[k][i]-a.y[k][i]),fmt(a.both[k]),mean(i=>a.slope[k][i]-(a.plus[k][i]-a.minus[k][i])/2)];
+ }),m);
+}
+for(const s of document.querySelectorAll('select'))s.onchange=show;
+el('failure').onclick=()=>{for(const [k,v] of Object.entries({world:'Queue3',method:0,seed:86200,moment:6}))el(k).value=v;show()};
+el('before').onclick=()=>{el('moment').value=0;show()};
+el('late').onclick=()=>{el('moment').value=8;show()};
+el('mirror').onclick=()=>{el('method').value=7;show()};el('failure').click();
+</script></body></html>

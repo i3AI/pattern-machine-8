@@ -1,0 +1,62 @@
+{
+  "seed": 82400,
+  "directions": [
+    "pitch",
+    "motion"
+  ],
+  "calls_including_controls": {
+    "pm8.alignment": [
+      "Alignment.__init__",
+      "Alignment.block",
+      "Alignment.reset",
+      "preceding"
+    ],
+    "pm8.anticipation": [
+      "Anticipator.__init__",
+      "Anticipator.fit",
+      "address",
+      "choose",
+      "direct",
+      "gate",
+      "teachers"
+    ],
+    "pm8.cascade": [
+      "Cascade.__init__",
+      "Cascade.update",
+      "Level.__init__",
+      "Level.snapshot",
+      "Level.update",
+      "Level.weights",
+      "feedback",
+      "window"
+    ],
+    "pm8.message": [
+      "Message.__init__",
+      "Message.align",
+      "Message.emit",
+      "Message.update",
+      "Projection.__init__",
+      "Projection.fit",
+      "project",
+      "whiten"
+    ],
+    "pm8.relevance": [
+      "apply",
+      "coincidence",
+      "combine",
+      "fit_weights"
+    ],
+    "pm8.scale": [
+      "RegulatedCascade.__init__",
+      "RegulatedCascade.refit",
+      "gain_for"
+    ],
+    "pm8.unit": [
+      "bias",
+      "code",
+      "features",
+      "quant",
+      "ridge"
+    ]
+  }
+}

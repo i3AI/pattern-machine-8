@@ -1,0 +1,154 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>077 · Reading and writing on one stream</title>
+<style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.controls label{flex:1;min-width:126px}.controls select{width:100%;padding-inline:6px}
+.controls .wide{min-width:192px}#request,#input,#probe{font:14px/1.7 var(--mono);overflow-wrap:anywhere}
+#examples tr[aria-current=true]{background:var(--pale);font-weight:600}
+#chart,#map{min-width:390px}.pair figure{min-width:0}
+@media(max-width:850px){.pair{grid-template-columns:1fr;gap:0}}
+#timeline{min-width:760px}#job,#input,#request,#probe{font:14px/1.7 var(--mono);overflow-wrap:anywhere}#focus{font-weight:600}.controls{align-items:flex-end}#examples tbody th{white-space:nowrap}
+</style></head><body><header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#loop">Mechanism</a><a href="#findings">Results</a><a href="#inspect">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title">
+<div class="kicker">Experiment 077 · 29 December 2026</div>
+<h1>Can one memory keep learning without being told when to read or write?</h1>
+<div class="verdict partly">Partly held · recency won overall</div>
+<p class="lead">The learner used past encounters to make better choices while it continued forming new memories. It even benefited on third and later visits, when an older memory could be misleading. Keeping the newest records won overall. Learned priority helped when an object returned after a long absence.</p>
+<div class="pair"><figure>$thumb<figcaption>Live learns how much to trust a memory. Local uses only the current cue. Repeats and new objects are scored during the sensor change. A negative value shows a cost from a misleading memory.</figcaption></figure>
+<figure>$alt<figcaption>Positive values favor learned priority. Negative values favor keeping the newest records. A distant repeat comes after more encounters than the number of slots, measured during change.</figcaption></figure></div>
+<p class="note">Rows give the first and last content type and the slot count. All decisions includes calibration. Whiskers and brackets show descriptive 95% percentile intervals from 20,000 paired resamples of 12 whole lives per setting. Content orders share draws. Foreign links adjacent seeds, so its resampling interval is approximate.</p></div>
+<section id="loop"><div class="kicker">01 / Mechanism</div><h2>Every encounter can change the next answer</h2>
+<p>Imagine a device that behaves in a distinctive way when you move its controls. What happened the last time you used it matters for your next decision. Each time you return, the device supplies new information that will matter on a later visit.</p>
+<p>In <a href="../076/report.html">076</a> a signal told the system to stop storing and start retrieving. Now it works for 73,728 movements without clearing its memory. Every 12 movements it chooses one of eight actions. Objects change independently every 16–36 movements. The learner sees neither identity nor a return flag.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 970 342" role="img" aria-label="Movements and sensory readings feed two simultaneous processes. Confirmed changes form new memories, while recent movements retrieve a prior record. A current cue and a retrieved record predict a choice. The payoff teaches storage and reading.">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#8ce4d5"/></marker></defs>
+<g fill="#204754" stroke="#8ce4d5"><rect x="12" y="119" width="174" height="78" rx="9"/><rect x="230" y="45" width="196" height="78" rx="9"/><rect x="230" y="205" width="196" height="78" rx="9"/><rect x="471" y="120" width="202" height="78" rx="9" fill="#006e6a"/><rect x="734" y="120" width="215" height="78" rx="9" fill="#78482e"/></g>
+<g fill="white" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="17">
+<text x="99" y="151">Work movement</text><text x="99" y="176">Sensor reading</text>
+<text x="328" y="76">Confirm a change</text><text x="328" y="100">Write an interval</text>
+<text x="328" y="237">Last 16 movements</text><text x="328" y="261">Ask for a match</text>
+<text x="572" y="151">8 or 32 records</text><text x="572" y="176">Keep and retrieve</text>
+<text x="842" y="151">Combine evidence</text><text x="842" y="176">Choose an action</text>
+<g fill="#8ce4d5" font-size="16"><text x="572" y="68">Slow forecast + tag</text><text x="842" y="68">Current cue</text>
+<text x="718" y="295">One payoff teaches reader and priority</text>
+<text x="328" y="316">Every 12 movements</text></g></g>
+<g stroke="#8ce4d5" stroke-width="2" fill="none" marker-end="url(#arrow)"><path d="M186 158H208V84H230"/><path d="M208 158V244H230"/><path d="M426 84H447V142H471"/><path d="M426 244H447V177H471"/><path d="M572 77V120"/><path d="M842 77V120"/><path d="M673 158H734"/><path d="M842 198V266H572V198"/></g></svg></div>
+<figcaption>Schematic of Live. The same local regression rule predicts work, detects a change in movement effects, encodes an interval, predicts demand and learns how to use retrieved evidence. Each role has separate data and coefficients.</figcaption></figure>
+<h3>What does it know at decision time?</h3>
+<p><strong>Current evidence.</strong> Each action is a fresh eight-number unit vector. Its payoff is the dot product with a hidden target. Half of an observed random cue contributes to that target. The other contribution comes from the previous encounter with this object. For a new object it is unrelated to memory. Only the chosen action pays and teaches.</p>
+<p><strong>Writing.</strong> The unit checks whether two adjacent groups of 12 movements are better explained by separate sensory predictions. It checks every fourth tick and selects local peaks. A record becomes eligible at least 20 movements after its inferred end. Each contains a tag, eight content values and a description of the movement effects. There is no special write phase.</p>
+<p><strong>Reading.</strong> The last 16 movements and responses form a query, using 12 at startup. The closest saved description wins if cosine similarity reaches .65. Live scores each action by combining the cue and the retrieved content. It learns a coefficient on the cue and a quadratic function of similarity for the contribution of memory. It has no access to the correct answer when deciding how much to trust a match.</p>
+<p><strong>Competition.</strong> Live reserves the newest quarter of its slots. For the rest it predicts which records are worth keeping from a tag and a slower forecast of context when that record ended. The returned teaching signal measures how much adding the retrieved content at unit gain reduced squared error on the chosen action. Recent keeps only the newest records. Each learns its own reader.</p>
+<details><summary>World, learning schedules and costs</summary>
+<p>Each new encounter has a one-half chance to return to an object. Only the last visit to each identity between four and four times the slot count in encounters back is eligible. If none qualify, a new object arrives. The probability of choosing a particular encounter is proportional to the exponential of five times its tag alignment with the rotating context at its end. Eligible objects, the meaning of tags and the context law are supplied by the world. A capacity increase also increases the range of possible delays. Absolute differences between the two sizes cannot isolate capacity.</p>
+<p>Motion supplies four positions around a circle per tick. Tone supplies eight samples of a sinusoid. Each encounter’s true content is the sum of its clean values divided by the square root of its length. The learner applies this supplied rule to its inferred intervals and noisy observations. Every visit creates a fresh value. Tags are normalized sums of observed pairs. Noise on observations and on the payoff target has standard deviation .08.</p>
+<p>At decision 2,048 the content and its linear or saturating response switch together. New sensor coordinates rotate the effects before unequal gains on each encounter. At 4,096 the starting conditions return. An encounter can straddle either change. There are 6,144 decisions in all. The two motor directions per object and the work map remain fixed.</p>
+<p>The worker from 075 takes Gaussian commands during the first 64 decisions. Then it adds variation of length √5 to the minimum movement that predicts a work output of one, preserving the estimated output. Jobs vary every tick. The same work costs apply to all comparisons. The table gives mean summed squared work miss and squared movement length per decision, including startup.</p>$cost
+<p>Each map uses ridge penalty one. Ongoing fits retain .8 of accumulated moments per 64 decisions, with no learning resets. The context estimator uses two past measurements. Priority uses a bias and four products of the observed interval tag with the forecast. Records expire after 104 times capacity in movement ticks. Each keeps 36 address values, eight content values, five priority features and times. Inference compares all slots and solves two local maps per query. The vectorized implementation precomputes traces for the audit. The controller accesses only confirmed records and past fits. The final actions influence their own teaching, with no effect on which object appears.</p></details></section>
+<section id="findings"><div class="kicker">02 / Evidence</div><h2>Memory helped on returns and sometimes hurt on first visits</h2>
+<p>Regret is the best available payoff minus the one received. Tables show the comparison’s regret minus the named learner’s regret. Positive numbers favor the named learner. Local learns the cue coefficient without a memory. Given receives boundaries and exact identity matches for retained records, while still learning priority, content and reading.</p>
+$primary
+<p>Live saved .077–.190 on changed repeat decisions against Local. On third and later visits it saved .068–.144. On new objects Live cost .014–.036 per choice. All upper limits on this cost were below the registered .05 tolerance. Given’s advantage shows how much better choices remained possible with the correct timing and identity.</p>
+<h3>What should the architecture keep?</h3>
+$comparisons
+<p><strong>Keep learned trust and event grouping.</strong> Live beat Trust, which always adds a matched record at full strength, over life and on new encounters. It beat Clock, which writes every 26 ticks, and Foreign, which uses an unrelated life’s query, over life and on repeats. Flag suppresses retrieval for known first visits. It still beat Live on lifetime regret.</p>
+<p><strong>Keep recency as the default.</strong> Live lost .014–.066 per decision to Recent over life. On distant repeats it saved .050–.073. This tradeoff rules out adopting one learned priority score as the default across the stream. The two storage policies also change what their readers subsequently learn.</p>
+<h3>Did the first reader keep working?</h3>$cont
+<p>Old uses the reader frozen before decision 2,048 on Live’s actual memories. It beat Local in both complete thirds. For Live, three of eight intervals for the first 128 decisions after a switch included zero. Continued usefulness across a whole period can coexist with an uncertain start.</p>
+<p><strong>Additional comparison.</strong> Recent beat Local in all eight early windows, although the lower bound for Tone first with 32 slots on return was only .0008. Recent also made more costly mistakes than Local on new objects. These were recorded comparisons. Only Live had a registered continuity test, and we did not freeze Recent’s first reader.</p>
+<h3>Did the relevant memory survive?</h3>
+<aside><strong>Exploratory diagnosis after scoring.</strong> We checked whether any retained interval still covered part of the immediately preceding encounter. This uses hidden times only in evaluation.</aside>
+$diag
+<p>Each cell shows Live then Recent. Near and Distant split repeat visits at the slot count in encounters. Updated means third or later visits. Discarded means no retained interval overlaps the required one, including records never admitted. Unread means some overlap survived but none came back. Stale means the midpoint of the retrieved interval belongs to an even older visit to the same object. It can overlap the other categories.</p>
+<p>At eight slots Live lacked any record of the needed encounter on 44–45% of near repeat decisions. Recent almost always retained some part. On distant repeats Live preserved evidence more often. Even when an interval survived, choosing the right version was difficult.</p>
+<details><summary>Decision counts, raw scores and retrieval</summary>$count
+<p>Shown as means over lives. Start, Change and Return each contain 2,048 decisions. Early windows contain 128. Repeat, New, Distant and Updated refer to Change. Forecast MSE uses chosen payoffs. Read is the fraction retrieving a memory. Overlap is intersection over union with the preceding encounter, zero on misses or new objects. Old shares Live’s retrieval. Blind chooses the first option without predicting a payoff.</p>$details</details>
+<p class="note">All 48 histories retained. See the <a href="PROTOCOL.md">protocol</a>, <a href="summary.json">planned measurements</a> and <a href="diagnosis.json">exploratory diagnosis</a>.</p></section>
+<section id="inspect"><div class="kicker">03 / Replay</div><h2>Which visit did the learner remember?</h2>
+<p>Compare Live and Recent on the same decision. Try Outdated memory to see a successful identity match that retrieves the wrong visit. The current cue, possible actions and hidden payoffs are identical across methods.</p>
+<div class="panel"><div class="controls">
+<label>First stream · slots<select id="world"></select></label><label>Seed<select id="seed"></select></label>
+<label class="wide">Example<select id="tick"></select></label><label>Method<select id="model"></select></label>
+<label>Query movement<select id="step"></select></label></div>
+<p class="output" aria-live="polite" id="focus"></p>
+<figure><div class="scroll"><div id="timeline"></div></div>
+<figcaption>Time runs toward the decision at right. The top row shows this object’s prior visits within the plotted history. The most recent one in orange is the target. Other rows show Live, Recent, the selected learner’s retained intervals and the one it retrieved. The evaluator supplies the target row only for display.</figcaption></figure>
+<div class="pair"><figure><div class="scroll"><div id="map"></div></div><figcaption>Predicted contributions to payoff by possible action. Blue is the current cue and teal is the accepted memory. The orange line marks zero. A negative memory gain can reverse the contribution.</figcaption></figure>
+<figure><div class="scroll"><div id="chart"></div></div><figcaption>Predicted payoff in teal and actual payoff in orange. The shaded action was selected. Only that outcome teaches the active policy. Each chart uses its own vertical scale.</figcaption></figure></div>
+<h3>Inputs to this choice</h3><p id="input"></p><p id="probe"></p><p id="request"></p>
+<div class="scroll"><table id="examples" class="diagnostic"><thead><tr><th>Method</th><th>Retrieved ticks</th><th>Overlap</th><th>Action</th><th>Predicted</th><th>Payoff</th><th>Regret</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Ticks start at zero. An interval ends just before the second number. The first five examples are selected extremes during Change. They maximize Live’s payoff gain over Recent on distant repeats, the reverse on near repeats, Live’s loss to Local on new matches and on stale matches, and Live’s gain over Local from visit three onward. Foreign uses an unrelated address on Live storage. The movement trace always shows the current object. Old begins at 2,048.</p></div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Remembering an identity and remembering its latest state are different jobs</h2>
+<p>The learner can write and retrieve throughout the same stream and can make better decisions from approximate matches. Its priority rule predicts usefulness from a record’s original context. It never explicitly learns when a later visit makes that record obsolete. Longer retention can therefore preserve outdated information.</p>
+<p>The result supports continuous memory with learned trust and simple recency as the working comparison. Whether the same mechanism can discover which details stay valid when an object changes remains open. Both content types still share one motor geometry, payoff law, and supplied time scales.</p></section>
+</main><footer><a href="../../index.html#experiments">← All experiments</a><a href="../../README.md">Reproduction</a><a href="../../EVIDENCE.md">Decision record</a></footer>
+<script id="data" type="application/json">$data</script><script>
+const D=JSON.parse(document.getElementById('data').textContent),el=k=>document.getElementById(k),val=k=>+el(k).value;
+const worlds=Object.keys(D.cases),rows=()=>D.cases[worlds[val('world')]][val('seed')],row=()=>rows()[val('tick')];
+function set(k,items){el(k).replaceChildren(...items.map((s,j)=>new Option(s,j)))}
+set('world',worlds.map(k=>k.replace(/(\d+)/,' · $$1')));set('seed',Array.from({length:12},(_,i)=>87700+i));set('model',D.models);set('step',Array.from({length:16},(_,i)=>i+1));
+function reset(){const j=val('tick');set('tick',rows().map(r=>r.label+' · '+r.t));el('tick').value=j;pick()}
+function valid(r,i){return i!==9||r.t>=2048}
+function pick(){
+ const r=row();D.models.forEach((name,i)=>el('model').options[i].disabled=!valid(r,i));
+ if(!valid(r,val('model')))el('model').value=0;
+}
+const fmt=x=>x.toFixed(4),vec=x=>x.map(fmt).join('  '),teal='#006e6a',red='#b84425';
+const start=title=>'<svg viewBox="0 0 460 260" role="img" aria-label="'+title+'"><g font-size="13" text-anchor="middle" fill="#122e38">';
+function timeline(r,m,a){
+ const first=Math.max(0,r.now-104*r.capacity-64),x=t=>134+796*(Math.max(first,t)-first)/(r.now-first);
+ let svg='<svg viewBox="0 0 964 252" role="img" aria-label="Past visits, retained records and retrieved interval"><g font-family="Helvetica,Arial,sans-serif" font-size="14" fill="#122e38">';
+ const line=(d,c,w)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'"/>';
+ const bar=(z,y,c)=>line('M'+x(z[0])+' '+y+'H'+x(z[1]),c,13);
+ if(r.lag)svg+='<rect x="'+x(r.truth[0])+'" y="10" width="'+(x(r.truth[1])-x(r.truth[0]))+'" height="197" fill="#fbe4d4"/>';
+ ['Past visits','Live','Recent','Selected','Retrieved'].forEach((v,i)=>{
+ const q=29+i*40;svg+='<text x="8" y="'+(q+5)+'">'+v+'</text>'+line('M134 '+q+'H930','#ccd5d0',1);
+ });
+ for(const past of r.history)svg+=bar(past,29,past[0]===r.truth[0]?red:'#879ba3');
+ for(const [i,j] of [0,1,m].entries())for(const rec of r.models[j].slots)svg+=bar(rec,69+i*40,teal);
+ if(a.interval[1]>0)svg+=bar(a.interval,189,'#122e38');
+ for(let i=0;i<=6;i++){const t=Math.round(first+(r.now-first)*i/6);svg+='<text text-anchor="middle" x="'+x(t)+'" y="232">'+t+'</text>'}
+ el('timeline').innerHTML=svg+'</g></svg>';
+}
+function draw(){
+ const r=row(),m=val('model'),h=val('step'),a=r.models[m],y=r.actual,p=r.pred[m],j=r.choice[m];
+ const loss=i=>Math.max(...y)-y[r.choice[i]];
+ function interval(v){return !v.interval[1]?'—':v.interval.join('–')}
+ function overlap(v){
+ if(!v.interval[1]||!r.lag)return 0;
+ const [lo,hi]=v.interval,[l,b]=r.truth;
+ return Math.max(0,Math.min(hi,b)-Math.max(lo,l))/(Math.max(hi,b)-Math.min(lo,l));
+ }
+ el('focus').textContent=D.models[m]+' · decision '+r.t+' · visit '+r.visit+' · '+(r.lag?r.lag+' encounters back':'new object')+' · retrieved '+interval(a)+' · overlap '+fmt(overlap(a));
+ el('input').textContent='Query movement '+(h+1)+' / '+vec(r.moves[h])+' / response '+vec(r.responses[h]);
+ el('probe').textContent='Current cue '+vec(r.cue)+' / weight '+fmt(a.local)+' / context forecast '+vec(r.forecast);
+ el('request').textContent=(a.interval[1]?'Memory '+vec(a.content)+' / match '+fmt(a.sim)+' / weight '+fmt(a.gain):'No retrieved record')+' / chosen action '+vec(r.cmd[j]);
+ timeline(r,m,a);
+ let s=start('Cue and memory contributions to predicted payoff');
+ const dot=(u,v)=>u.reduce((t,n,i)=>t+n*v[i],0),cue=r.cmd.map(v=>a.local*dot(r.cue,v)),mem=r.cmd.map(v=>a.gain*dot(a.content,v));
+ const range=Math.max(1,Math.ceil(Math.max(...cue.concat(mem).map(Math.abs)))),yy=v=>125-94*v/range;
+ for(let q of [-range,0,range])s+='<path d="M35 '+yy(q)+'H452" stroke="'+(q?'#c6d4d2':red)+'"/><text x="18" y="'+(yy(q)+5)+'">'+q+'</text>';
+ cue.forEach((v,i)=>{
+ const x=63+51*i;
+ s+='<path d="M'+(x-8)+' 125V'+yy(v)+'" stroke="#536f94" stroke-width="13"/><path d="M'+(x+8)+' 125V'+yy(mem[i])+'" stroke="'+teal+'" stroke-width="13"/><text x="'+x+'" y="243">'+(i+1)+'</text>';
+ });
+ el('map').innerHTML=s+'</g></svg>';
+ const scale=Math.max(1,Math.ceil(Math.max(...p.concat(y).map(Math.abs)))),cy=v=>125-94*v/scale;
+ s=start('Predicted and actual payoff by action');
+ s+='<rect x="'+(42+51*j)+'" width="42" y="10" height="243" fill="#e7eeea" rx="6"/>';
+ for(let q of [-scale,0,scale])s+='<path d="M35 '+cy(q)+'H452" stroke="#c6d4d2"/><text x="18" y="'+(cy(q)+5)+'">'+q+'</text>';
+ p.forEach((v,i)=>{
+  const x=63+i*51;
+  s+='<path d="M'+x+' '+cy(v)+'V'+cy(y[i])+'" stroke="#122e38"/><circle cx="'+x+'" cy="'+cy(v)+'" r="7" fill="'+teal+'"/><path transform="translate('+x+' '+cy(y[i])+')" d="M0 -5L5 0L0 5L-5 0Z" fill="'+red+'"/><text x="'+x+'" y="243">'+(i+1)+'</text>';
+ });
+ el('chart').innerHTML=s+'</g></svg>';
+ el('examples').tBodies[0].innerHTML=D.models.map((name,i)=>{
+   if(!valid(r,i))return '';
+   let c=r.choice[i];
+   return '<tr aria-current="'+(i===m)+'"><th scope="row">'+name+'</th>'+[interval(r.models[i]),fmt(overlap(r.models[i])),c+1,fmt(r.pred[i][c]),fmt(y[c]),fmt(loss(i))].map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+ }).join('');
+}
+for(const k of ['world','seed'])el(k).addEventListener('change',reset);
+el('tick').addEventListener('change',pick);
+document.querySelectorAll('select').forEach(e=>e.addEventListener('change',draw));reset();draw();
+</script></body></html>

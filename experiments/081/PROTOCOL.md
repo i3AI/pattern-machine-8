@@ -1,0 +1,38 @@
+# 081 · Can neighbors combine old predictions in a new arrangement?
+
+Registered 29 December 2026 before simulation. Decide whether adjacent units should retrieve their predictive maps independently or recall one common episode. The hard case is a joint future whose parts have been seen before but have never occurred together. Prefer a direct forecast if composing the predictions confers no advantage. This is a test of reading a bounded memory. Write selection, autonomous wiring and active control are outside the claim.
+
+## Lifetimes
+
+Twelve paired seeds 88100–88111 at 16 and 96 sites on a ring. Run each in Flow and Votes with two schedules, Together and Apart. Within a seed, size and domain, use identical initial readings, exogenous random draws, site rules and interval lengths for the two schedules. Each site has an independent fixed random permutation of four influences, left, right, negative left and negative right. Its current mode A, B, C or D indexes this permutation. No learner sees the permutation, modes, changes, laws or labels. All sites update simultaneously from the current vector x. Let v be the signed neighbor value.
+
+* Flow starts with independent standard normal readings. Next reading is .72v + .18x at that site plus independent normal noise SD .55.
+* Votes starts with fair independent signs. Independently copy v with probability .70, copy self with probability .16 and otherwise draw a fair sign. Use fresh draws at each tick and site. These worlds differ in outcomes and noise but share a linear conditional mean.
+
+Use joint A, B and C for 256 transitions each. Follow by six intervals of 96 transitions using A, B, C. Then introduce a fourth joint law D for 256 transitions and follow by six more intervals of 96 using A through D. Jitter each of the 15 internal boundaries independently by an integer in [−15,15]. Start at 0 and end at 2176. In Together choose a uniform different mode for the whole population at each short interval, in Apart choose independently at each site excluding its own previous mode. The second set of intervals starts with a choice different from D. Changes are concurrent but hidden. No reset. This design tests unseen arrangements across connected sites. It supplies long common exposures and strong recurrence.
+
+## Causal inference
+
+At origin t observe x(t). Predict x(t+1), then predict x(t+2) by applying the same issued local maps to the three first forecasts. No learning or observations between applications. Map input is left, self, right, in that order. Fit by ridge regression with unit penalty, no bias. No clipping. Refresh every four origins starting at zero. At refresh r only readings through r are known. Retain the last 24 completed maps trained on disjoint 64-transition blocks starting at zero whose last target is at or before r−12. Thus no retrieval score uses training outcomes. Each site ranks its maps by sum of squared errors predicting the latest 12 one-step outcomes through r. Ties favor older maps. Before any eligible map, use Recent. We supply the training clock, widths, horizon, neighbors and memory size.
+
+* Local selects privately. Shared selects one common block by summed errors across all sites. Nearby selects by summed errors across left, self and right. All use exactly the same bank. Shared has free global communication. Nearby requires transmitting local scores.
+* Recent fits the latest 64 one-step examples including the newest available. Fast uses 12. Use all available examples at start and zero before data. Average uses the unweighted mean of eligible map coefficients, falling back to Recent. These use the same two applications.
+* Cut uses Local but substitutes Recent's first forecasts from both adjacent sites for Local's second application. Keep Local's own first forecast. This intervention tests the contribution of neighbors' retrieval.
+* Direct learns the two-step outcome from five current readings within radius two. Use blocks of 64 origins with last target at or before r−12, privately score on the last 12 available two-step outcomes and use the same retention and tie policy. Fall back to a direct fit on up to 64 available examples. Report Local's one-step forecast for display only. It does not feed Direct. Direct gets more weights and radius-two access.
+* Known uses the true current conditional mean maps twice, without advance warning of future changes. Zero always predicts zero.
+
+## Evidence
+
+Score continuous mean squared error at both horizons on origins 0 through 2174 inclusive. Primary outcome is two-step error. Use each seed's mean across eligible sites and origins. Life counts every scored origin. Early uses the first 32 origins in each short interval, including its first. First isolates the first origin of each. New uses Early where this site's ordered triple of left, own and right modes has never appeared at that site in any earlier interval, including long exposures. Score New in Apart only. Score Late on the final 32 origins in each short interval, D on the entire D interval and Learned on its final 64 origins. Drop the final unscored origin from any window. Also show Early before and after D. Report counts and any empty sets. Report results separately by size, world and schedule, mean paired savings (comparison minus Local), median, minimum, positive count, worst seed and descriptive 95% bounds from 20,000 paired whole-seed bootstrap samples with RNG seed 881. No inference from independent sites or exact matches.
+
+1. Require Known to beat Zero in Life and New wherever scored. Support local composition if Local beats Shared, Recent, Fast, Average, Cut and Direct in Apart New and Shared and Recent in Apart Life, all by positive lower bounds. Compare Nearby for evidence on the spatial scope. Report First whether or not early performance holds.
+2. Check acquisition of D by requiring Local to beat Zero on Learned. For general adoption also require Life upper excess error over Shared on Together below .02 and over Recent on both schedules below .02, approximately 2% of the energy of a unit sign. Otherwise keep conditional findings only. Positive paired lower bounds for Shared over Local on Together Early and Local over Shared on Apart Early support a need to adapt the scope of recall.
+3. Count storage and inference costs. Preserve all observations, evaluator schedules, selections, forecasts and enough data to replay fits. Independently audit every forecast, sample mask and planned contrast. Any additional diagnosis will be labeled exploratory.
+
+## Exploratory after planned scores
+
+Inspect the tradeoff in the existing records. On Apart New and Together Early split the 32 origins into consecutive groups of four and summarize two-step errors for all policies. Measure the fraction with at least two different Local block IDs among the three sites. Also measure the fraction where all three selected blocks trained exclusively under the currently active mode for their own site. These are evaluator labels for interpretation. Neither agreement nor matching is necessary for a good prediction. No new selection rule or changed criterion.
+
+## Additional exploratory check
+
+A new triple may contain a familiar two-site path. Use existing Apart New examples to identify the neighbor that the current true influence at the focal site uses. Keep only pairs where the ordered modes of focal site and this particular neighbor have never co-occurred at these addresses, even in an interval with different activity elsewhere. Compare Local to Shared, Fast, Cut and Direct on this selection with the original seed bootstrap. Evaluator access only.

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>023 · Learning where a group ends</title><style>$css
+.held{background:#e7f1ec;color:#00635d}.pair{display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:center}
+@media(max-width:850px){.pair{grid-template-columns:1fr;gap:0}}
+.panel label{flex:1 1 auto}.panel button{align-self:end}#plot{min-width:785px}
+#inputs{font:13px/1.6 var(--mono);overflow-wrap:anywhere}
+label.full{flex-basis:100%}#point{margin:0}#history td{font:13px var(--mono)}
+#history td.used{background:#dcece6;color:#005b57;font-weight:bold}
+#history td.chosen{box-shadow:inset 0 0 0 2px #b84425}
+#rows tr:nth-child(7){color:#82451a}#rows tr:first-child{background:#e7f2ef}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#setup">Setup</a><a href="#inspect">Replay</a><a href="#evidence">Results</a><a href="#failure">Failures</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 023 · 28 December 2026</div>
+<h1>Can slower predictions reveal which fast readings belong together?</h1>
+<div class="verdict held">Passed in both directions · period supplied</div>
+<p class="lead">Comparing six possible windows against later outcomes identified the correct endpoint on 75–83% of transfer queries. The original reader still saved 63–66% of error. The learner knew how often to predict, and a sudden shift made its forecasts worse than zero for much of the transition.</p>
+<div class="pair"><figure>$thumb<figcaption>Transfer, measured from each change until the next one. The two directions have equal weight. The forecast can still use older groups while the current endpoint is wrong.</figcaption></figure>
+<div><h3>The clock is visible. The offset is hidden.</h3>
+<p>Imagine a response every six notes. It might depend on a group ending on the latest note, or three notes earlier. Every note looks equally plausible as a boundary. Then the correct endpoint moves without a warning.</p>
+<p>The network kept several histories and asked which one would have predicted recent outcomes best. After 12 queries at the new offset, it found the correct window on <strong>99.8%</strong> of queries transferring from pitch to motion and <strong>89.8%</strong> in reverse.</p></div></div></div>
+<section id="setup"><div class="kicker">01 / Mechanism</div><h2>Six hypotheses, one learned operation</h2>
+<p>At every fast tick, a local unit uses a noisy cue to weight the latest six readings. It sends one rounded summary. At the slower query, another copy of the operation weights six summaries to predict a response. Both copies learn their own choices. The only teaching observation is the final response, available before the next query.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 990 330" role="img" aria-label="Six alternative endpoints feed six constant-lag histories. Later responses score them. The selected current message joins a history of real earlier selections.">
+<defs><marker id="a" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="#85e0cf"/></marker><marker id="b" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="#ffbf93"/></marker></defs>
+<g font-size="17" fill="white"><text x="18" y="26" fill="#85e0cf">FAST · ONE CANDIDATE PER TICK</text>
+<text x="431" y="26" fill="#85e0cf">SLOW · ONE FORECAST PER SIX TICKS</text>
+<text x="20" y="59">Older</text><text x="329" y="59">Now</text>
+<path d="M29 82H369" stroke="#63888c" stroke-width="3"/>
+<g stroke="#85e0cf" stroke-width="9" stroke-dasharray="8 26"><path d="M25 82H375"/></g>
+<g stroke-width="13" stroke-linecap="round" stroke="#78d6c8"><path d="M199 114H369"/><path d="M165 140H335"/><path d="M131 166H301"/><path d="M97 192H267"/><path d="M63 218H233"/><path d="M29 244H199"/></g>
+<g fill="#ffbf93"><text x="132" y="120">Lag 0</text><text x="219" y="250">Lag 5</text></g>
+<g fill="#204752" stroke="#85e0cf"><rect x="431" y="55" width="237" height="91" rx="7"/><rect x="431" y="206" width="237" height="79" rx="7"/><rect x="748" y="55" width="224" height="91" rx="7"/><rect x="748" y="206" width="224" height="79" rx="7"/></g>
+<g fill="none" stroke-width="2.4"><g stroke="#85e0cf" marker-end="url(#a)"><path d="M380 114H426"/><path d="M669 98H743"/><path d="M377 132V239H426"/><path d="M669 246H743"/></g>
+<g stroke="#ffbf93" marker-end="url(#b)"><path d="M860 205V150"/><path d="M754 146L667 205"/></g></g>
+<g text-anchor="middle"><text x="550" y="82">6 possible histories</text><text x="550" y="107">Same weights on each</text><text x="550" y="131">One lag throughout</text>
+<text x="860" y="83">Compare forecasts</text><text x="860" y="107">with the preceding</text><text x="860" y="131">12 outcomes</text>
+<text x="548" y="235">Choose one current</text><text x="548" y="260">message for the history</text>
+<text x="860" y="236">Predict using actual</text><text x="860" y="261">past choices</text>
+<text x="601" y="181" fill="#ffbf93">Best lag</text><text x="920" y="181" fill="#ffbf93">Later result</text>
+<text x="203" y="298">Each bar spans six readings</text></g></g></svg></div>
+<figcaption>Schematic. Lag 0 ends at the newest fast tick. Lag 5 ends five ticks earlier. All alternatives reuse the same maps. A delayed outcome can change future choices only.</figcaption></figure>
+<p>For each lag, <strong>Search</strong> asks what the upper unit would predict if that lag had held across the six most recent queries. It chooses the lag with the least total squared error on the previous 12 outcomes, with ties going to the smallest lag. Only the current selected message enters the real forecast history. A bad choice can still affect five later forecasts.</p>
+<p>After each block, the upper unit sends the lower one a teaching value built from the outcomes its chosen message helped predict, weighted by how strongly it was used. No one supplies the correct lag. The system starts with uniform weights at both levels, so the early forecasts are weak.</p>
+<details><summary>What was generated and what was supplied</summary>
+<p>At each fast tick, pitch is a fresh scalar offset uniform from −√3 to √3. Movement is a fresh vector of length √2 with random direction. A lower cue arrives at every tick. An upper cue arrives every six ticks. Each is a noisy, orthogonally mixed vector of six signs, rounded to six bits. The cue channels have independent mixtures. Noise standard deviations are .10 for cues, .04 for observations and .08 for outcomes.</p>
+<p>At each level, a and b are the products of two disjoint pairs of signs. Each lower product votes for one of two fixed random slots. The average of the two votes specifies the clean summary. The upper weights on a separate pair of ages are (a+b)/2 and (a−b)/2, selecting one summary with either sign. The learner sees none of these hidden rules. The sign parity is positive during training and negative on transfer.</p>
+<p>True lag starts uniformly among six values and changes to a different one independently of the inputs, with probability 1/128 per training query and 1/48 on transfer. Each new true window may overlap the last or leave a gap. The world keeps actual previous choices. Five prehistory groups supply early outcomes. Learners start with zero message history.</p>
+<p>There are 24 training blocks of 1,024 queries. For transfer, reset histories and use 4,096 fresh queries on the other content type at 1.5 times the amplitude. The learned maps stay fixed. The outcome tracker continues. We supply the clocks, candidate width and lags, cue feature family, roles, and identical underlying rules across streams. The test does not discover the period or arbitrary variable-length events.</p></details>
+<details><summary>Local learning, storage and communication</summary>
+<p>Each level learns a two-coordinate projection of linear and quadratic cue features that predicts six input–teaching products. The code aligns to an initial reference. Ridge regression maps the code plus a bias to six weights. The lower root mean square weight length is set to 1/√6 after every refit. Both levels fit on up to four completed blocks using the actual chosen messages. The lower fit omits the last five origins per block awaiting complete returns. The upper fit drops only the initial five incomplete histories.</p>
+<p>For d content coordinates, six summaries cost 36d bits per query instead of 6d for a known endpoint. The chosen lag can return in three bits plus a delayed 6d-bit credit when eligible. Six lower and one upper two-coordinate codes cost 84 local bits, with two 36-bit teaching products per fitted origin. Sensor inputs, arithmetic and the observed outcome are separate. A deployment can cache one lower summary per tick. The simulator batches overlapping windows and also computes proposals for controls that ignore them.</p>
+<p>Search needs 36 candidate summaries, six chosen messages, 72 recent losses and six sums. It evaluates six provisional weighted sums and the actual one. At width w the history and weighted content work grow quadratically. The two local fit buffers cost about 830 KiB for pitch or 1.25 MiB for movement, plus block workspace and two states of 180 doubles each. The flat controls add 108 fitted coefficients and up to 4,096 records of 6+37d doubles each. Soft solves a six-coefficient regression on every query. The simulator stores additional arrays for audit.</p></details></section>
+<section id="inspect"><div class="kicker">02 / Interactive evidence</div><h2>Follow a window as it moves</h2>
+<p>Slide through a real transfer excerpt. The current lag controls which lower message is stored. The final response can depend on an earlier message. Choose its source age to inspect the six readings each window includes.</p>
+<div class="panel">
+<div class="controls"><label>Train<select id="teacher"><option>pitch</option><option>motion</option></select></label>
+<label>Seed<select id="seed"></select></label>
+<label>Excerpt<select id="clip"><option value="0">First isolated shift</option><option value="1">Costliest isolated shift</option><option value="2">Hardest settled stretch</option></select></label>
+<button id="miss" type="button">Show shifted rule</button>
+<label class="full">Query within excerpt <output id="number"></output><input type="range" min="0" max="25" id="point" value="10"></label></div>
+<div class="output" id="reading" aria-live="polite"></div>
+<div class="scroll"><svg id="plot" viewBox="0 0 900 326" role="img" aria-label="True and chosen endpoints for 26 consecutive queries and the prior error of each candidate"></svg></div>
+<div class="controls"><label>Message to inspect<select id="age"><option value="-1">True source of this outcome</option><option value="0">Current message</option><option value="1">One query ago</option><option value="2">Two queries ago</option><option value="3">Three queries ago</option><option value="4">Four queries ago</option><option value="5">Five queries ago</option></select></label></div>
+<p class="note" id="link"></p>
+<div class="scroll"><table id="history"><thead><tr id="ticks"></tr></thead><tbody id="weights"></tbody></table></div>
+<p class="note">Columns count fast ticks back from the selected query. Teal shading marks the true window. Rust outlines mark Search’s window. A dash is outside that window. Weights within a window can be zero. The hidden rule and true lag appear for inspection only.</p>
+<details><summary>Observed cues and full content window</summary><p id="inputs"></p></details>
+<div class="scroll"><table><thead><tr><th>Method</th><th>Current lag</th><th>Forecast</th><th>Squared error</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">All predictors use the same observation stream and target. Squared error is averaged across coordinates. The first two excerpts require at least 12 stable queries before a switch and 20 after. Costliest sums the first 12 Search errors. The settled excerpt maximizes incorrect choices in 26 queries at least 12 past a switch, breaking ties by total error.</p>
+</div></section>
+<section id="evidence"><div class="kicker">03 / Registered evidence</div><h2>The alignment transferred. The response lagged.</h2>
+<div class="score"><div><span class="tag">Pitch → motion</span><strong>67.3% saved</strong>83.4% exact windows. The reader saved after block 12 retained 66.2% savings.</div><div><span class="tag">Motion → pitch</span><strong>63.0% saved</strong>75.3% exact windows. The earlier reader saved 62.9%.</div></div>
+<p>Search beat zero in all 20 seeds in each direction. During the first 12 queries after a switch it made 12.7% and 13.1% more error than zero, respectively. After that it saved 89.9% and 84.6%. There were 1,691 switches per direction across the 20 paired seeds. The tracker often changed its mind several queries after the actual switch.</p>
+<h3>Does the slower prediction add anything?</h3>
+<p><strong>Rotated</strong> acts one slot away from its own winning lag. <strong>Random</strong> uses a uniform draw. Each learns its own maps. These controls saved only 5.5–9.8% on transfer. <strong>Clock</strong> gets the true lag and learns everything else. Its 94.1–95.4% savings show the remaining cost of learning the alignment.</p>
+<p><strong>Flat</strong> fits a single linear readout on all 36 recent summaries multiplied by the two upper cue coordinates and bias, using features learned by Random. <strong>Shared flat</strong> gets Search’s features instead. They saved 11.6–18.3%. Neither adapts its coefficients between refits. This comparison leaves open how well a direct predictor with faster memory would do.</p>
+<p><strong>Soft</strong> continuously fits six coefficients on Search’s provisional forecasts using the previous 12 outcomes with .10 diagonal regularization. It saved 75.0% on motion transfer, beating Search by 7.7 points. In reverse it saved 59.1%, trailing by 3.9 points. Both rely on Search’s learning. There is no consistent winner between keeping one choice and combining forecasts.</p>
+<details open><summary>Per-method error savings</summary>
+<p>Within each window and seed, subtract total squared error divided by total squared observed response from one. Average the 20 seed scores equally. Zero is the cue-blind population mean. Informed applies all true choices to noisy readings. Reader 12 is the saved upper map on Search’s actual messages. Dashes mark periods before it existed.</p>
+$metrics
+<p>First 4 and last 4 refer to training blocks. The first five queries of training and transfer are excluded. First 12 counts offsets 0–11 after each transfer switch, truncated at the next switch. Settled starts at offset 12. Both exclude the initial run. The transfer total includes it.</p></details>
+<details><summary>Acquisition and phase accuracy</summary>
+<p>Each block shows forecast savings and Search’s exact lag accuracy. The original reader has no role in future decisions.</p>
+$acquisition
+<p>Exact accuracy by method is measured against the current lag on each query. Chance is 16.7%. Mean miss is Search’s absolute tick error, with no wraparound.</p>
+$tracking
+<p>Search chose lags 0 through 5 on 17.2, 17.5, 17.7, 16.3, 15.5 and 15.8% of pitch-trained transfer queries, and 16.2, 17.1, 18.2, 17.1, 16.2 and 15.3% in reverse. Across 4,096 transfer queries the true lag moved on average 84.55 times. Search moved 98.2 and 157.7 times. Of those moves, 95.95 and 153.65 did not coincide exactly with a true switch. This count includes delayed corrections.</p></details>
+<details><summary>Thresholds, uncertainty and audit</summary>
+<p>Transfer point differences below are Search minus the named method, with 95% paired percentile intervals from 20,000 resamples of whole seeds. The same seeds 82300–82319 recur across streams. No multiplicity correction. Adjacent queries share history.</p>
+$contrasts
+<p>In both directions we required ≥50% savings and ≥60% exact lag accuracy in the last four training blocks and on transfer. Transfer also required at least 16 positive seeds, ≥60% of Clock savings, ≥80% settled accuracy, ≥30% savings for Reader 12 and positive lower bounds against Rotated, Random and both flat readers. Both directions passed. Clock cleared its 60% feasibility check. Soft’s separate three-point comparison failed in one direction.</p>
+<p>We regenerated all 40 archives and reconstructed all ten predictors including each selected history, delayed returns, gains and the earlier reader. We checked parity, controls and phase costs. Changing later outcomes left forecasts unchanged through the intervened query. The transfer feature maps stayed fixed. No exclusions by seed.</p></details>
+</section>
+<section id="failure"><div class="kicker">04 / Exploratory investigation</div><h2>Two runs learned a shifted rule</h2>
+<p>Motion-trained seeds 82308 and 82312 found the exact lag on only about 4% of settled transfer queries. They usually ended the window one tick too early. Yet much of their learned weight still fell on the two physically relevant readings.</p>
+$failures
+<p class="note">All values use settled transfer. “Lag +1” counts endpoints one tick earlier than the true endpoint. Relevant is the share of absolute lower weight on the two eligible physical addresses. The first forced column measures that share with the true lag. The second gives forecast savings under the same intervention.</p>
+<p>In seed 82312, using the correct lag with the learned maps dropped savings from 37.1% to −39.8%. Delaying the lower cue one tick while holding choices fixed had little effect. Use “Show shifted rule” to see query 281. The selected message three queries earlier ended one tick early but its two strongest weights landed on the relevant physical readings. The shifted rule approximated the result using physical overlap and made little use of the precise lower cue.</p>
+<details><summary>All seeds under the same interventions</summary>
+$diagnoses
+<p>The lag intervention uses the known true endpoints throughout, without retraining. Cue delay holds the recorded endpoints fixed and substitutes the cue one tick earlier. These analyses were chosen after inspecting the scores. The registered verdict is unchanged.</p></details></section>
+<section><div class="kicker">05 / Decision</div><h2>Keep alternative histories where timing is ambiguous</h2>
+<p>The repeated operation learned across two rates without explicit endpoint labels. It still needs a supplied period and a six-way search. Its feedback uses past outcomes to select a history. It has yet to predict an impending boundary before a new outcome arrives.</p>
+<p>Next ask whether a slower context can predict an upcoming change early enough to help. The decisive comparison is a direct prediction from the same context, with a separate control in which the change is genuinely unpredictable. A useful mechanism should also protect a working reader when the context stops being reliable.</p>
+</section></main>
+<footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../022/report.html">022 · Stable message scale</a><span>Pattern Machine 8 · 023</span></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const data=JSON.parse(document.getElementById('data').textContent),el=k=>document.getElementById(k);
+Object.keys(data.records.pitch).forEach(s=>el('seed').add(new Option(s,s)));
+const vec=(x,n=3)=>x.map(v=>v.toFixed(n)).join(', ');
+function plot(r,i){
+ const x=k=>50+32.8*k,y=v=>46+23*v;
+ let lines=['<g font-size="15" fill="#122e38"><path d="M34 17h26" stroke="#006e6a" stroke-width="4"/><text x="68" y="22">True lag</text><path d="M180 17h26" stroke="#b84425" stroke-width="3" stroke-dasharray="5 3"/><text x="214" y="22">Search</text><text x="867" y="22" text-anchor="end">Transfer query number</text>'];
+ for(let j=0;j<6;j++)lines.push('<path d="M40 '+y(j)+'H880" stroke="#d8e0de"/><text x="18" y="'+(y(j)+5)+'">'+j+'</text>');
+ lines.push('<rect x="'+(x(i)-14)+'" y="32" width="28" height="142" fill="#f2ddad" opacity=".7"/>');
+ for(let k=0;k<26;k+=5)lines.push('<text x="'+x(k)+'" y="194" text-anchor="middle">'+(r.start+k+1)+'</text>');
+ [0,1].forEach(j=>{
+   const v=r.phase.map((v,k)=>j?v[0]:r.correct[k][0]);
+   let path='M'+x(0)+' '+y(v[0]);
+   for(let k=1;k<v.length;k++)path+='H'+(x(k)-16.4)+'V'+y(v[k])+'H'+x(k);
+   const color=j?'#b84425':'#006e6a';
+   lines.push('<path d="'+path+'" stroke="'+color+'" stroke-width="'+(j?3:5)+'" stroke-dasharray="'+(j?'6 4':'none')+'" fill="none"/><circle cx="'+x(i)+'" cy="'+y(v[i])+'" r="'+(j?5:8)+'" fill="'+color+'"/>')
+ });
+ lines.push('<text x="21" y="226" font-weight="bold">Error over the preceding 12 outcomes · smallest total wins</text>');
+ const costs=r.cost[i],max=Math.max(...costs,1e-9);
+ costs.forEach((v,j)=>{
+  const xx=22+145*j,active=r.phase[i][0]===j;
+  lines.push('<rect x="'+xx+'" y="242" width="126" height="70" rx="4" fill="'+(active?'#e1efeb':'#f2f4f1')+'" stroke="'+(active?'#006e6a':'#d9dfdd')+'"/><text x="'+(xx+10)+'" y="266">Lag '+j+'</text><text x="'+(xx+116)+'" y="266" text-anchor="end">'+v.toFixed(2)+'</text><rect x="'+(xx+10)+'" y="282" width="'+106*v/max+'" height="13" fill="'+(active?'#006e6a':'#71868b')+'"/>')
+ });
+ el('plot').innerHTML=lines.join('')+'</g>';
+}
+function draw(){
+ const d=el('teacher').value,s=el('seed').value,i=+el('point').value;
+ const r=data.records[d][s][+el('clip').value],p=r.phase[i],truth=r.correct[i][0],target=r.target[i];
+ el('number').textContent=(i+1)+' of 26';
+ el('reading').textContent='Query '+(r.start+i+1)+' · '+(d==='pitch'?'motion':'pitch')+' · '+r.age[i]+' since switch · True lag '+truth+' · Search '+p[0]+' · Target '+vec(target);
+ plot(r,i);
+ const source=r.realHigh[i].findIndex(x=>x!==0),j=+el('age').value<0?source:+el('age').value;
+ const chosen=r.chosen[i][j],actual=r.correct[i][j];
+ el('link').textContent='Group age '+j+' · True lag '+actual+' · Selected '+chosen+' · Upper weight on this message '+r.upper[i][j].toFixed(3)+' · True weight '+r.realHigh[i][j].toFixed(0);
+ let ticks='<th>Ticks back</th>',content='<tr><th>Reading</th>',match='<tr><th>True weight</th>',learn='<tr><th>Search weight</th>';
+ const end=40+i*6-j*6;
+ for(let k=10;k>=0;k--){
+  const a=k-actual,b=k-chosen,yes=a>=0&&a<6,selected=b>=0&&b<6;
+  ticks+='<th>'+(6*j+k)+'</th>';
+  content+='<td class="'+(yes?'used ':'')+(selected?'chosen':'')+'">'+vec(r.x[end-k],2)+'</td>';
+  match+='<td>'+(yes?r.realLow[i][j][a].toFixed(2):'—')+'</td>';
+  learn+='<td>'+(selected?r.lower[i][j][b].toFixed(3):'—')+'</td>';
+ }
+ el('ticks').innerHTML=ticks;
+ el('weights').innerHTML=content+'</tr>'+match+'</tr>'+learn+'</tr>';
+ el('inputs').innerHTML='Upper cue · '+vec(r.hi[i])+'<br>'+r.lo[i].map((v,k)=>'Chosen lower cue at age '+k+' · '+vec(v)).join('<br>')+'<br><br>Fast readings, newest first<br>'+r.x.slice(i*6,i*6+41).reverse().map((v,k)=>k+' · '+vec(v)).join('<br>');
+ el('rows').innerHTML=r.pred[i].map((v,k)=>{
+   const err=v.reduce((z,x,j)=>z+(x-target[j])**2,0)/v.length;
+   const lag=k<4?p[k]:k===7?p[0]:k===8?truth:'—';
+   return '<tr><th scope="row">'+data.names[k]+'</th><td>'+lag+'</td><td>'+vec(v)+'</td><td>'+err.toFixed(4)+'</td></tr>'
+ }).join('');
+}
+document.querySelectorAll('select').forEach(o=>o.onchange=draw);
+el('point').oninput=draw;
+el('miss').onclick=()=>{
+ el('teacher').value='motion';el('seed').value='82312';el('clip').value=1;el('age').value=-1;
+ el('point').value=18;
+ draw()
+};
+draw();
+</script></body></html>

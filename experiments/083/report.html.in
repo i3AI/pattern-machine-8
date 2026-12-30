@@ -1,0 +1,111 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>083 · Private clocks and shared recall</title><style>$css
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:18px}.plots figure{min-width:0}
+.controls label{flex:1;min-width:136px}.controls .wide{min-width:210px}
+#samples tr[aria-current=true]{background:var(--pale);font-weight:bold}
+#input,#at,#value{font:14px/1.6 var(--mono);overflow-wrap:anywhere}
+@media(max-width:850px){.plots{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a href="../../index.html#experiments" class="brand">← Pattern Machine 8</a><nav><a href="#how">Mechanism</a><a href="#results">Evidence</a><a href="#replay">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 083 · 29 December 2026</div>
+<h1>Can sensors share predictions without sharing memory addresses?</h1>
+<span class="verdict partly">Partly held</span>
+<p class="lead">A three-number message helped binary sensors choose among their own memories. It hurt continuous sensors. Both did better when they could compare the dates of past experience. With an appropriate partner supplied, translation helped both.</p>
+<div class="plots">
+<figure>$thumb<figcaption>All 12,287 scored origins. Right of zero means that Translate improved on private recall. Each row averages 12 paired lives. The units here are summed squared error per 1,000 predictions.</figcaption></figure>
+<figure>$other<figcaption>Exploratory. First give the same partners access to dates, then use dates to choose the partners too. Positive values mean less error. Whiskers in both plots show paired 95% bootstrap intervals.</figcaption></figure></div></div>
+<section id="how"><div class="kicker">01 / Mechanism</div><h2>What does a memory mean to a stranger?</h2>
+<p>In <a href="../082/report.html">082</a> the two sensors could both point to the same 64 ticks in the past. This time each sensor decides on a different schedule, stores episodes of different lengths and overwrites memories independently. Even its oldest surviving memory might cover a very different period from its partner’s.</p>
+<p>Each stored map predicts the next reading from three values, the left neighbor, the site itself and the right neighbor. Each sensor checks which maps predicted the last eight outcomes well. It then sends the direction in which those maps’ three weights differ from less successful ones. Shuffling the storage slots leaves that direction unchanged.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 920 298" role="img" aria-label="Unmatched private memories and a learned translation between them">
+<defs><marker id="arrow" orient="auto" markerWidth="7" markerHeight="7" refX="6" refY="3"><path d="M0 0L6 3L0 6Z" fill="#92dfd2"/></marker></defs>
+<g font-family="Arial,sans-serif" font-size="16" fill="#fff"><text x="16" y="24">Sender’s retained intervals</text><text x="530" y="24">Receiver’s retained intervals</text>
+<g fill="#4eaf9e"><rect x="16" y="40" width="63" height="22"/><rect x="109" y="40" width="109" height="22"/><rect x="222" y="40" width="77" height="22"/><rect x="327" y="40" width="57" height="22"/></g>
+<g fill="#df9770"><rect x="530" y="40" width="90" height="22"/><rect x="624" y="40" width="76" height="22"/><rect x="772" y="40" width="55" height="22"/><rect x="831" y="40" width="73" height="22"/></g>
+<g fill="#204652" stroke="#76d5c8"><rect x="18" y="111" width="220" height="78" rx="7"/><rect x="325" y="111" width="234" height="78" rx="7" fill="#006e6a"/><rect x="654" y="111" width="248" height="78" rx="7"/></g>
+<g fill="none" stroke="#92dfd2" stroke-width="2" marker-end="url(#arrow)"><path d="M128 63V111"/><path d="M778 63V111"/><path d="M238 150H325"/><path d="M559 150H654"/><path d="M778 189V236H442V189" stroke-dasharray="6 4"/></g>
+<g text-anchor="middle"><text x="128" y="142">Contrast successful</text><text x="128" y="167">and unsuccessful maps</text><text x="442" y="142">Translate through</text><text x="442" y="167">a learned 3 × 3 map</text><text x="778" y="142">Combine with own scores</text><text x="778" y="167">and recall a local map</text><text x="607" y="265" fill="#a2e3d7">Teach from the next eight observed outcomes</text></g></g></svg></div>
+<figcaption>Schematic. Each site sees only its own immediate physical neighbors and messages from the opposite ring. All policies observe the same streams. No prediction changes the environment.</figcaption></figure>
+<p>Each connection learns to predict the receiver’s next three-number direction from the sender’s current one. The receiver compares its own maps with the predicted direction. A slower learner weighs this evidence and its own scores to predict which local map will work next. It uses the winning map twice, first on the readings and then on its neighbors’ forecasts.</p>
+<details><summary>Clocks, teaching and resources</summary>
+<p>Two rings contain 16 or 64 sites each. Each site draws a fixed phase from 0 to 7. Every eight ticks from that phase it uses data through the current tick and the latest available peer message. An earlier phase can mean reading a message issued in the preceding cycle. Before the first issue the prediction is zero. All sensors still observe the same physical ticks.</p>
+<p>Each archive entry fits 40–88 successive transitions. We supply the random lengths. After an eight-tick gap the map becomes eligible. The first 24 maps fill the archive, then each new entry replaces one randomly selected slot. Before two maps are available the site uses up to 64 recent transitions. The learner sees no mode labels or switch flags.</p>
+<p>Compute negative mean squared errors over the last eight transitions, subtract their mean and scale the list to unit length. Sum the three coefficients of each local map weighted by this list and normalize the resulting vector. The message has no dates. Score the receiver’s maps by their dot products with the translated message and center and normalize again. A two-weight fit combines these scores with the receiver’s own scores. Train both levels on the next eight outcomes using the exact maps that were available when predicting. The receiver’s weights carry across partners.</p>
+<p>Keep an incumbent and try four candidates for 16 issues. Only the incumbent influences predictions. Each connection learns its own translation. Keep the one with least accumulated prediction error on the receiver’s future three-number vectors, retaining only its state. All fits use ridge penalty one. Slower fits retain .98 of their joint moments per issue. Ties favor the incumbent, then trial order, and older live memories.</p>
+<p>Translate receives at most 15 numbers per issue instead of up to 120 scores plus dates for Age. Each site maintains 72 fast coefficients, five sets of 18 translation moments (including symmetric entries), contact scores, a 3 × 3 moment matrix for blending, and local histories. Five small matrix solves per issue add work. The latest observations and first forecasts still cross the two local links every tick.</p></details>
+<details><summary>What happens in the two rings?</summary>
+<p>Each group of four sites in each ring shares a hidden driver. Two sites lag by 16 ticks. Drivers switch among four modes with probability 1/128 each tick. A private event can also shift one site’s mode for 32 ticks, starting at rate 1/512. During the middle 4,096 ticks of a 12,288-tick life, Votes shifts to the next set of drivers. The original pairings then return.</p>
+<p>Each site privately permutes the four modes. They select a left or right neighbor with either sign. Call the selected value v. Flow’s next reading is .72v plus .18 of its own reading and independent Gaussian noise of standard deviation .55. Votes copies v with probability .70, keeps its own sign with probability .16 and draws a fair sign otherwise. The laws have related linear conditional means.</p></details></section>
+<section id="results"><div class="kicker">02 / Evidence</div><h2>Finding a partner is part of the problem</h2>
+<p><strong>Told</strong> applies the same translation to a supplied leader with the right driver. <strong>Translate</strong> finds a partner using predictive contrasts. <strong>Slopes</strong> sends the normalized three weights fitted directly to the last eight transitions. <strong>Readings</strong> sends the latest normalized local inputs. <strong>Age</strong> uses the sender’s map whose midpoint is closest in time to each of the receiver’s maps, then chooses contacts by agreement with future local scores.</p>
+<p>The fraction of chosen partners sharing the hidden driver fell with scale. Chance is 25% at 16 sites and 6.25% at 64. Counts exclude ticks before each site's first refresh. Only the evaluator uses driver identity to score the search.</p>
+$link
+<p><strong>Index</strong> pairs maps by oldest surviving rank. <strong>Wrong</strong> rotates the translated coordinates. <strong>Fixed</strong> passes the message unchanged. All three keep Translate’s contacts. <strong>Local</strong> uses only its own scores. <strong>Recent</strong> and <strong>Fast</strong> fit the last 64 and 12 available transitions directly.</p>
+<h3>Which predictions improved?</h3>
+<p>Positive values favor Translate unless the row names another pair. Values give squared error saved per prediction over the whole life at one tick unless marked otherwise. Brackets show descriptive 95% bounds from 20,000 paired resamples of 12 seeds per size. Each seed has equal weight. The two domains are part of the same lifetime.</p>
+$primary
+<aside><strong>A supplied leader helped both domains.</strong> With autonomous search the continuous ring lost to private recall at both horizons. The binary ring improved at one tick, but the simpler Slopes message did even better there. Age beat Translate in all four one-step comparisons. The allowed cost of .005 relative to Age was exceeded by some interval bounds at both horizons.</aside>
+<h3>What survived replacement?</h3>
+<p>Replaced covers the first eight origins after each occupied slot is overwritten. Arrival is the first tick of a shared change at a lagging site, excluding private events on either adjacent tick and the two reassignment points. Early covers its first eight ticks without active private changes. Dissent means a private disturbance is active. B and Return are the second and last thirds. Their early and late windows cover 512 and 2,048 ticks respectively.</p>
+$windows
+<p>The upper bound for extra error during private changes exceeded .02 in both smaller rings. Translate kept a one-step benefit over Local after replacement in Votes. It showed no consistent first-tick gain in either domain.</p>
+<details><summary>All windows, counts and methods</summary><p>Each entry shows one-step / two-step error. Counts sum scored site-origins over seeds. The second table gives partner match fractions. Quiet excludes private disturbances. The final global origin is omitted from both horizons.</p>$detail</details>
+<h3>Exploratory replay with the same partners</h3>
+<p><strong>Bridge</strong> replaces the short translation with midpoint matching while following Translate’s original sequence of contacts. It retrains the ordinary two combining weights. Comparing Age with Bridge then changes partner selection while keeping midpoint matching. This order isolates one path between the two designs.</p>
+$bridge
+<p>The message comparison reversed across rings. Dates helped Flow interpret the same partners and hurt Votes. Changing partners helped both. A short message can work with a suitable source. The selection rule still has to find one.</p></section>
+<section id="replay"><div class="kicker">03 / Replay</div><h2>What did the sensor retrieve?</h2>
+<div class="panel">
+<div class="controls"><label>Receiver · ring size<select id="setting">$settings</select></label><label>Seed<select id="seed">$seeds</select></label>
+<label class="wide">Example<select id="example"><option>Typical replacement</option><option>Largest gain after replacement</option><option>Largest loss after replacement</option><option>Largest gain at arrival</option></select></label></div>
+<p class="note">Examples begin at tick 2,304. Gains are reductions in one-step squared error relative to Local. The typical case is closest to the median. All site, memory and tick numbers start at zero.</p>
+<div class="output" id="input"></div>
+<div class="scroll" id="profile"></div>
+<label>Inspect a surviving memory<input type="range" min="0" max="23" value="0" id="slot"></label>
+<p id="value" aria-live="polite"></p>
+<p class="note">Each column represents one live map ordered by age. Serial numbers skip overwritten entries. Teal scores are above average and orange below. The dark frame marks Translate’s choice. The pale band follows the slider. The bottom row uses the next eight outcomes and was unavailable when choosing.</p>
+<div class="controls"><label>Highlight a model<select id="model">$models</select></label><label>Compare across a window<select id="period">$periods</select></label></div>
+<div id="at" class="output" aria-live="polite"></div>
+<div class="scroll"><table id="samples" class="diagnostic"><thead><tr><th>Model</th><th>Map</th><th>Left +1</th><th>Self +1</th><th>Right +1</th><th>Self +2</th><th>Window +1</th><th>Window +2</th></tr></thead><tbody></tbody></table></div>
+<p class="note">The first four predictions are for this example. The last two columns show average squared errors across all seeds in the selected window. A dash means the policy uses a recent fit.</p></div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep timing as evidence</h2>
+<p>Different archive boundaries and random replacement can coexist with useful communication. Reconstructing a shared reference from a short description alone was unreliable. The most defensible comparison for this setting is to match memories by their actual dates.</p>
+<p>The clocks still share a physical tick rate. This experiment cannot establish cooperation between wholly unsynchronized systems. A larger question is whether a learner using these predictions can choose what to observe or do when its own actions change the evidence it will receive.</p></section>
+</main><footer><a href="../../index.html#experiments">← All experiments</a><a href="PROTOCOL.md">Protocol</a><a href="summary.json">Planned scores</a><a href="diagnosis.json">Matched contacts</a></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent),el=k=>document.getElementById(k),idx=k=>el(k).selectedIndex,
+world=()=>D.cases[idx('setting')],example=()=>world().examples[idx('seed')][idx('example')],f=v=>v.toFixed(4);
+function profile(){
+ const e=example(),s=+el('slot').value,k=e.ids.indexOf(e.choice[0]),x=i=>158+30*i;
+ const scale=43/Math.max(.001,...[e.own,e.score,e.goal].flat().map(Math.abs));
+ let svg='<svg viewBox="0 0 900 363" role="img"><title>Memory scores from current evidence and the learned prediction</title><g fill="#122e38" font-family="Arial,sans-serif" font-size="15"><rect x="'+(x(s)-14)+'" y="8" width="28" height="314" fill="#e1ebe5"/>';
+ [e.own,e.score,e.goal].forEach((row,j)=>{
+  let y=60+j*109;
+  svg+='<text x="5" y="'+(y+5)+'">'+['Local evidence','Prediction','Outcome'][j]+'</text><path d="M141 '+y+'H868" stroke="#9dafaf"/>';
+  row.forEach((v,i)=>{svg+='<rect x="'+(x(i)-9)+'" y="'+Math.min(y,y-v*scale)+'" width="18" height="'+(Math.abs(v)*scale)+'" fill="'+(v>=0?'#006e6a':'#b84425')+'"/>';
+   if(j===2)svg+='<text text-anchor="middle" font-size="13" x="'+x(i)+'" y="340">'+e.ids[i]+'</text>';
+  });
+ });
+ svg+='<rect x="'+(x(k)-14)+'" y="8" width="28" height="314" rx="3" fill="none" stroke="#122e38" stroke-width="2"/><text x="5" y="340">Map</text></g></svg>';
+ el('profile').innerHTML=svg;
+ el('value').textContent='Map '+e.ids[s]+' · Training origins '+e.starts[s]+'–'+(e.ends[s]-1)+' · Own '+f(e.own[s])+' · Predicted '+f(e.score[s])+' · Outcome '+f(e.goal[s])+' · Selected '+e.choice[0];
+}
+function table(){
+ const e=example(),m=idx('model'),w=world().windows[idx('period')];
+ el('samples').tBodies[0].innerHTML=D.names.map((name,i)=>{
+ const vals=[i<9?e.choice[i]:'—',...e.incoming[i].map(f),f(e.pred[1][i]),f(w.loss[0][i]),f(w.loss[1][i])];
+ return '<tr aria-current="'+(m===i)+'"><th scope="row">'+name+'</th><td>'+vals.join('</td><td>')+'</td></tr>';
+ }).join('');
+ el('at').textContent=D.names[m]+' at tick '+e.t+' · Prediction ['+e.pred.map(row=>f(row[m])).join(', ')+'] · Target ['+e.truth.map(f).join(', ')+'] · '+w.tag+' contains '+w.count.toLocaleString('en-US')+' site-origins.';
+}
+function draw(){
+ const e=example();
+ el('input').textContent='Tick '+e.t+' · Site '+e.i+' · Five readings from left to right ['+e.input.map(f).join(', ')+'] · Peer '+e.peer+' sent ['+e.message.map(f).join(', ')+'] at tick '+e.source+' · Receiver used ['+e.translation.map(f).join(', ')+'] at tick '+e.at+' · Own and peer weights ['+e.slow.map(f).join(', ')+']';
+ el('slot').value=e.ids.indexOf(e.choice[0]);
+ profile();table();
+}
+for(const name of ['setting','seed','example'])el(name).onchange=draw;
+for(const name of ['period','model'])el(name).onchange=table;
+el('slot').oninput=profile;el('setting').selectedIndex=3;el('example').selectedIndex=1;draw();
+</script></body></html>

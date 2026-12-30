@@ -1,0 +1,7 @@
+# Exploratory inspection of the interfaces
+
+Added while the experiment was running, after numerical checks of examples and before viewing aggregate performance. Use only the saved visit-end state. No extra runs, tuning, probe learning or change to the decision.
+
+Each site in Link and Invert has two changing coefficients. In a noiseless expectation with full access, the two corresponding directions in the space of four-by-four physical maps are supported on the response rows and first or second input column, with known response polarities. Normalize each to length one. Call these A and B. After applying the physical encoder, calculate the squared smaller singular value of the two encoded columns. This is the fraction of squared length retained on the worst linear combination of these two changes. Compare with the initial frame at that site.
+
+Take the outer product of encoded B and encoded A. This is the direction of the idealized cross moment of those two changing coefficients at lag one, apart from a sign. Find the fraction of its squared length retained by the next encoder. Then ask how much of that retained direction aligns with the slowest outgoing scalar axis. Use the current lower directions at each visit end, or all initial directions for comparison. Use zero for a vanishing projection. Average over sites then the two visit ends per job. Show paired group intervals. This tests geometry, not gain, readout, effective evidence under selection, drift between endpoints or a causal explanation of any performance difference. Labels are evaluator only.

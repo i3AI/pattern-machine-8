@@ -1,0 +1,112 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>082 · A prediction about memory</title><style>$css
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:18px}.plots figure{min-width:0}
+.controls label{flex:1;min-width:136px}.controls .wide{min-width:210px}
+#samples tr[aria-current=true]{background:var(--pale);font-weight:bold}
+#input,#at,#value{font:14px/1.6 var(--mono);overflow-wrap:anywhere}
+@media(max-width:850px){.plots{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a href="../../index.html#experiments" class="brand">← Pattern Machine 8</a><nav><a href="#how">Mechanism</a><a href="#results">Evidence</a><a href="#replay">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 082 · 29 December 2026</div>
+<h1>Can one sensor predict which memories another should use?</h1>
+<span class="verdict partly">Partly held</span>
+<p class="lead">A continuous sensor and a binary sensor could help each other by reporting when old predictions worked. The population learned useful connections and improved both forecast horizons. Shared evidence also misled sensors undergoing private changes.</p>
+<div class="plots"><figure>$thumb<figcaption>Right of zero favors using the other ring. The first tick marks a driver change reaching a follower. The red bars cover local disturbances. Whiskers show descriptive paired 95% intervals.</figcaption></figure>
+<figure>$other<figcaption>Which peer did the learner select? Random selection matches the hidden driver 25% of the time at 16 sites per ring and 6.25% at 64. Matching was measured after selection.</figcaption></figure></div></div>
+<section id="how"><div class="kicker">01 / Mechanism</div><h2>What worked at the same time?</h2>
+<p>One ring carries changing numbers. Another carries only positive and negative signs. Each site has its own way of responding to its immediate neighbors. Some sites in the two rings change their behavior for the same hidden reason. Their readings can look entirely different.</p>
+<p>Each sensor asks how well its old predictors explain its last eight observations. It sends a list of scores, one for each period in memory. A receiver can compare that list with its own even though their fitted predictors have different meanings.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 930 298" role="img" aria-label="Two rings supply local reports to a slower predictor that guides the next eight fast forecasts">
+<defs><marker id="arrow" orient="auto" markerWidth="7" markerHeight="7" refX="6" refY="3"><path d="M0 0L6 3L0 6Z" fill="#92dfd2"/></marker></defs>
+<g fill="#204652" stroke="#76d5c8"><rect x="12" y="15" width="220" height="76" rx="7"/><rect x="12" y="168" width="220" height="76" rx="7"/><rect x="335" y="15" width="248" height="76" rx="7"/><rect x="335" y="168" width="248" height="76" rx="7" fill="#006e6a"/><rect x="681" y="168" width="235" height="76" rx="7"/></g>
+<g stroke="#92dfd2" stroke-width="2" marker-end="url(#arrow)" fill="none"><path d="M232 53H335"/><path d="M232 206H335"/><path d="M459 91V168"/><path d="M583 206H681"/><path d="M798 168V53H583" stroke-dasharray="6 4"/></g>
+<g fill="white" text-anchor="middle" font-family="Arial,sans-serif" font-size="17">
+<text x="122" y="45">Opposite ring</text><text x="122" y="71">Selected peer’s scores</text><text x="122" y="198">This site</text><text x="122" y="224">Own scores</text>
+<text x="459" y="45">Slow predictor</text><text x="459" y="71">Future use of each map</text>
+<text x="459" y="198">Fast predictor</text><text x="459" y="224">Use highest-ranked map</text>
+<text x="798" y="198">Next eight outcomes</text><text x="798" y="224">Rescore the old maps</text></g>
+<g fill="#a2e3d7" font-family="Arial,sans-serif" font-size="15">
+<text x="474" y="134">Choice for eight ticks</text><text x="618" y="38">Delayed teaching</text>
+<path d="M278 206V122H381V91" fill="none" stroke="#92dfd2" stroke-width="2" marker-end="url(#arrow)"/><text x="12" y="280">Same rule at every site · The opposite direction runs concurrently</text></g></svg></div>
+<figcaption>Schematic. Each site retains its own fast maps. The slow forecast guides reading from memory. Both levels learn from actual outcomes, including when the chosen map was wrong.</figcaption></figure>
+<p>Every 64 transitions a site learns three weights from the left, center and right readings to its next reading. Every eight ticks it evaluates up to 24 older maps on eight completed transitions excluded from their training. It subtracts each map’s mean squared error from the average across maps, then scales the list to unit length. A positive entry means that period’s map worked better than average.</p>
+<p>The slow predictor fits two weights, one for its own scores and one for a peer’s. It predicts each old map’s score over the next eight ticks. The best predicted map makes the next eight fast forecasts. Each tick the same map is also applied to the three sites’ first predictions to look two ticks ahead. This carries forward the composition tested in 081.</p>
+<details><summary>How connections form and what they cost</summary>
+<p>Each unit samples four addresses in the opposite ring every 128 ticks. It compares these with its current partner. The next partner is the one whose scores best match the receiver’s following scores, averaged over 16 updates. Matching uses the inner product. A draw may repeat the incumbent. The two slow weights carry over when partners change.</p>
+<p>Both levels use ridge regression with penalty one and no bias. Fast maps use separate 64-tick blocks. The slow unit retains .98 of its joint moments per update. It uses the local scores if both weights are zero. With fewer than two eligible maps the learner fits up to 64 recent observations. Ties favor earlier maps. No switch or role label enters the ordinary learner.</p>
+<p>At capacity, one site retains 72 fast coefficients, a 3 × 3 slow moment matrix, five contact scores and addresses, recent inputs and the pending reports. It receives at most 120 score values per eight ticks plus immediate neighbors’ readings and first predictions each tick. Computing the current report requires scoring 24 maps on eight transitions. The rings use the same block boundaries and report order. All candidates are from the other ring. The clock, search budget and local wiring are given.</p></details>
+<details><summary>What changes in the world?</summary>
+<p>Each site maps four driver states in a different random order to a left or right neighbor value with either sign. Call this value v. Flow’s next reading is .72v plus .18 times the current reading and Gaussian noise of standard deviation .55. Votes copies v with probability .70, retains its own sign with probability .16 and draws a fair sign otherwise. This gives two related conditional means.</p>
+<p>Every hidden driver has four sites per ring. Two follow its current state and two follow 16 ticks later. Drivers change independently with probability 1/128 per tick. Each site can also privately advance its mode by one for 32 ticks, starting with probability 1/512 per tick. During the middle third of 12,288 ticks, Votes moves to the next set of drivers. Later its original assignments return. Physical observations and learners run continuously.</p></details></section>
+<section id="results"><div class="kicker">02 / Evidence</div><h2>Finding allies helped, with a cost</h2>
+<p><strong>Echo</strong> uses the mechanism above. <strong>Raw</strong> chooses a peer using products of their readings eight ticks apart. <strong>Error</strong> uses correlation of mean errors. Both still learn to combine reports. <strong>Shift</strong> rotates the peer’s list by half its length, breaking time correspondence. <strong>Plain</strong> leaves the centered scores unscaled.</p>
+<p><strong>Equal</strong> adds the two reports. <strong>Peer</strong> listens only to the partner. <strong>Local</strong> uses only its own scores. <strong>Told</strong> knows an appropriate leading peer. <strong>Recent</strong> and <strong>Fast</strong> fit the last 64 and 12 transitions. <strong>Known</strong> receives the true current conditional mean.</p>
+<p>Rows give mean squared error saved by Echo over each comparison, except the first row where Told is compared with Local. Positive favors the first model. One-step forecasts are scored unless marked +2. Brackets show descriptive 95% intervals from 20,000 paired resamples of 12 whole seeds per size. Both rings share each life. Each seed has equal weight.</p>
+<h3>Different policies win at different times</h3>
+<p>Across 86,276 first predictions when a change reached a follower, Echo beat Local and both alternative contact rules. Recent did better than Echo on those first predictions. Relying entirely on a peer also helped at that instant but was costly over life. Echo’s two-step gains over Local were smaller at 64 sites. Normalization had no clear advantage in the small Flow ring.</p>
+$primary
+<aside><strong>Private disturbances reveal the failure.</strong> Echo lost to Local on disturbed sites in all settings. In the 16-site Flow ring the extra cost was .0205 [.0167, .0243]. The upper bound exceeded the .02 allowance. Evidence that usually helps can drown out a local exception.</aside>
+<h3>Finding partners again</h3>
+<p>Each third lasts 4,096 ticks. Early windows cover 512 ticks and late windows cover 2,048, excluding the last unscored origin. In the larger rings only 6–8% of Echo’s contacts matched just after reassignment or return. By the end 60–62% matched. These links were learned again. We did not establish immediate preservation.</p>
+$windows
+<details><summary>All 24 lives and all methods</summary><p>Count sums site-origins. Values show one-step / two-step error. The second table shows the fractions with a matching driver / a leader / both. Arrival excludes private events at either adjacent tick and the two reassignment points. Early covers eight origins from Arrival excluding disturbed ticks. Dissent means a private disturbance is active. Quiet means none at that site.</p>$detail</details>
+<h3>Does the message arrive in time?</h3>
+<p>Exploratory check. For the same choice of partner and slow weights, substitute the report from 16 ticks earlier. Keep only first predictions where the same set of at least two maps was eligible at both times. The table gives the benefit of current information over this delay. Leader and Follower share the receiver’s driver. Other does not.</p>
+$timing
+<p>The timing advantage is clearest with a leading peer. These categories were identified afterward using the hidden schedule. A good partner was already selected, so this comparison cannot establish how to find one. Three nearly tied map choices in the delayed comparison depended on floating-point evaluation order. The figures use the original computation.</p></section>
+<section id="replay"><div class="kicker">03 / Replay</div><h2>Which old map looked useful?</h2>
+<div class="panel">
+<div class="controls"><label>Receiver · ring size<select id="setting">$settings</select></label><label>Seed<select id="seed">$seeds</select></label>
+<label class="wide">Example<select id="example"><option>Typical change</option><option>Largest gain</option><option>Largest loss</option><option>Private failure</option></select></label></div>
+<p class="note">Examples begin after tick 2,048. Change examples are closest to the median, best or worst for Echo relative to Local at Arrival. Private failure shows the largest relative loss under Dissent. All examples show one site, with zero-based site and block numbers.</p>
+<div class="output" id="input"></div>
+<div class="scroll" id="profile"></div>
+<label>Inspect a stored map<input type="range" min="0" max="23" value="0" id="slot"></label>
+<p id="value" aria-live="polite"></p>
+<p class="note">Each column is one 64-transition block. Bar length shows score magnitude on one common scale. Teal means above average and orange means below. The dark frame is Echo’s selected memory. The light band follows the slider. Every map is private to its owner.</p>
+<div class="controls"><label>Highlight a model<select id="model">$models</select></label><label>Compare across a window<select id="period">$periods</select></label></div>
+<div id="at" class="output" aria-live="polite"></div>
+<div class="scroll"><table id="samples" class="diagnostic"><thead><tr><th>Model</th><th>Block</th><th>Left +1</th><th>Self +1</th><th>Right +1</th><th>Self +2</th><th>Window +1</th><th>Window +2</th></tr></thead><tbody></tbody></table></div>
+<p class="note">The first four predictions are for the chosen example. The last two columns are mean squared errors for all seeds in the selected window. A dash means the predictor does not use archived maps.</p>
+</div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Retain the forecast about memory</h2>
+<p>One local learning rule now operates at two rates. It uses evidence from another kind of sensor to bias recall and still composes forecasts across immediate neighbors. The original measurements remain available for learning even if retrieval is wrong.</p>
+<p>Keep the path as an option. The first prediction can still be worse than a recent fit, and spatially private changes can be costly. The two sensor types share a small family of dynamics and an exact clock. The result leaves open whether an effective common reference can emerge from experience, and whether it can guide action.</p></section>
+</main><footer><a href="../../index.html#experiments">← All experiments</a><a href="PROTOCOL.md">Protocol</a><a href="summary.json">Planned scores</a><a href="diagnosis.json">Timing analysis</a></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent),el=k=>document.getElementById(k),idx=k=>el(k).selectedIndex,
+world=()=>D.cases[idx('setting')],example=()=>world().examples[idx('seed')][idx('example')],f=v=>v.toFixed(4);
+function profile(){
+ const e=example(),s=+el('slot').value,k=e.chosen[0]-e.start,x=i=>158+30*i;
+ const scale=43/Math.max(.001,...e.reports.flat().map(Math.abs));
+ let svg='<svg viewBox="0 0 900 363" role="img"><title>Memory scores from current evidence and the learned prediction</title><g fill="#122e38" font-family="Arial,sans-serif" font-size="15"><rect x="'+(x(s)-14)+'" y="8" width="28" height="314" fill="#e1ebe5"/>';
+ e.reports.forEach((row,j)=>{
+  let y=60+j*109;
+  svg+='<text x="5" y="'+(y+5)+'">'+['Receiver','Peer','Predicted score'][j]+'</text><path d="M141 '+y+'H868" stroke="#9dafaf"/>';
+  row.forEach((v,i)=>{svg+='<rect x="'+(x(i)-9)+'" y="'+Math.min(y,y-v*scale)+'" width="18" height="'+(Math.abs(v)*scale)+'" fill="'+(v>=0?'#006e6a':'#b84425')+'"/>';
+   if(j===2)svg+='<text text-anchor="middle" font-size="13" x="'+x(i)+'" y="340">'+(e.start+i)+'</text>';
+  });
+ });
+ svg+='<rect x="'+(x(k)-14)+'" y="8" width="28" height="314" rx="3" fill="none" stroke="#122e38" stroke-width="2"/><text x="5" y="340">Block</text></g></svg>';
+ el('profile').innerHTML=svg;
+ el('value').textContent='Block '+(e.start+s)+' · Receiver '+f(e.reports[0][s])+' · Peer '+f(e.reports[1][s])+' · Predicted '+f(e.reports[2][s])+' · Selected '+e.chosen[0];
+}
+function table(){
+ const e=example(),m=idx('model'),w=world().windows[idx('period')];
+ el('samples').tBodies[0].innerHTML=D.names.map((name,i)=>{
+ const vals=[i<9?e.chosen[i]:'—',...e.incoming[i].map(f),f(e.pred[1][i]),f(w.loss[0][i]),f(w.loss[1][i])];
+ return '<tr aria-current="'+(m===i)+'"><th scope="row">'+name+'</th><td>'+vals.join('</td><td>')+'</td></tr>';
+ }).join('');
+ el('at').textContent=D.names[m]+' at tick '+e.t+' · Prediction ['+e.pred.map(row=>f(row[m])).join(', ')+'] · Target ['+e.truth.map(f).join(', ')+'] · '+w.tag+' contains '+w.count.toLocaleString('en-US')+' site-origins.';
+}
+function draw(){
+ const e=example();
+ el('input').textContent='Tick '+e.t+' · Site '+e.i+' · Five readings left to right ['+e.input.map(f).join(', ')+'] · Peer addresses for Echo, Raw and Error ['+e.peer.join(', ')+'] · Weights on own and peer scores ['+e.weights.map(f).join(', ')+']';
+ el('slot').value=e.chosen[0]-e.start;
+ profile();table();
+}
+for(const name of ['setting','seed','example'])el(name).onchange=draw;
+for(const name of ['period','model'])el(name).onchange=table;
+el('slot').oninput=profile;el('setting').selectedIndex=3;el('example').selectedIndex=1;draw();
+</script></body></html>

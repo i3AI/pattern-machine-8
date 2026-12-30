@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="322" viewBox="0 0 520 322" role="img">
+<title>Listener error saved by Joint · 80 sensors</title>
+<rect width="520" height="322" rx="6" fill="#edf3f1"/>
+<g font-family="Helvetica,Arial,sans-serif" fill="#122e38" font-size="16">
+<text x="15" y="29" font-weight="bold" font-size="19">Joint savings · 80 sensors</text>
+<text x="15" y="54">Comparator</text><text x="416" y="54" text-anchor="end">Joint better →</text>
+<path d="M215 62V279" stroke="#789594" stroke-width="1.5"/><text x="15" y="85">Shuffled</text><g stroke="#51666a" stroke-width="2.5">
+<path d="M214.15006286106947 80H253.0184857683072"/><circle cx="232.252269635894" cy="80" r="4" fill="#51666a"/></g><text x="15" y="122">Local</text><g stroke="#51666a" stroke-width="2.5">
+<path d="M196.30554896941837 117H246.39544613509904"/><circle cx="220.5300579541718" cy="117" r="4" fill="#51666a"/></g><text x="15" y="159">Random</text><g stroke="#51666a" stroke-width="2.5">
+<path d="M210.95983958212116 154H250.6696772371876"/><circle cx="230.3055014018699" cy="154" r="4" fill="#51666a"/></g><text x="15" y="196">Neutral</text><g stroke="#b84425" stroke-width="2.5">
+<path d="M125.86051078385955 191H175.4180295718348"/><circle cx="149.4749811772833" cy="191" r="4" fill="#b84425"/></g><text x="15" y="233">Delay</text><g stroke="#b84425" stroke-width="2.5">
+<path d="M115.98696285029602 228H168.01489467805163"/><circle cx="141.02660585011847" cy="228" r="4" fill="#b84425"/></g><text x="15" y="270">Dense</text><g stroke="#006e6a" stroke-width="2.5">
+<path d="M251.0560439868369 265H449.39860962656815"/><circle cx="348.50008235309707" cy="265" r="4" fill="#006e6a"/></g><text x="127.5" y="304" text-anchor="middle">-5</text><text x="215.0" y="304" text-anchor="middle">0</text><text x="302.5" y="304" text-anchor="middle">5</text><text x="390.0" y="304" text-anchor="middle">10</text><text x="477.5" y="304" text-anchor="middle">15</text></g></svg>

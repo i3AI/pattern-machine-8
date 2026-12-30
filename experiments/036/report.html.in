@@ -1,0 +1,118 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>036 · Correcting part of a prediction</title>
+<style>$css
+.held{color:var(--teal);background:#e4f2ed}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pair figure{margin-bottom:0}
+.controls label{min-width:133px;flex:1}
+#rows tr[aria-current=true],#packets tr[aria-current=true]{background:#def0ec;color:var(--teal)}
+#rows td,#packets td{font:14px var(--mono)}
+#plot{min-width:720px}
+#reading{margin:15px 0}
+@media(max-width:850px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#setup">Design</a><a href="#inspect">Replay</a><a href="#results">Evidence</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 036 · 28 December 2026</div>
+<h1>Can one reading correct just part of a forecast?</h1>
+<div class="verdict held">Held · selective correction</div>
+<p class="lead">Yes, when two influences vary independently. Reversing one influence and revealing a clear reading let the network save 92.8% of local error on the affected sensors. It still saved 58.2% on the others. The network received all four reference readings after each prediction, so it could learn from complete evidence.</p>
+<div class="pair"><figure>$thumb<figcaption>Paired probes of group A. An evaluator reverses one hidden signal. The two sensors that depend on it are marked Measured. The other two are Hidden. Each bar averages 20 seed scores over 10,669 clear pairs in total.</figcaption></figure>
+<figure>$comparison<figcaption>Natural stream during A’s last 1,024 ticks offline. Each bar shows mean squared error saved relative to Local. Best uses the answers to fit two weights afterward. Center uses one early measurement and past experience.</figcaption></figure></div></div>
+<section id="setup"><div class="kicker">01 / Setup</div><h2>What arrives before the outcome?</h2>
+<p>Imagine four sensors influenced by two separate changes. Which two should revise their forecasts when a new reading arrives? In <a href="../035/report.html">035</a>, readers could use a slower forecast or four simultaneous measurements. Here we let one measurement arrive early and ask the learner to combine it with the forecast.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 940 315" role="img" aria-label="Past B measurements support a forecast, corrected by one early B residual. A reader maps the result through its current inputs. All measurements teach the next forecast after scoring.">
+<defs><marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#81e2d3"/></marker></defs>
+<g fill="#214751" stroke="#81e2d3"><rect x="15" y="52" width="235" height="78" rx="9"/><rect x="15" y="164" width="235" height="78" rx="9"/>
+<rect x="333" y="107" width="266" height="82" rx="9" fill="#006e6a"/><rect x="677" y="107" width="246" height="82" rx="9" fill="#683e32" stroke="#ffc4a8"/></g>
+<g fill="none" stroke="#81e2d3" stroke-width="2.5" marker-end="url(#tip)"><path d="M250 91H290V126H327"/><path d="M250 203H290V171H327"/><path d="M599 148H671"/><path d="M800 51V101"/></g>
+<g fill="white" font-family="Helvetica,Arial,sans-serif" font-size="20" text-anchor="middle">
+<text x="133" y="85">16 past B estimates</text><text x="133" y="112">Four forecasts at once</text>
+<text x="133" y="197">One early B reading</text><text x="133" y="224">Subtract its expectation</text>
+<text x="466" y="141">Revise the forecast</text><text x="466" y="169">along the measured axis</text>
+<text x="800" y="40">Current private inputs</text><text x="800" y="140">A’s original reader</text><text x="800" y="168">Four predictions</text>
+<path d="M15 262H923" stroke="#81e2d3" stroke-dasharray="5 5"/><text x="470" y="297" fill="#81e2d3">After scoring, B’s four readings train the next forecast. A stays offline for 4,096 ticks.</text></g></svg></div>
+<figcaption>Schematic of one query during A’s absence. The measured direction is learned and can be oblique to both forecast coordinates. A’s private inputs are available only to the read-only evaluator while A is offline.</figcaption></figure>
+<p>Groups A, B and C have four units each. A sees oscillating phase vectors, C sees random symbols, and B sees two of each. Each sensor’s scalar outcome depends on its private input and one of two hidden signs. The sign changes the sensor’s response to the input. The learner receives neither sign nor the assignment of sensors to signs.</p>
+<p>One group trains with B at each tick. At tick 4,096 the two signs change their timing rules and A disconnects. C and B continue learning. A returns at 8,192, then the original timing returns at 12,288. We also retrain on a shuffled stream with identical inputs and instantaneous sign-pair frequencies. We supply the three groups, B’s role, two state coordinates, the bilinear response, the training schedule and the time windows.</p>
+<details><summary>How the units learn and how Center combines evidence</summary>
+<p>Each learner forms a private estimate u·x and a sensitivity h = W x. It reads a two-coordinate state s as u·x + h·s. The same sensitivities let B estimate s from its four measured deviations from local prediction. A normalized local error update trains each recipient. Every four ticks a slower linear predictor forecasts the next four B states from the previous 16. It learns from B’s measured states after all four ticks. The underlying timing laws have delays of 5 and 11 ticks, then 7 and 13, with random reversals on 8% of steps.</p>
+<p>At the start of each block, fit a single gain between zero and one from the previous 256 completed ticks. Multiply the raw forecast by this gain to obtain F. For one early reading define r as the outcome minus u·x. Center sends the clipped state</p>
+<aside><strong>F + h (r − h·F) / (0.25 + h·h)</strong></aside>
+<p>Only the component along h is revised before clipping. Other sensors interpret that update through their own learned sensitivities, so interference remains possible. With all B readings we use the corresponding two-dimensional regularized least squares solve. History uses F with zero readings. Each state coordinate is limited to ±2. The forecast only affects inference. No unit learns from its own corrected answer.</p>
+<p>The deployable path has 72 lower weights and 256 temporal weights. The 32 history values and buffers for eight upcoming and eight measured values bring storage to 376 numbers. Calibration can store two sums for each of 64 blocks plus two running totals, or 506 numbers in all, about 4 KB at double precision before indexing and scratch. The batch code uses prefix sums for this calculation. Center adds an early sensitivity pair and residual to the traffic and sends one two-value state per receiver. The full B evidence and training traffic of 035 remain. There is no candidate search. The reported budget excludes comparisons, checkpoints and evaluator probes.</p></details>
+<details><summary>What each comparison can see</summary>
+<p><strong>Local</strong> uses only the private predictor. <strong>Raw</strong> applies the temporal forecast alone. <strong>History</strong> scales Raw by the learned gain. <strong>Current</strong> uses only the early reading, equivalent to starting the solve at zero. <strong>Fixed</strong> centers the solve on Raw with gain one. <strong>Old</strong> applies Center through endpoint weights saved just before A left.</p>
+<p><strong>Blend</strong> interpolates Current and History with one learned weight fit to B’s measured states over the same past window. <strong>Add</strong> sums the two states and clips. <strong>Best</strong> fits two unrestricted scalars separately for each seed and scoring window, using the actual endpoint errors to combine Current and History corrections to Local. This is an optimistic comparison with hindsight. <strong>Full</strong> uses all four readings with History and <strong>Live</strong> uses all four without it.</p></details></section>
+<section id="inspect"><div class="kicker">02 / Replay</div><h2>Reverse a signal, keep the forecast</h2>
+<p>Each pair shares an input, prior forecast and noise. The evaluator reverses only the sign behind the early B reading. Look at which A predictions move. The paired query never enters learning.</p>
+<div class="panel">
+<div class="controls"><label>Timing<select id="case"><option>Ordered</option><option>Scrambled</option></select></label>
+<label>Seed<select id="seed"></select></label><label>Sample<select id="sample"></select></label><label>Method<select id="model"></select></label></div>
+<div class="output" id="reading" aria-live="polite"></div>
+<div class="controls"><button id="flip">Show reversed values in table</button><button id="compare">Center / Blend</button><button id="failure">Largest hidden shift</button></div>
+<div class="scroll"><svg id="plot" viewBox="0 0 920 268" role="img" aria-label="Four A predictions and measured outcomes before and after reversing one sign"></svg></div>
+<p class="note">Teal circles mark outcomes, rust diamonds show predictions and lines show the error. Shading identifies sensors driven by the reversed sign. Each panel uses the same horizontal scale in sensor units.</p>
+<p id="inputs" class="note"></p>
+<h3 id="branch">Original values</h3>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Method</th><th>Predictions A1–A4</th><th>Targets A1–A4</th><th>MSE</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">The first clear pair, the largest total squared shift on hidden sensors for clear pairs, the worst paired Center excess error over Local, then 13 evenly spaced samples are available per run. Best uses the natural absence window’s two fitted weights on both sides here. The aggregate paired scores refit the weights separately on each scored set. Scrambled reversals are illustrative and excluded from the registered intervention scores.</p></div></section>
+<section id="results"><div class="kicker">03 / Evidence</div><h2>One correction preserved two kinds of information</h2>
+<p>In the last 1,024 ticks before A returned, Center saved <strong>74.42%</strong> of Local error [73.18, 75.63]. Current saved 41.05%, History 60.63% and Blend 61.83%. Even Best, with both weights fit to those outcomes, saved 69.24%. The paired advantage over Best was 5.18 percentage points [4.83, 5.55]. All twenty seeds benefited.</p>
+<p>On 10,669 pairs where the early sensor had a clear response, Center saved 92.78% on the affected sensors, close to Current’s 94.27%. On hidden sensors it saved 58.19%, close to History’s 59.89%. Including weak readings reduced affected savings to 78.77% across all 20,480 pairs. Hidden savings were 59.40%.</p>
+<p>Mean spillover was 2.40% [1.57, 3.35]. This is the squared movement of unaffected predictions divided by the squared change in affected targets. The 5% limit applied to the mean. Two seeds exceeded it individually, reaching 8.12% and 6.41%.</p>
+<h3>What survived continued learning?</h3>
+<p>The first return query saved 78.3% of pooled error. Nineteen seeds improved immediately, and all twenty improved across the first four ticks. The query can precede A’s first scheduled training encounter. The original readers still saved 68.9% for A and 68.7% for C at the end. All 20 seeds met the combined checks. Full saved 95.83% over the active ordered lifetime, compared with 95.16% for Live.</p>
+<p>Center saved 73.34% across active ordered endpoints and lost to Local on 7.2% of group ticks. When time was shuffled, Center saved 42.89%, nearly matching Current’s 42.93%. Learning the gain improved Center by 3.05 points over Fixed on that stream. With no reading, History added 0.08% error while Raw added 5.62%.</p>
+<details><summary>Registered tests and paired advantages</summary>
+<p>Require 50% late A savings, positive lower bounds over Current, History, Blend and Add, and at least three points over Best with positive lower bound. Active Center must beat both single sources. Require 70% affected and 30% hidden savings on clear pairs, within five points of the corresponding single source, at least 100 clear pairs per seed and at most 5% mean spillover. Clear means absolute noise-free early sign contribution of at least 0.6.</p>
+<p>Require 30% initial and final savings on A and C, 30% on both final Old readers, 30% for History on late absent A, and 20% pooled at A’s first return query. Full may trail Live by at most three points on either active stream. On active shuffled streams, allow two points of loss to Current and 2% added error for History. Adopt the learned gain if its lower bound over Fixed is positive there and it trails by at most three points on ordered streams. All passed.</p>
+<p>Contrasts are Center minus the named comparison on ordered data unless specified. Intervals are descriptive percentile intervals from 20,000 paired resamples of whole seeds, without multiplicity correction.</p>$tests</details>
+<details><summary>Individual runs and combined criteria</summary>
+<p>At least 16 seeds must jointly beat Best late in A’s absence, save error on the first return block, on both Old readers at the end and on both clear sets, and trail Current by at most five points on the shuffled active stream.</p>$per</details>
+<details><summary>All methods, windows and error rates</summary>
+<p>Within each seed divide summed squared error by the corresponding Local total and subtract from one. Average seeds equally. Pooled combines squared errors first. MSE is per sensor. Harm counts group queries with more squared error than Local. Active follows the training schedule. Each paired probe scores both versions, two sensors each. Initial, Absent, Continued and Final cover the last 1,024 ticks of each quarter. Change and Reversal cover the first 128 ticks of quarters two and four. Return tick and block start at 8,192.</p>$stats</details>
+<details><summary>Reproduction audit</summary>
+<p>Retained 40 lifetimes with 655,360 ticks. Reran 035 on the new streams and compared forecasts, measurements and weights. Independently reconstructed the causal gain, private updates, centered solve, all methods and reversed readings. The maximum absolute difference was below 0.00000012. Verified matched generators, training masks, score tables, reference fit and paired interval. On seed 83600 perturbing unavailable A data, late readings and later inputs preserved the early return predictions, while Full changed as expected.</p></details>
+<h3>Failure after a timing change</h3>
+<p>For 128 ticks after the law changed, Center saved 34.1% while Current saved 44.1%. When the original law returned, the gap persisted at 35.7% versus 43.6%. The 256-tick gain estimate reacts slowly to a sudden change.</p>
+<aside><strong>Exploratory check.</strong> During the first 32 changed ticks the gain still averaged 95.2%. Sensors sharing the early measurement’s cause saved 86.3%. The other sensors incurred 33.8% extra error. A useful test of steady reliability can still miss a sudden change.</aside>
+<details><summary>Explore loss by signal and time since change</summary><p>Each offset starts a 32-tick window. Each row uses the currently active endpoint. The evaluator splits sensors by which sign drives them. These checks were added after scoring.</p>$detail</details></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep selective correction. Challenge the teacher.</h2>
+<p>One revised state can guide several old readers while leaving room for evidence the new reading cannot supply. Simple mixing lost useful information here. This is a test of learned sensitivities on a synthetic two-signal process. It gives no guarantee against persistent sensor faults or new domains.</p>
+<p>The upper predictor still gets every reference reading after scoring. The next question is whether these units can learn the shared state when the missing readings never arrive. Training on their own guesses could make a plausible forecast self-confirming.</p>
+<p><a href="PROTOCOL.md">Protocol</a> · <a href="../../README.md">Reproduction</a> · <a href="../../EVIDENCE.md">Goal review</a></p></section></main>
+<footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../../index.html#goal">Progress toward the goal</a><span>Pattern Machine 8 · 036</span></footer>
+<script type="application/json" id="data">$data</script><script>
+const el=k=>document.getElementById(k),data=JSON.parse(el('data').textContent),fmt=v=>v.toFixed(3),vec=x=>x.map(fmt).join(', ');
+for(const s of Object.keys(data.records.Ordered))el('seed').add(new Option(s,s));
+data.names.forEach((m,i)=>el('model').add(new Option(m,i)));
+['First clear pair','Largest hidden shift','Worst excess error',...Array.from({length:13},(_,i)=>'Sample '+(i+1))].forEach((m,i)=>el('sample').add(new Option(m,i)));
+let side=0;
+function draw(){
+ const b=data.records[el('case').value][el('seed').value][+el('sample').value],m=+el('model').value;
+ el('reading').textContent='Tick '+b.t+' · B'+b.b+' reading '+fmt(b.reading[0])+' → '+fmt(b.reading[1])+' · '+(b.clear?'Clear':'Weak')+' · Gain '+fmt(b.gain)+' · Prior ('+vec(b.prior)+')';
+ el('inputs').textContent='Early B input ('+vec(b.bx)+') · '+b.x.map((v,i)=>'A'+(i+1)+' ('+vec(v)+')').join(' · ');
+ el('branch').textContent=side?'Reversed values':'Original values';
+ el('flip').textContent='Show '+(side?'original':'reversed')+' values in table';
+ const bound=Math.max(1,Math.ceil(Math.max(...[...b.y.flat(),...b.p[0][m],...b.p[1][m]].map(Math.abs))));
+ let svg='<g fill="#122e38" font-family="Helvetica,Arial,sans-serif" font-size="17">';
+ for(let q=0;q<2;q++){
+  const x0=460*q, X=v=>x0+264+165*v/bound;
+  svg+='<text x="'+(x0+20)+'" y="24" font-weight="bold">'+(q?'Reversed':'Original')+' · '+data.names[m]+'</text>';
+  for(let j=0;j<4;j++)if(b.same[j])svg+='<rect x="'+(x0+10)+'" y="'+(43+46*j)+'" width="432" height="42" rx="5" fill="#e9f3ef"/>';
+  for(const v of [-bound,0,bound])svg+='<path d="M'+X(v)+' 39V225" stroke="'+(v?'#ced6d1':'#51666a')+'"/><text x="'+X(v)+'" y="250" text-anchor="middle">'+v+'</text>';
+  for(let j=0;j<4;j++){
+    const y=64+46*j,x=X(b.p[q][m][j]),z=X(b.y[q][j]);
+    svg+='<text x="'+(x0+23)+'" y="'+(y+6)+'">A'+(j+1)+'</text><path d="M'+x+' '+y+'H'+z+'" stroke="#b84425" stroke-width="2"/><circle cx="'+z+'" cy="'+y+'" r="10" fill="#006e6a"/><path d="M'+x+' '+(y-7)+'l7 7 -7 7 -7 -7Z" fill="#b84425" stroke="white"/>';
+  }
+ }
+ el('plot').innerHTML=svg+'</g>';
+ const target=b.y[side];
+ el('rows').innerHTML=b.p[side].map((v,j)=>'<tr aria-current="'+(j===m)+'"><th>'+data.names[j]+'</th><td>'+vec(v)+'</td><td>'+vec(target)+'</td><td>'+(v.reduce((s,a,k)=>s+(a-target[k])**2,0)/4).toFixed(5)+'</td></tr>').join('');
+}
+for(const k of ['case','seed','sample','model'])el(k).onchange=draw;
+el('flip').onclick=()=>{side=1-side;draw()};
+el('compare').onclick=()=>{el('model').value=+el('model').value===0?4:0;draw()};
+el('failure').onclick=()=>{el('sample').value=1;el('model').value=0;draw()};
+draw();
+</script></body></html>

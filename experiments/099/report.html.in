@@ -1,0 +1,141 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>099 · Learning when to wait</title><style>$css
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}.pair figure{min-width:0}
+.controls label{flex:1;min-width:136px}.focus{background:#e1f1eb}
+#logic{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));margin:14px 0}
+#logic div.focus{background:#bfdfd4}#logic div{background:#e7efea;padding:12px}#logic strong,#logic code{display:block;font-size:15px}
+#logic code{color:var(--teal);font-size:18px}#logic small{color:var(--dim)}
+
+#block{width:100%;accent-color:var(--teal);margin:10px 0;cursor:pointer}#desc{font-variant-numeric:tabular-nums}
+@media(max-width:810px){.pair{display:block}.panel{padding:12px}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a>
+<nav><a href="#unit">Unit</a><a href="#results">Evidence</a><a href="#replay">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 099 · 29 December 2026</div>
+<h1>Can a unit learn how long to hold evidence before sending it on?</h1>
+<span class="verdict partly">Learned timing · uneven use of the cue</span>
+<p class="lead">The network learned to use readings from the right moment even when the required wait changed. In all four settings, disturbing that moment changed forecasts most on average. But a simpler linear learner matched or beat it in three settings. Remembering the right time was easier than deciding which reading mattered.</p>
+<div class="pair"><figure>$thumb<figcaption>Measured at four links. The cue selects between sources four and three links away. Green and orange show two different waiting requirements, averaged over the end of each visit.</figcaption></figure>
+<figure>$other<figcaption>Measured at eight links. Each plot has its own vertical scale. The two-tick effect is small here. Only six of twelve worlds peaked at two ticks in this condition.</figcaption></figure></div></div>
+<section id="unit"><div class="kicker">01 / A place to wait</div>
+<h2>Separate distance from time</h2>
+<p>Until <a href="../098/report.html">098</a> the useful reading could reach its listener on time simply by traveling one link at each tick. Here it must spend two or six ticks somewhere along the way. The source locations stay fixed when the delay changes.</p>
+<figure class="arch scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 284" role="img"><title>Same unit repeated. Four outputs return to the same unit, four travel to the next unit. Each route takes one tick. A local readout predicts the next private observation.</title>
+<g fill="none" stroke="#8dd7c9" stroke-width="2.5"><rect x="293" y="86" width="302" height="102" rx="10"/>
+<path d="M19 138H292l-10 -6m10 6 -10 6M596 138H886l-10 -6m10 6 -10 6M515 86V46H366V86l-6 -10m6 10 6 -10M443 188V222l-6 -10m6 10 6 -10"/>
+<path stroke="#fcb684" stroke-dasharray="7 5" d="M888 202H636V165H597M293 165H257V202H20"/>
+<path stroke="#fcb684" d="M607 159L597 165 607 171M30 196L20 202 30 208"/></g>
+<g fill="#f5faf7" font-size="19" font-family="Arial,sans-serif">
+<text x="19" y="98">Private reading +</text><text x="19" y="124">four from previous site</text>
+<text x="444" y="28" text-anchor="middle" fill="#8dd7c9">Keep four for the next tick</text>
+<text x="444" y="125" text-anchor="middle" font-size="23">Mix nine numbers</text><text x="444" y="157" text-anchor="middle">one of two learned maps</text>
+<text x="644" y="98">Send four to the next</text><text x="644" y="124">site for the next tick</text>
+<text x="443" y="251" text-anchor="middle">Predict next private reading</text>
+<text x="19" y="232" fill="#fcb684">Return corrections</text><text x="650" y="232" fill="#fcb684">From the next site</text></g></svg>
+<figcaption>Schematic of the operation at every site. The split and update clock are supplied. The matrices learn which differences to keep, release or use for the local forecast. A delay peak does not identify a particular site as the memory.</figcaption></figure>
+<p>At each of 16 sites a sign selects one of two learned orthogonal matrices. The matrix mixes one private reading, four numbers retained from the previous tick and four from a neighbor. One output becomes a forecast through a learned gain and bias. Eight outputs form the next state. The previous architecture sent all eight away. Both versions have the same number of map parameters and state coordinates.</p>
+<aside>Take the four-link setting at time t. If site 14 read a positive sign two ticks ago, site 0 should use the reading from site 12 four ticks ago <em>plus the extra wait</em>. Otherwise it needs site 13 three ticks ago plus that same wait. The target arrives one tick after the forecast. The network gets no labels for the sites or the wait.</aside>
+<p>At eight links the sources move to sites 8 and 9. Site 6 always needs site 4 two ticks back. Each listener has a fixed random polarity. Independent noise flips 10% of targets. All other controlled readings are independent signs.</p>
+<h3>One lifetime, two changes of delay</h3>
+<p>Each run alternates three controlled visits of 12,288 ticks with two 4,096-tick streams from the <a href="../089/report.html">089 archive</a>. One order goes from two extra ticks to text, six ticks, handwriting, then two ticks again. The other swaps both the delays and raw streams. State persists. The orders confound delay sequence with intervening domain. Updates include crossings but the last forecast of each visit is omitted from performance scores.</p>
+<details><summary>How feedback travels when two paths rejoin</summary>
+<p>Every 64 ticks sites return errors through the same routes in reverse. Each matrix update rotates the current computation toward a lower collective prediction error. A site can instead restore a saved operation. The archive holds eight snapshots sampled every 79 blocks. A site switches if estimated savings exceed log(128) in half squared error units.</p>
+<p>When a change travels along two paths and the paths meet, their effects can add or cancel. Probe sends a second correction backward with one independent random sign at each forecast in place of its residual. The squared dot product of this returned vector and a proposed change estimates how much later forecasts would move in total. The estimate is unbiased for a fixed change, but selecting the most promising change can introduce optimism. The method needs one extra backward signal per traveling coordinate. See the <a href="DESIGN.md">calculation</a> and <a href="algebra.py">finite check</a>.</p>
+<p><b>Scalar</b> approximates future cost with one number per recipient. <b>Adapt</b> uses the same split and learns continuously without retrieval. <b>Linear</b> ties the two maps in Adapt, so it cannot switch based on a cue. <b>Local</b> suppresses corrections from the successor but keeps those returning through time. <b>Fixed</b> learns calibration alone. <b>Travel</b> sends all eight coordinates onward and uses Probe’s estimate. <b>Full</b> runs the original 097 unit. <b>Private</b> learns a gain and bias on its current reading.</p>
+<p><b>Bank</b> is a specialist. It knows the two sources, cue and selection rule and sees all ten candidate readings for waits 0 through 9. It fits a linear prediction from this history. It has privileged access to prehistory, and uses Private at other sites. Its result checks what the data allow.</p></details></section>
+<section id="results"><div class="kicker">02 / Registered results</div>
+<h2>Right moment, weaker choice</h2>
+$score
+<p class="note">Mean squared prediction error at site 0 during the last 32 blocks per controlled visit. Lower is better. A zero forecast costs 1. Positive differences favor Probe. Sign error is the fraction of Probe forecasts choosing the wrong sign, with zero counted as positive. These choices never influence the world.</p>
+<p>The new route beat Travel, Fixed, Local and Private in all four settings. It cleared the full comparison including Linear only at four links with two extra ticks. Increasing the distance cut savings against Private by 0.431 [0.361, 0.500] at two ticks. The corresponding change at six ticks was +0.031 [−0.034, +0.098]. A longer path did not uniformly improve learning.</p>
+<p>Probe retained the short skill at both distances, with late error 0.401 and 0.405 against about 1.003 for Private. Over full raw visits it beat Private on handwriting by about 0.007 but lost on text by about 0.005. It failed the general-use criterion.</p>
+<h3>Perturb one reading at a time</h3>
+<p>At eight forecast origins in each controlled block, we reversed one earlier private sign and measured the change at the original listener with everything else fixed. The response includes the effect of changing the source’s own gate. We checked the reverse calculation against explicit replays.</p>
+$timing
+<p class="note">Peak counts worlds where the selected source’s largest mean squared effect occurred at the required wait. The two cost columns compare increases in error at the true wait with those at the other trained wait and at the unused source. The last column compares squared forecast changes at the true wait and the strongest competing wait within each world. The label describes the intended peak, even when another delay wins.</p>
+<div class="panel"><h3>Which past input changes the forecast?</h3>
+<div class="controls"><label>Longer path<select id="distance"><option>4</option><option>8</option></select></label>
+<label>Required wait<select id="wait"><option>2</option><option>6</option></select></label>
+<label>Unit<select id="method"></select></label><label>History<select id="world"></select></label>
+<label>Measure<select id="metric"><option value="0">Squared change</option><option value="1">Extra error</option></select></label></div>
+<div class="legend"><span>Selected source</span><span>Unused source</span></div><div class="scroll" id="plot"></div>
+<p id="peak" aria-live="polite"></p><p class="note">Horizontal axis counts extra ticks before the forecast. Shading marks the required wait. The vertical axis rescales. Extra error can be negative when a perturbation helps. Both orders contribute equally per world. At eight links and a two-tick wait, try world 1 for a peak at the wrong time.</p></div>
+<h3>Does retrieval help on return?</h3>
+<p>For the first 64 predictions back, Probe’s error was 1.669 at four links and 1.698 at eight. In blocks 2–8 it beat Adapt by 0.137 [0.112, 0.162] averaged across distances, but missed its planned advantage over Scalar at −0.011 [−0.028, +0.0004]. There is no basis here for requiring the extra random signal.</p>
+$switch
+<p class="note">Counts span all histories. Entries are mean total half squared error saved per switching block. Estimated sums independent site estimates. Same block replays the changes together. Next block compares what happened with ordinary updates from the same state. Positive savings can coexist with many small losses. These diagnostics include crossings. Final-block choices have no next-block result.</p>
+<div class="panel"><h3>Inspect any planned comparison</h3><div class="controls">
+<label>Longer path<select id="range"><option>4</option><option>8</option></select></label>
+<label>Forecast<select id="case"><option value="2">Wait 2</option><option value="6">Wait 6</option><option>Start</option><option>Switch</option><option>Return</option><option>Short</option><option>Ring</option><option>Text</option><option value="Ink">Handwriting</option></select></label>
+<label>Window<select id="window"><option value="late">Final 32 blocks</option><option value="first">First block</option><option value="early">Blocks 2–8</option><option value="all">Entire visit</option></select></label></div>
+<div class="scroll"><table><thead><tr><th>Unit</th><th>MSE</th><th>Private − unit [95%]</th><th>Sign error</th><th>Unit − Probe [95%]</th><th>Probe wins</th><th>Median</th><th>Worst · world</th></tr></thead><tbody id="stats"></tbody></table></div>
+<p class="note">Start, Switch and Return are the three controlled visits at site 0. Short and Ring pool the three visits. Raw scores average across all sites. Wins, median and worst refer to the paired advantage of Probe. All intervals use 20,000 percentile bootstrap draws of 12 whole worlds. Visits average within each order before orders average within a world. No multiple comparison correction.</p></div></section>
+<section id="replay"><div class="kicker">03 / Matched forecasts</div><h2>Inspect a miss</h2>
+<div class="panel"><div class="controls">
+<label>Longer path<select id="span"><option>4</option><option>8</option></select></label><label>World<select id="seed"></select></label>
+<label>First wait<select id="order"><option value="0">2 ticks</option><option value="1">6 ticks</option></select></label>
+<label>Origin<select id="sample"></select></label><label>Site<select id="site"><option value="0">0 · choice</option><option value="1">6 · short</option><option value="2">5 · other</option></select></label></div>
+<p id="label" aria-live="polite"></p><div id="logic"></div><p id="desc" class="note"></p>
+<div class="scroll"><table><thead><tr><th>Unit</th><th>Private input</th><th>Forecast</th><th>Target</th><th>Squared error</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">Each messaging method also gets its own incoming and possibly retained state. Bank at site 0 takes the ten candidate readings instead. The opening example at origin 10,982 was selected for Probe’s largest loss against Travel at site 0 in this visit. Probe predicted +1.477 and the target was −1. Outputs are unrestricted.</p></div></section>
+<section><div class="kicker">04 / Exploratory intervention</div>
+<h2>Could the network be averaging the two candidates?</h2>
+<p>Changing the correct source can hurt even when the learner ignores the cue. A calibrated predictor given both correctly timed signs and polarity, but no cue, could average the signs and get expected error 0.68. Only one Probe setting beat that reference.</p>
+<p>We reversed the cue two ticks before the forecast. We also switched only the matrix selected by that cue, leaving the reading unchanged. We scored both predictions against the actual target and against the other sign with the same polarity and noise.</p>
+$select
+<p class="note">Cue effects are half the difference between the extra squared error from the intervention on the real target and on the alternate target. Positive values mean the intervention shifted the forecast toward the other target. The final column compares mean squared changes from flipping selected versus unused inputs at the correct wait. Every measure is a paired mean [95%]. The first two columns refer to Probe.</p>
+<p>The cue mattered most at four links with a two-tick wait. At eight links with that wait, reversing only the gate had an effect of 0.012 in Probe and 0.181 in Adapt. A strong timing response can coexist with weak selection. These checks were specified after the linear comparison failed.</p></section>
+<section id="decision"><div class="kicker">05 / Decision</div><h2>Keep private recurrence. Question the clock.</h2>
+<p>One learned transformation can use the same coordinates to hold and transmit evidence. The externally supplied split between local and public state remains a strong prior on which delays are easy. The experiment did not establish that any particular site discovered an explicit clock, that multiple levels emerged, or that retrieval should displace continuous learning.</p>
+<details><summary>Audit and reproduction</summary><p>All 48 jobs and 480 method histories replayed exactly. Independent calculations checked selected blocks, direct changes to past readings and cues, reverse signals, parameter updates, decision values, intervals and aggregate scores. No failed seeds or changes to the planned criteria.</p>
+<nav><a href="PROTOCOL.md">Protocol</a><a href="DESIGN.md">Design</a><a href="../../pm8/wait.cpp">Unit</a><a href="summary.json">Measurements</a><a href="cue.json">Cue study</a><a href="../../README.md">Reproduce</a></nav></details></section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><a href="../../EVIDENCE.md">Cumulative evidence</a></footer>
+<script type="application/json" id="data">$data</script><script>
+const el=k=>document.getElementById(k),val=k=>el(k).value,n=k=>+val(k),fmt=(x,d=3)=>x.toFixed(d)
+const {z,c,s,b,names,flip}=JSON.parse(el('data').textContent)
+const worlds=Array.from({length:12},(_,i)=>'World '+i)
+const opts=(k,arr)=>el(k).replaceChildren(...arr.map((v,i)=>new Option(v,i)))
+opts('world',['All worlds',...worlds]);opts('seed',worlds)
+opts('method',flip.map(i=>names[i]))
+opts('sample',['First controlled','Raw 1','Changed wait','Raw 2','Return'].flatMap(v=>['Start','63','64','127','511','Last','Largest loss vs Travel','Largest gain vs Travel'].map(u=>v+' · '+u)))
+el('sample').value='6'
+function profile(){
+ const d=val('distance'),w=val('wait'),m=n('method'),k=n('world'),metric=n('metric'),key=d+'-'+w
+ const a=k?b[k-1][key][m]:z[key].effect[m],lines=a.map(row=>row.map(x=>x[metric]))
+ const lo=Math.min(0,...lines.flat()),hi=Math.max(.00001,...lines.flat())
+ const X=i=>87+72*i,Y=p=>190-154*(p-lo)/(hi-lo)
+ let g='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 242" role="img"><title>Effect of reversing one past input</title><rect x="'+(X(+w)-25)+'" width="50" y="21" height="180" fill="#e3f1e9"/><g font-family="Arial,sans-serif" font-size="15" fill="#122e38">'
+ for(let i=0;i<5;i++){
+  let p=lo+(hi-lo)*i/4;g+='<path d="M79 '+Y(p)+'H765" stroke="#cbd8d2"/><text x="3" y="'+(Y(p)+5)+'">'+fmt(p,hi-lo<.01?5:3)+'</text>'
+ }
+ for(let j=0;j<10;j++)g+='<text x="'+X(j)+'" y="223" text-anchor="middle">'+j+'</text>'
+ lines.forEach((l,i)=>{let color=i?'#b84425':'#006e6a'
+  g+='<polyline fill="none" stroke="'+color+'" stroke-width="3" stroke-dasharray="'+(i?'7 5':'none')+'" points="'+l.map((p,j)=>X(j)+','+Y(p)).join(' ')+'"/>'
+  l.forEach((p,j)=>g+='<circle r="3.5" fill="'+color+'" cx="'+X(j)+'" cy="'+Y(p)+'"/>')
+ })
+ el('plot').innerHTML=g+'</g></svg>'
+ let peak=lines[0].indexOf(Math.max(...lines[0]))
+ el('peak').textContent=names[flip[m]]+' · '+(lines[0].every(x=>x===0)?'No effect at the displayed precision.':'Largest selected effect at '+peak+' extra ticks. At the required wait, selected '+fmt(lines[0][w],6)+', unused '+fmt(lines[1][w],6)+'.')
+}
+function scores(){
+ const k=val('range')+'-'+val('case'),g=z[k][val('window')]
+ const ci=d=>fmt(d.mean)+' ['+fmt(d.lo)+', '+fmt(d.hi)+']'
+ el('stats').innerHTML=names.map((name,i)=>{
+ let v=g.diff[i]
+ return '<tr><th>'+name+'</th><td>'+fmt(g.mse[i],5)+'</td><td>'+ci(g.gain[i])+'</td><td>'+(g.error?fmt(g.error[i]*100,1)+'%':'—')+'</td><td>'+(i?ci(v):'—')+'</td><td>'+(i?v.wins+'/12':'—')+'</td><td>'+fmt(v.median)+'</td><td>'+fmt(v.worst)+' · #'+v.seed+'</td></tr>'
+ }).join('')
+}
+function replay(){
+ const k=n('seed'),o=n('order'),i=4*k+(n('span')===8?2:0)+o,u=s[i],j=n('site'),t=n('sample'),v=Math.floor(t/8)
+ const raw=v%2,wait=2+4*(o^(v===2?1:0)),name=raw?((o^(v>>1))?'Handwriting':'Text'):'Wait '+wait
+ el('label').textContent=name+' · origin '+u.t[t]+' · site '+[0,6,5][j]+' · target '+fmt(u.y[t][j])
+ el('rows').innerHTML=names.map((name,m)=>{
+ const p=u.p[t][j][m],y=u.y[t][j]
+ return '<tr><th>'+name+'</th><td>'+fmt(u.x[t][j])+'</td><td>'+fmt(p,4)+'</td><td>'+fmt(y)+'</td><td>'+fmt((p-y)**2,4)+'</td></tr>'
+ }).join('')
+ el('logic').innerHTML=j?'':u.bank[t].map((x,r)=>'<div class="'+(!raw&&r===wait?'focus':'')+'"><small>Wait '+r+'</small><strong>'+fmt(x,2)+'</strong></div>').join('')
+ el('desc').textContent=j?'Bank uses the private forecast here.':raw?'Bank uses its fixed input rule. No correct delay is supplied by this stream.':'Bank sees all ten readings below. Shading marks the true delay, known only to the evaluator.'
+}
+document.querySelectorAll('select').forEach(q=>q.addEventListener('change',()=>{profile();scores();replay()}))
+profile();scores();replay()
+</script></body></html>

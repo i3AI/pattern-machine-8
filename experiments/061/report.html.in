@@ -1,0 +1,135 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>061 · Finding a replacement teacher</title>
+<style>$css
+.verdict.held{color:#00524f;background:#dff0ec}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.controls label{flex:1;min-width:106px}.controls label:first-child{min-width:184px}
+tr[aria-current=true]{background:#e0f0ed;color:var(--teal)}
+.key,.jump{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:14px;font-weight:600}
+.jump{margin:14px 0}.jump button{font-size:14px}
+#readings{font:13px/1.8 var(--mono);overflow-wrap:anywhere}
+@media(max-width:800px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#design">Design</a><a href="#findings">Evidence</a><a href="#replay">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 061 · 29 December 2026</div>
+<h1>Can a learner find a replacement for a teacher that goes blind?</h1>
+<div class="verdict held">Held · with overlap</div>
+<p class="lead">The teacher found a substitute among 4 or 32 acting learners after its reader stopped receiving feedback. Raw readings found the same substitute. Translating predicted motor effects cut the reader’s action cost by 26.5–35.4% over translating readings, mostly because the substitute later had to relearn its sensors.</p>
+<div class="pair"><figure>$first<figcaption>For the first 512 decisions without the teacher’s sensors, raw readings were competitive in the small neighborhoods.</figcaption></figure>
+<figure>$thumb<figcaption>Then every candidate received a new sensor mixture. Translating the same six motor predictions retained an advantage while the substitute adapted.</figcaption></figure></div>
+<p class="note">Each row gives teacher → reader and number of candidates. Both panels show Raw’s action cost minus Find’s, in squared level units. Positive favors learned effects. Whiskers are descriptive 95% paired intervals over 16 seeds.</p></div>
+<section id="design"><div class="kicker">01 / The handoff</div><h2>Teach a replacement without the reader’s help</h2>
+<p>In <a href="../060/report.html">060</a> a teacher could keep helping another learner while adapting to new sensors. We supplied that link. This time the teacher must find another source of evidence and learn to translate it before its own sensors disappear.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 960 341" role="img" aria-label="During overlap the original teacher compares each candidate with its own full estimate. After loss the substitute passes through a learned translator and the unchanged reader into motor choices.">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#8ce4d5"/></marker></defs>
+<g font-size="17" fill="#8ce4d5"><text x="10" y="22">1024–3071 · Contact one candidate at a time</text><text x="10" y="198">3072–4095 · Use the selected link</text></g>
+<g stroke="#8ce4d5" stroke-width="2" fill="none" marker-end="url(#arrow)">
+<path d="M199 91H249"/><path d="M446 91H502"/><path d="M748 91H691"/>
+<path d="M596 132V154H348V229" stroke-dasharray="5 4"/><path d="M199 271H249"/><path d="M446 271H502"/><path d="M691 271H748"/></g>
+<g stroke="#8ce4d5" fill="#204551">
+<rect x="9" y="49" width="190" height="83" rx="6"/><rect x="250" y="49" width="196" height="83" rx="6"/><rect x="503" y="49" width="188" height="83" rx="6" fill="#006e6a"/><rect x="749" y="49" width="200" height="83" rx="6"/>
+<rect x="9" y="230" width="190" height="83" rx="6" fill="#006e6a"/><rect x="250" y="230" width="196" height="83" rx="6"/><rect x="503" y="230" width="188" height="83" rx="6"/><rect x="749" y="230" width="200" height="83" rx="6" fill="#784933"/></g>
+<g text-anchor="middle" fill="white" font-size="17"><text x="104" y="82">Candidate’s early</text><text x="104" y="106">effect estimate</text>
+<text x="348" y="82">Predict the original</text><text x="348" y="106">teacher’s message</text><text x="597" y="82">Measure error,</text><text x="597" y="106">then update</text>
+<text x="849" y="82">Teacher’s estimate</text><text x="849" y="106">with all readings</text>
+<text x="104" y="263">Substitute keeps</text><text x="104" y="287">acting and learning</text>
+<text x="348" y="263">Best translator</text><text x="348" y="287">stays fixed</text><text x="597" y="263">Original reader</text><text x="597" y="287">stays fixed</text>
+<text x="849" y="263">Six commands</text><text x="849" y="287">change the world</text></g></svg></div>
+<figcaption>Schematic. The substitute shares an event with the reader but has different motors and sensors. One other candidate shares the teacher’s distractions. No fit receives these identities.</figcaption></figure>
+<p>The original teacher and its reader control different systems. One stores a continuous quantity, the other moves a queue up or down. Each actor tries to move six levels toward requests of +0.7 or −0.7. The same three hidden signs influence how their motors respond. A candidate’s positive command may have the opposite effect on a different motor, so passing through an untranslated message can harm the reader.</p>
+<p><strong>0–1023.</strong> The reader learns how the teacher’s predicted effects relate to its own. Every candidate pursues its own requests. <strong>At 1024</strong> the requests mostly reverse. The reader loses outcome measurements and freezes its fits. Only now can the teacher contact candidates.</p>
+<p><strong>1024–3071.</strong> Each decision, one candidate sends its early prediction. The teacher tries to predict its own complete message from that prediction. It scores the error when its full readings arrive. The lowest average error wins. Updates use only previous contacts.</p>
+<p><strong>At 3072</strong> the teacher loses every sensor. Its selected translation still runs. <strong>At 3584</strong> every candidate’s sensor mixture changes. Only candidates can learn their way back. The original reader never sees a candidate paired with its own outcomes.</p>
+<details><summary>What the actors see and learn</summary>
+<p>Three event signs follow a fixed signed permutation with independent 12% flips. Each motor mixes two signs with weights 0.75 and 0.25 and its own polarities. The motor input is 1.5 times that mixture times the command. Each command spans eight ticks. The first three have no actuation. The measured level is a noisy mean over the eight ticks.</p>
+<p>A store keeps 84% of its level per tick and adds 0.19 times the motor input and Gaussian noise. A queue moves one place between 0 and 12, with upward probability 0.5 − 0.045 × (position − 6) + 0.22 × input. Measurement centers and divides the queue by six. Each requested sign matches a motor’s current preference 90% of the time.</p>
+<p>Each teacher sees 18 private mixtures of three event signs and six Gaussian distractions, plus noise. Six random channels arrive early. The previous complete prediction forecasts current motor effects. From that forecast a local model predicts all sensor readings, then another estimates a correction from early discrepancies. Full readings arrive after choice.</p>
+<p>After 32 initial random decisions each actor chooses a negative, idle or positive command to bring its predicted level closest to the request. The forecast equals a baseline from the preceding level plus the command times its estimated effect. Separate from 060 subtracts the predicted action contribution to teach the baseline. The command times the observed deviation from baseline teaches effects. Idle commands retain their prior effect estimate. The reader uses a zero previous reading once its last measurement expires.</p>
+<p>All learned maps use ridge 1 and retain 90% of historical statistics per update. Actors update every 32 decisions. Contact maps update after each 16 visits to that address. A shuffled round visits every candidate once. The first 16 visits train without scoring, leaving 496 or 48 scored observations per address. The schedule, time windows, matching opportunity, clock, motor addresses and eventual complete candidate readings are supplied.</p></details>
+<details><summary>What each control tests</summary>
+<p><strong>Find</strong> translates the selected six early effects. <strong>Given</strong> supplies the correct address and uses its learned translation. <strong>Draw</strong> supplies a uniform random address. <strong>Shift</strong> delays the selected message by one decision. <strong>Direct</strong> skips the translation. <strong>Off</strong> passes zeros. <strong>Idle</strong> always abstains and displays Off’s forecasts. <strong>Stay</strong> is privileged. The original teacher retains its sensors and continues learning.</p>
+<p><strong>Raw</strong> repeats the search with the previous complete readings plus the current early readings, filling absent entries with zeros. It sends 36 numbers per contact. <strong>Project</strong> first applies a fixed random Gaussian projection with coefficient standard deviation 1/6 to send six numbers. Each alternative learns its own translation. All ten policies start from the same reader state and face identical disturbances, then follow their own trajectories.</p></details></section>
+<section id="findings"><div class="kicker">02 / Measurements</div><h2>The address was easy. The translation mattered.</h2>
+$selections
+<p>Find and Raw chose the related candidate in every history. No method chose the candidate sharing the teacher’s distractions. Given therefore matched Find exactly. The perfect observed counts produce collapsed resampling intervals for Find. They do not establish perfect population accuracy.</p>
+<figure><div class="scroll">$curves</div><div class="key"><span style="color:var(--teal)">━ Find</span><span style="color:var(--red)">━ Raw</span><span style="color:var(--blue)">┄ Stay</span><span>┄ Idle</span></div>
+<figcaption>Reader action cost by decision, lower is better. Each point averages 64 decisions and 16 seeds. In the shaded region the substitute must reinterpret a new sensory mixture. The gap to uninterrupted access shows the cost of replacement.</figcaption></figure>
+<p>Across all 1,024 decisions without the original teacher’s sensors, Find saved 32.1–42.0% in action cost over idling. After the substitute’s own sensors changed, Find cost 38.4–46.2% less than Raw over the remaining 512 decisions. The incoming predictions change as the candidate relearns, while its motor addresses retain their meaning.</p>
+<p>Recovery took time. With Store reading, Find cost 16.3–17.7% more than idling for the first 128 decisions after the sensor change. Before the change, Raw also predicted the effect better than Find on average in that direction. The evidence favors the learned message over the full period and under turnover.</p>
+$results
+<p class="note">All losses are means of squared errors. Cost measures distance to the goal. Effect compares the predicted change with half the measured difference between + and − commands. Both averages errors for the two signed outcomes from that policy’s state using identical disturbances. Neither branch teaches. Percentages use the alternative’s mean loss as denominator.</p>
+<p>As in 060, the reader often predicted the change more accurately than the resulting level. Its average two-sign error exceeded Off’s in all four settings. Because each policy reaches different states, this comparison also measures how hard those states are to predict.</p></section>
+<section id="replay"><div class="kicker">03 / Inspect a handoff</div><h2>Which candidate did the teacher trust?</h2>
+<p>At decision 3616 in the example below, the substitute has just completed one block with new sensors. Find costs 1.68406, compared with 0.39018 for Idle. Visit the same run before the change or after recovery. Results above average all decisions.</p>
+<div class="panel">
+<div class="controls"><label>Direction · candidates<select id="world"></select></label><label>Seed<select id="seed"></select></label><label>Method<select id="method"></select></label><label>Decision<select id="moment"></select></label></div>
+<div class="jump"><button id="failure">Early failure</button><button id="before">Before sensor change</button><button id="late">Final decision</button></div>
+<p id="choice"></p>
+<div class="scroll"><svg id="ranks" viewBox="0 0 850 175" role="img" aria-label="Prediction error by candidate before selection"></svg></div>
+<p class="note">Horizontal axis gives candidate number. Vertical axis gives mean squared prediction error during contact, lower is better. Green marks the lowest error, rust the shared distractions. Raw and Project have their own searches. Other views show the Find search for context.</p>
+<p id="reading" aria-live="polite"></p><div id="readings"></div>
+<h3>What did the reader do?</h3>
+<div class="key"><span style="color:var(--teal)">● Measured</span><span style="color:var(--red)">◆ Predicted</span><span>│ Goal</span></div>
+<div class="scroll"><svg id="map" role="img" aria-label="Level forecast, measured outcome and request by motor"></svg></div>
+<p class="note">Horizontal axis gives the normalized level. The evaluator sees these outcomes. The reader does not.</p>
+<div id="motors"></div>
+<p class="note">All methods use the same frozen reader. Each row shows its predicted action effect, command and outcome, followed by both alternatives from the current physical state.</p>
+<h3>Same requests, different histories</h3><div id="comparison"></div>
+</div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep translation through predicted effects</h2>
+<p>The original reader used information from an actor it had never learned from. A local comparison selected the link, and the substitute’s own experience restored useful messages after every sensor changed. Keep this way to connect learners with different motor maps. The evidence here supports adaptation through that connection. It gives little reason to prefer motor predictions simply for finding a related address.</p>
+<p>Each six-value translator stores 133 statistics and coefficients, compared with 1,813 for Raw. Find keeps 532 or 4,256 such numbers across candidates, plus scores, addresses and up to 16 input–target pairs per address. Once selected it needs only one translator. Each acting teacher already has five fits with 1,745 numbers and the reader has 266. Per-decision contact traffic stays fixed, but exploration, memory and the cost of running the population remain real constraints.</p>
+<p>We supplied an extended overlap, a guaranteed unique match, a balanced contact schedule and the point of handoff. No test here shows how a unit discovers that a replacement is needed, handles no suitable source, or maintains its own level during a long interruption.</p>
+<details><summary>Tests, uncertainty and verification</summary>
+<p>Each of four settings used 16 seeds. We kept all 64 histories. Sizes and directions are reported separately. The uncertainty intervals use 20,000 paired bootstrap samples of whole seeds. Wins count strictly positive differences. The intervals describe these simulated worlds. The same seed numbers recur across settings.</p>
+<p>Before covers 0–3071 on the common trajectory. All covers 3072–4095, First 3072–3583, Second 3584–4095, Early 3584–3711 and Late 3840–4095. Require positive lower bounds on selection above chance and cost savings over Off, Idle, Draw, Shift and Direct in All, First and Second. Require effect savings over Off and Draw in the same windows. Require savings over Raw and Project for cost and effect in All. Every registered test held. Uninterrupted Stay remained better for action over All.</p>
+<p>Independent Cholesky fits, command enumeration, contact schedules, outcome branches and seed-level statistics were checked. Adding 25 to lost original sensor readings and 10 to hidden reader levels left all ordinary actions unchanged. Stay changed in each run. No exclusions or protocol changes.</p></details>
+$details
+<p><a href="PROTOCOL.md">Protocol</a> · <a href="../../README.md">Reproduce 061</a> · <a href="summary.json">Scores</a> · <a href="../../EVIDENCE.md">Decisions</a></p></section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><span>Pattern Machine 8 · 061</span></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const el=k=>document.getElementById(k),d=JSON.parse(el('data').textContent);
+const options=(k,obj)=>Object.entries(obj).forEach(([key,v])=>el(k).add(new Option(v,key)));
+options('world',d.labels);options('method',d.names);options('moment',d.times);
+options('seed',Object.fromEntries(Object.keys(d.records.Queue32).map(k=>[k,k])));
+function ranks(r,m){
+ const j=m===8?1:m===9?2:0,v=r.loss[j],best=r.pick[j],limit=Math.ceil(Math.max(...v)*100)/100;
+ let svg='<g font-size="13" fill="#122e38">';
+ for(let i=0;i<=2;i++){let y=141-i*59;svg+='<text text-anchor="end" x="51" y="'+(y+4)+'">'+(limit*i/2).toFixed(3)+'</text><path stroke="#d2dfdb" d="M57 '+y+'H846"/>'}
+ v.forEach((a,i)=>{
+ const w=788/v.length,x=57+(i+.5)*w,h=118*a/limit,b=Math.min(60,w*.72);
+ svg+='<rect x="'+(x-b/2)+'" y="'+(141-h)+'" width="'+b+'" height="'+h+'" fill="'+(i===best?'#006e6a':i===r.foil?'#b84425':'#90a9b6')+'"><title>Candidate '+(i+1)+' · '+a.toFixed(5)+'</title></rect><text x="'+x+'" y="161" text-anchor="middle">'+(i+1)+'</text>';
+ });
+ el('ranks').innerHTML=svg+'</g>';
+ el('choice').textContent=['Find','Raw','Project'][j]+' ranked candidate '+(best+1)+' first. The shared event was at '+(r.true+1)+' and the shared distractions at '+(r.foil+1)+'.';
+}
+function grid(k,head,rows,selected=-1){
+ el(k).innerHTML='<div class="scroll"><table class="diagnostic"><thead><tr>'+head.map(v=>'<th scope="col">'+v+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr aria-current="'+(i===selected)+'"><th scope="row">'+r[0]+'</th>'+r.slice(1).map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
+function show(){
+ const m=+el('method').value,t=+el('moment').value,r=d.records[el('world').value][el('seed').value],a=r.samples[t];
+ ranks(r,m);
+ const val=k=>a[k][m], y=val('y'),g=a.goal,u=val('action'),b=val('base'),s=val('slope'),pred=b.map((v,i)=>v+s[i]*u[i]),fmt=v=>v.toFixed(4);
+ el('reading').textContent=d.names[m]+' · decision '+d.times[t]+' · action cost '+val('cost').toFixed(5)+' · effect error '+val('effect').toFixed(5);
+ const origin=m===7?'Original teacher':r.source[m]===-1?'No source':'Candidate '+(r.source[m]+1);
+ el('readings').textContent=origin+' · input ['+val('inputs').map(fmt).join(', ')+'] → reader message ['+val('msg').map(fmt).join(', ')+']';
+ const limit=Math.ceil(Math.max(1,...[...y,...pred].map(Math.abs))*2)/2,X=v=>451+368*v/limit,h=50+31*y.length;
+ let svg='<g font-size="14" fill="#122e38">';
+ for(let i=-2;i<=2;i++){let v=i*limit/2;svg+='<text text-anchor="middle" x="'+X(v)+'" y="18">'+v+'</text><path stroke="#d2dfdb" d="M'+X(v)+' 25V'+(h-10)+'"/>'}
+ const rows=y.map((v,i)=>{
+  const j=43+i*31,p=X(pred[i]),o=X(v);
+  svg+='<text x="6" y="'+(j+5)+'">M'+(i+1)+'</text><path d="M'+p+' '+j+'H'+o+'" stroke="#a9bab4" stroke-width="3"/><path d="M'+X(g[i])+' '+(j-10)+'v20" stroke="#122e38" stroke-width="2"/><path d="M'+p+' '+(j-6)+'l6 6 -6 6 -6 -6Z" fill="#b84425"/><circle cx="'+o+'" cy="'+j+'" r="5" fill="#006e6a"/>';
+  return [i+1,fmt(s[i]),g[i],u[i],fmt(pred[i]),fmt(v),fmt(b[i]-s[i]),fmt(val('minus')[i]),fmt(b[i]+s[i]),fmt(val('plus')[i])];
+ });
+ el('map').setAttribute('viewBox','0 0 850 '+h);el('map').innerHTML=svg+'</g>';
+ grid('motors',['Motor','Effect','Goal','Action','Forecast','Outcome','Predict −','Actual −','Predict +','Actual +'],rows);
+ grid('comparison',['Method','Cost','Chosen error','Both signs','Effect error'],d.names.map((name,k)=>{
+ const mean=f=>fmt(g.reduce((r,_,i)=>r+f(i)**2,0)/g.length);
+ return [name,fmt(a.cost[k]),mean(i=>a.base[k][i]+a.action[k][i]*a.slope[k][i]-a.y[k][i]),fmt(a.both[k]),mean(i=>a.slope[k][i]-(a.plus[k][i]-a.minus[k][i])/2)];
+ }),m);
+}
+for(const s of document.querySelectorAll('select'))s.onchange=show;
+el('failure').onclick=()=>{for(const [k,v] of Object.entries({world:'Queue32',method:0,seed:86100,moment:4}))el(k).value=v;show()};
+el('before').onclick=()=>{el('moment').value=2;show()};
+el('late').onclick=()=>{el('moment').value=6;show()};el('failure').click();
+</script></body></html>

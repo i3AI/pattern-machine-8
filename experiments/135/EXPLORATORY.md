@@ -1,0 +1,3 @@
+# Exploratory contrasts after scoring 135
+
+The registered teacher lost to Direct. Before deciding whether any part should carry forward, compare Direct directly against both smoothers and the original two levels. Also check whether errors before calibration are evenly distributed across groups. Use saved primary and reversal windows, earlier recordings and hidden error with the same resampling indices and no new fits. These comparisons are conditional on seeing Direct's advantage over Use, not a prospective test of Direct. A win would justify retaining it as a candidate. It cannot establish that the upper layer learned to anticipate a change.

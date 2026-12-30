@@ -1,0 +1,131 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>047 · Finding partners</title>
+<style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.controls label{flex:1;min-width:125px} #rows td,#inputs td{font:14px var(--mono)}
+tr[aria-current=true]{background:#e0f0ed;color:var(--teal)}
+#reading{font-weight:600}.key{display:flex;gap:20px;flex-wrap:wrap;font-weight:bold}
+.verdict.partly{color:#8a4b00}
+@media(max-width:800px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#design">Design</a><a href="#results">Results</a><a href="#inspect">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 047 · 29 December 2026</div>
+<h1>Can sensors discover which signals to combine for their listeners?</h1>
+<div class="verdict partly">Partial · useful for frozen readers</div>
+<p class="lead">Searching 35 possible partners helped existing readers after signals mixed. Feedback from listeners improved the search in traffic but hurt it on springs. Once the readers kept learning, the average benefit of the search was small. Most of the traffic gain survived even when every true partner was blocked.</p>
+<div class="pair"><figure>$thumb<figcaption>Readers keep their weights and contacts. The sensor can still change which pair it uses and how it combines their readings.</figcaption></figure>
+<figure>$live<figcaption>Readers continue learning. Both charts show the mean percentage of raw forecast error saved over all 16 mixed blocks. Whiskers are paired 95% bootstrap intervals.</figcaption></figure></div></div>
+<section id="design"><div class="kicker">01 / The missing information</div><h2>Two sensors must choose each other</h2>
+<p>In <a href="../046/report.html">046</a> each sensor knew which channels could have mixed. Now six hidden pairs among 36 sensors receive rotated versions of their original two readings. A sensor can try three partners per block, plus the partner it last accepted. It may keep its own reading unchanged.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 936 286" role="img" aria-label="Two sensors test a rotation using their own errors and reports from listeners. Mutual selections change how they encode future readings.">
+<defs><marker id="arrow" markerHeight="6" markerWidth="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#81e2d3"/></marker></defs>
+<g stroke="#81e2d3" fill="#204551"><rect x="8" y="17" width="216" height="82" rx="6"/><rect x="8" y="178" width="216" height="82" rx="6"/><rect x="304" y="17" width="225" height="82" rx="6"/><rect x="304" y="178" width="225" height="82" rx="6"/><rect x="625" y="79" width="293" height="122" rx="6" fill="#006e6a"/>
+<g stroke-width="2" fill="none" marker-end="url(#arrow)"><path d="M224 58H303"/><path d="M224 219H303"/><path d="M529 58H569V107H624"/><path d="M529 219H569V172H624"/><path d="M390 99V177"/><path d="M445 178V100"/></g></g>
+<g font-family="Helvetica,Arial,sans-serif" font-size="18" text-anchor="middle" fill="white"><text x="116" y="50">Readers of A<tspan x="116" dy="25">Forecast errors</tspan></text><text x="116" y="211">Readers of B<tspan x="116" dy="25">Forecast errors</tspan></text>
+<text x="417" y="50">Sensor A<tspan x="417" dy="25">Ranks B and others</tspan></text><text x="417" y="211">Sensor B<tspan x="417" dy="25">Ranks A and others</tspan></text><text x="372" y="145" text-anchor="end" fill="#81e2d3">Test one rotation</text>
+<text x="771" y="115">Both choose each other?<tspan x="771" dy="29">Yes · use the fitted rotation</tspan><tspan x="771" dy="25">No · use raw readings</tspan></text></g></svg></div>
+<figcaption>Schematic of Shared. The pairing affects the input convention for the next forecast. Units convert their outputs back to the observed coordinates for scoring.</figcaption></figure>
+<p>Each unit sees a noisy displacement on one of three spring rings, or an occupancy reading from one of three traffic loops. It sees four consecutive readings, then predicts four ticks ahead. It learns from its own history and three peers. Every two blocks it retains two useful peers and tries a third chosen from eight short previews. The physical order is hidden.</p>
+<p>The first 80 blocks train the raw predictor. Live methods then run for 16 stable blocks. At block 96 each selected pair rotates by a fixed random angle of 45° to 90° in either direction. Original readings return at 112. The stream ends after block 127. Frozen methods start from the same raw reader after block 95. That freeze is an evaluation intervention.</p>
+<h3>Four ways to interpret a reading</h3>
+<p><strong>Direct</strong> always uses raw readings. <strong>Known</strong> gets a matching for all 36 channels, including the six true pairs, without being told which ones changed or by what angle. <strong>Own</strong> uses only the two sensors’ forecast errors to find a partner. <strong>Shared</strong> adds errors from the units that use their readings. A fifth comparison, <strong>Veto</strong>, runs Shared but forbids the six true pairs. Only Known and Veto get this privileged information.</p>
+<p>The suffix 12 or 36 counts channels in a search neighborhood, including the sensor itself. In the smaller case we guarantee that the partner is among eleven alternatives. In the larger case any of the other 35 is possible. The population stays the same. A supplied round robin offers every alternative within four or twelve blocks, respectively. The cost per block stays fixed.</p>
+<details><summary>Timing, fitting and cost</summary>
+<p>For a window starting at q the target is q+7. At tick 31 the unit has issued 29 predictions under its previous convention and seen 25 outcomes. It recomputes those 25 residuals under raw coordinates as a reference. A listener sends the 25 residual offsets with the input removed and its four filter coefficients. Each endpoint also includes its own forecast and target, expressed in the candidate coordinates.</p>
+<p>The pair tries cA + sB and cB − sA. Each contribution is a squared affine function of c and s. Sum these quadratic costs, solve a two-variable regression with unit penalty toward (1, 0), then normalize to unit length. The approximation ignores cross terms from simultaneous changes. Each unit chooses the candidate with the largest relative saving if it exceeds half of raw reference error. Only mutual choices take effect. Others revert to raw. The last 92 forecasts use the new convention.</p>
+<p>Live units update their contact scores and combination weights from the issued corrections. They refit lower regressions using the end-of-block convention and 80% retention. The block contains 128 ticks. The procedure never rewrites scores for predictions already issued.</p>
+<p>Per sensor, Shared requires up to four partner trials with 32 readings each, plus a six-number quadratic per candidate and a mutual choice message. Listeners send 29 numbers per active edge, averaging 87 per sensor per block. Forecasting uses three internal streams per unit and 256 preview values every other block. Pairing adds one retained address and two rotation coefficients. A selected partner also needs the other input and forecast for conversion. The implementation batches arrays, precomputes the schedule and saves full histories for audit. A complete search cycle grows linearly with neighborhood width.</p></details></section>
+<section id="results"><div class="kicker">02 / Evidence</div><h2>The best evidence for pairing came from springs</h2>
+<p>On frozen springs, Shared36 saved 5.63% of squared error, compared with 0.82% when true partners were blocked. Yet Own36 saved 16.07%. The extra listener messages made it harder to find useful combinations. Shared36 used the true partner in 6.2% of affected decisions, versus 22.6% for Own36.</p>
+<p>On frozen traffic, Shared36 saved 30.09%, ahead of Own36 at 17.72%. Blocking the true partners still saved 26.13%. Access to the right pair added 3.96 points on average. This difference was positive in 18 of 20 runs.</p>
+<aside><strong>Decision rule.</strong> For each reader type we required positive lower bounds for Shared against Direct, Own and Veto in both worlds. Neither search width passed. There was no requirement to recover every pair.</aside>
+<h3>Frozen readers · all mixed blocks</h3>$pf
+<h3>Live readers · all mixed blocks</h3>$pl
+<p class="note">For each seed we sum all measured squared errors before taking a ratio to Direct for the same reader type. Savings are 100 × (1 − ratio). Differences are percentage points of Direct error. Brackets show descriptive 95% percentile intervals from 20,000 paired resamples of 20 seeds per world. Positive counts exclude ties. Worst is the lowest paired advantage.</p>
+<h3>Did more time close the gap?</h3>
+<figure class="panel"><div class="key"><span style="color:var(--teal)">Frozen</span><span style="color:var(--red)">Live</span><span>Dashed · 12 channels</span><span>Solid · 36 channels</span></div>
+<div class="scroll">$trace</div><figcaption>Mean error saved by Shared within each block, relative to the matching Direct reader. Shading marks mixing. A negative value means extra error. The first block after restoration exposes the cost of a stale rotation.</figcaption></figure>
+$width
+<p>Gap is Shared12 minus Shared36 in points, early at blocks 96–99 and late at 108–111. By the late window every true pair had been offered in both searches. The narrow search still led for frozen readers. The intervals on the change in gap include zero in every case. These data address search width and exposure, leaving larger networks open.</p>
+<p>During mixing, live Shared36 cost 0.36% on springs and saved 1.06% on traffic. Even Known saved only 1.88% and 6.19%. Adapting the raw baseline changed the comparison. At restoration the first frozen block cost Shared36 9.0% and 53.0%, falling to 0.59% and 3.24% across all 16 restored blocks.</p>
+<details><summary>Partner offers, selections and interference</summary>
+<p>The offer column counts the fraction of affected endpoints offered their true partner by the schedule per mixed block, before any veto or retained partner. Use counts accepted true pairs among affected endpoints. Wrong pairing counts all endpoints paired with someone other than their true partner, divided by 36. Untouched saved measures the original 24 unaffected sensors during mixing. Restored saved covers all channels.</p>
+<h3>Frozen</h3>$mf<h3>Live</h3>$ml
+<p>Own on traffic exceeded the 5% cost allowance on untouched channels for both reader types and widths, and on restoration for both frozen widths. None of the Shared variants exceeded that allowance on those aggregate periods or stable blocks. This average can hide the sharp loss at the first restored block.</p></details>
+<details><summary>All periods and channel subsets</summary><p>Stable covers 80–95. First is block 96, split into 29 predictions before the decision and 92 after. Early, middle and late are 96–99, 100–107 and 108–111. Mixed covers all three. Return is 112, restored is 112–127 and overall is 96–127. Affected and untouched denote the same addresses throughout. Values are percent saved relative to Direct.</p>
+<h3>Springs</h3>$springs<h3>Traffic</h3>$traffic</details>
+<h3>Why did traffic improve with the wrong partners?</h3>
+<p><strong>Exploratory analysis.</strong> For each channel we separated the squared mean forecast error across the mixed period from the variation of errors around that mean. The two contributions add to the total. No forecasts were refitted.</p>
+<div class="score"><div><span class="tag">Frozen traffic · Shared36</span><strong>+38.81 points</strong>Reduction in the persistent error component.</div><div><span class="tag">Frozen traffic · Shared36</span><strong>−8.72 points</strong>Extra error around that mean.</div></div>
+<p>Veto36 showed the same pattern. Pairing can help correct a persistent offset even when a true partner is unavailable. This decomposition cannot tell us how the learner did it. In springs nearly all of the improvement came from reducing variation.</p>
+<details><summary>Inspect the decomposition</summary><p>For T forecasts, the mean component is T times the squared mean signed error per sensor, summed across sensors. Remaining error is the sum of squared deviations from each sensor’s mean. Each entry measures the decrease relative to Direct in points of Direct total squared error.</p>$bias</details></section>
+<section id="inspect"><div class="kicker">03 / Replay</div><h2>Who paired up, and what changed?</h2>
+<p>Compare Shared36 and Veto36 at the same address. The upper arcs show the hidden physical mixtures. The lower arcs show the pairs used at the selected forecast. You can inspect any address, including one outside the six mixtures.</p>
+<div class="panel"><div class="controls">
+<label>World<select id="world"><option>Springs</option><option selected>Traffic</option></select></label>
+<label>Readers<select id="mode"><option selected>Frozen</option><option>Live</option></select></label>
+<label>Seed<select id="seed"></select></label>
+<label>Method<select id="policy"></select></label>
+<label>Moment<select id="which"><option>First mix</option><option>Early</option><option>All offered</option><option>Late</option><option>First return</option><option>Final</option><option selected>Largest gain</option><option>Largest loss</option></select></label>
+<label>Forecast<select id="window"><option>Before</option><option selected>After</option></select></label>
+<label>Address<select id="address"><option value="-1">Suggested</option></select></label></div>
+<p id="reading" aria-live="polite"></p>
+<div class="scroll"><svg id="map" viewBox="0 0 960 298" role="img" aria-label="Hidden pairings above the address row and selected pairings below it"></svg></div>
+<p class="note">Teal marks a true match and rust marks a different pairing. The dark dot is the inspected address. A missing lower arc means the unit used raw readings.</p>
+<div id="decisionText" class="output"></div>
+<h3>Forecast against measured outcome</h3>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Method</th><th>Partner</th><th>Own weight</th><th>Partner weight</th><th>Forecast</th><th>Target</th><th>Squared error</th></tr></thead><tbody id="rows"></tbody></table></div>
+<h3>Exactly what entered the forecast?</h3>
+<p>For the selected method, each row shows four observed readings and the four values passed on after local rotation. Each reader uses its own history and three contacts. For paired outputs both readers contribute to the final forecast.</p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Reader</th><th>Source</th><th>Address</th><th>Partner</th><th>Raw readings</th><th>After rotation</th></tr></thead><tbody id="inputs"></tbody></table></div>
+<p class="note">Suggested uses the lowest affected address at blocks 96, 99, 107, 111, 112 and 127. Largest gain and loss locate the extremes in squared error saved by Shared36 vs Direct at tick 64 over all 32 blocks and 36 addresses for this reader type and seed. Before shows tick 24 at the same location. The extremes illustrate cases and carry no extra statistical weight.</p></div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep the raw route and qualify the pairing claim</h2>
+<p>Local search preserved useful predictions by old readers. We cannot rely on listener feedback as a general way to form groups. On springs it suppressed useful pairings. On traffic even many incorrect pairings reduced a persistent bias. With adaptive readers there was little lasting gain. Keep Known as a reference when groups are supplied. Leave open how a common learner could discover predictive structure that survives a change of context.</p>
+<p>We supplied pairwise rotations, an anchor at raw coordinates, the proposal schedule, a synchronized clock and a restricted physical setting. These are two simulations with fixed population and practice duration. The frozen comparisons isolate retention under a supplied evaluation boundary.</p>
+<p>All 40 runs were retained. The first launch stopped on an array shape mismatch before saving results. The separate verifier also needed a dimension correction for reconstructing targets. Replay then checked all decisions, inputs, contact selections, fits, errors and samples. Independent sums and resampling checked the primary comparisons. The error decomposition was added after seeing Veto’s performance.</p>
+<p><a href="PROTOCOL.md">Registered protocol</a> · <a href="summary.json">Results</a> · <a href="../../README.md">Reproduction</a> · <a href="../../EVIDENCE.md">Cumulative decisions</a></p></section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><a href="#inspect">Replay a forecast ↑</a></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const el=k=>document.getElementById(k),val=k=>el(k).value,data=JSON.parse(el('data').textContent);
+for(const seed of Object.keys(data.records.Traffic))el('seed').add(new Option(seed,seed));
+for(const m of data.names)el('policy').add(new Option(m,m));
+for(let i=0;i<36;i++)el('address').add(new Option(String(i),String(i)));
+el('policy').value='Shared36';
+const fmt=n=>n.toFixed(5), partner=(i,j)=>i===j?'—':j;
+function draw(truth,rows,u){
+ const x=i=>25+i*26;
+ let html='<g font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#122e38"><text x="12" y="19">Actual mixtures</text><text x="12" y="290">Pairs used</text>';
+ for(const [k,links] of [truth,rows.map(z=>z[0])].entries()){
+  links.forEach((j,i)=>{
+   if(j<=i)return;
+   const y=k?170:126,top=y+(k?1:-1)*(20+Math.sqrt(j-i)*18);
+   const col=k?(truth[i]===j?'#006e6a':'#b84425'):'#425c6b';
+   html+='<path d="M'+x(i)+' '+y+' C'+x(i)+' '+top+' '+x(j)+' '+top+' '+x(j)+' '+y+'" stroke="'+col+'" stroke-width="'+(i===u||j===u?4:2)+'" fill="none"/>';
+  });
+ }
+ for(let i=0;i<36;i++){
+  html+='<circle cx="'+x(i)+'" cy="148" r="12" fill="'+(i===u?'#122e38':truth[i]!==i?'#c9e3de':'#edf3ef')+'"/><text x="'+x(i)+'" y="153" font-size="13" text-anchor="middle" fill="'+(i===u?'white':'#122e38')+'">'+i+'</text>';
+ }
+ el('map').innerHTML=html+'</g>';
+}
+function show(){
+ const a=data.records[val('world')][val('seed')][val('mode')][el('which').selectedIndex],k=el('policy').selectedIndex,v=a.variants[k];
+ const h=el('window').selectedIndex,tag=h?'after':'before',q=h?57:17,u=+val('address')<0?a.u:+val('address'),y=a.target[h][u],m=v[tag];
+ el('reading').textContent='Block '+a.t+' · address '+u+' · ticks '+q+'–'+(q+3)+' → tick '+(q+7)+' · '+val('policy');
+ draw(a.truth,m,u);
+ const picks=v.offers?v.offers[u].map((z,j)=>z===u?'empty':z+' ('+(v.gain[u][j]*100).toFixed(1)+'%)').join(', '):'none';
+ el('decisionText').textContent='True partner '+partner(u,a.truth[u])+' · partner used '+partner(u,m[u][0])+'. At tick 31, offers and estimated savings were '+picks+'. The decision affected only later forecasts. Veto scores forbidden pairs as zero. A fourth entry is the previous partner slot.';
+ el('rows').innerHTML=a.variants.map((b,j)=>{
+  const [p,c,s]=b[tag][u],f=b.pred[u][h];
+  return '<tr aria-current="'+(j===k)+'"><th scope="row">'+data.names[j]+'</th><td>'+partner(u,p)+'</td>'+[c,s,f,y,(f-y)**2].map(z=>'<td>'+fmt(z)+'</td>').join('')+'</tr>';
+ }).join('');
+ const x=a.inputs[h];
+ el('inputs').innerHTML=[...new Set([u,m[u][0]])].map(t=>[t,...v.links[t]].map((i,b)=>{
+  const [j,c,s]=m[i],z=x[i].map((w,r)=>w*c+x[j][r]*s);
+  return '<tr><th scope="row">'+t+'</th><td>'+(b?'Peer '+b:'Self')+'</td><td>'+i+'</td><td>'+partner(i,j)+'</td><td>'+x[i].map(fmt).join(' · ')+'</td><td>'+z.map(fmt).join(' · ')+'</td></tr>';
+ }).join('')).join('');
+}
+document.querySelectorAll('select').forEach(s=>s.addEventListener('change',show));
+show();
+</script></body></html>

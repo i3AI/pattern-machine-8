@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>027 · Two rules in the same memory</title><style>$css
+.not{background:#fae9de;color:#9f351d}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+#rows tr:first-child{font-weight:400;color:inherit}
+#rows tr[aria-current=true]{background:#def0ec;color:var(--teal)}
+#plot{min-width:760px}
+#values{font:13px/1.65 var(--mono);overflow-wrap:anywhere}
+.controls label{flex:1}
+#reading{margin-top:18px}
+@media(max-width:840px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#mechanism">Mechanism</a><a href="#compare">Paired probes</a><a href="#scores">Results</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 027 · 28 December 2026</div>
+<h1>Can one memory still use both rules after learning the second?</h1>
+<div class="verdict not">Overlapping parts failed · stable whole patterns helped conditionally</div>
+<p class="lead">Sharing parts of earlier patterns increased error on the weaker rule in every condition. Stable codes for whole patterns saved 64–74% on tones and 30–33% on paths when query meanings stayed the same. Changing those meanings broke the advantage on paths.</p>
+<div class="pair"><figure>$thumb</figure><figure>$conflict</figure></div>
+<p class="note">Each bar averages 20 runs. Within a run we tested 16 new pairs per rule, computed the error saved over repeating the last reading for each rule, then kept the smaller saving. Left of zero means worse than copying. AB and BA indicate training order. The charts score content before the ending, separately from guessing its exact tick.</p>
+<p>In <a href="../026/report.html">026</a>, a strong return to an old rule concealed poor learning of a new one. Here we make 32 copies of the same trained state and give each copy one unseen combination. No answer can help with the next test. This asks what the learner can use at one point in its lifetime.</p></div>
+<section id="mechanism"><div class="kicker">01 / Architectural choice</div><h2>Where should a prediction get its meaning?</h2>
+<p>The learner sees one noisy reading per tick. A large change signals an arrival. Its short memory matches the latest four changes against 128 stored patterns. Each match predicts the next change, and selects a reader for a message about more distant events.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 960 341" role="img" aria-label="Three alternatives encode an earlier history by local address, six pairs of changes, or six projections of all four changes. Earlier codes are pooled into two learned numbers. The current reader turns these into a correction.">
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="#81e2d3"/></marker></defs>
+<g fill="#214751" stroke="#81e2d3"><rect x="15" y="114" width="157" height="87" rx="8"/>
+<rect x="235" y="18" width="248" height="72" rx="8"/><rect x="235" y="122" width="248" height="72" rx="8" fill="#6a3d34" stroke="#ffbf93"/>
+<rect x="235" y="226" width="248" height="72" rx="8" fill="#006e6a"/><rect x="553" y="113" width="170" height="90" rx="8"/><rect x="777" y="113" width="165" height="90" rx="8"/></g>
+<g stroke="#81e2d3" stroke-width="2" fill="none" marker-end="url(#arr)">
+<path d="M175 158H230"/><path d="M200 158V54H230"/><path d="M200 158V262H230"/>
+<path d="M485 54H516V137H548"/><path d="M485 158H548"/><path d="M485 262H516V179H548"/><path d="M725 158H772"/><path d="M860 67V108"/><path d="M860 206V259"/></g>
+<g font-size="18" fill="white" text-anchor="middle"><text x="93" y="146">Four earlier</text><text x="93" y="174">changes</text>
+<text x="359" y="46" fill="#81e2d3">SLOTS</text><text x="359" y="72">A matched cell address</text>
+<text x="359" y="150" fill="#ffbf93">PARTS</text><text x="359" y="177">All six pairs of positions</text>
+<text x="359" y="254" fill="#81e2d3">WHOLE</text><text x="359" y="281">Six codes of all positions</text>
+<text x="638" y="139">Pool history</text><text x="638" y="164">5–10 arrivals</text><text x="638" y="187">back</text>
+<text x="860" y="55">Current key</text><text x="860" y="148">Read two</text><text x="860" y="173">learned values</text>
+<text x="860" y="283">Correct the</text><text x="860" y="306">local forecast</text>
+<text x="638" y="242" fill="#ffbf93">Later errors update</text><text x="638" y="266" fill="#ffbf93">sender and reader</text></g></svg></div>
+<figcaption>Schematic. Each run compares the three routes separately. The local predictor and current reader still need a memory address. Parts and Whole can send information from earlier observations even if the original cell was replaced.</figcaption></figure>
+<p><strong>Slots</strong> carries over 026. A learned vector belongs to a local cell and resets when the cell is reused. <strong>Parts</strong> projects each pair of positions to a signed feature, so patterns with shared pieces activate some identical weights. <strong>Whole</strong> assigns six signed features using all four positions every time. Both have the same number of trainable weights. Their fixed mappings can collide.</p>
+<p>Earlier features pool into a two-number learned summary. The selected reader turns it into a change and adds it to the local forecast. The next detected event supplies an error. It adjusts both the reader and the contributing sender weights. The learner receives no episode labels or special instruction about which events matter.</p>
+<h3>Why the two rules can disagree</h3>
+<p>Each sequence begins with a cue and a visible sign indicating A or B. A short loop repeats one to three times. A query then asks for an ending. The same query can require different answers depending on the opening, now outside the local window.</p>
+<p>In tones, each cue and query has a hidden sign. In paths, each has a hidden angle. In the aligned condition the two rules share query meanings, with the answer reversed in B. In conflict, B also changes the meanings of the queries. A single reader must interpret the same query under both conventions.</p>
+<details><summary>Generators, inputs and withheld pairs</summary>
+<p>Starting at 0 the stream visits c, 0, 3m, 0, then one to three repetitions of −6 and 0, then q, 0, 6, 0 and the answer. Here m is +1 in A and −1 in B. For paths constants lie along the horizontal axis. Each reading holds for four to eight ticks independently, with Gaussian noise of standard deviation .008 per coordinate.</p>
+<p>Tones use c and q from ±1 through ±4. Shuffled balanced signs f and g give the ending 4m f(c)g(q). In conflict flip two signs of each kind in B’s g. Path cues and queries use a radius-three octagon. Independent permutations assign angles in multiples of π/4. The ending is 4m times the unit vector at f(c) + g(q). In conflict B uses −g instead. These structured worlds share the same sequence layout. Training is separate.</p>
+<p>Of 64 possible combinations withhold 16 in both rules. Pair each row i with randomly permuted columns i and i+1 modulo eight. Present the other 48 pairs in shuffled order for 24 rounds of the first rule, then 24 of the second. Each probe continues the final state with normal learning through one held-out sequence. Both probes of a pair share noise and duration. The other 31 probes never affect it.</p></details>
+<details><summary>Exact local update</summary>
+<p>Detect steps exceeding four times the median of the previous 64 step lengths. The bank uses four differences rounded to .25 and clipped to [−8,7.75]. A key within 1.25 supplies the rounded running mean L of the next change. Cap support at 16 and replace the least supported, oldest first. Reset the current reader on replacement.</p>
+<p>Each projection assigns a random byte per coordinate, position and grid value. Combine selected bytes with exclusive OR. Seven bits select one of 128 rows and one selects its sign. Pool signed contributions across detected events five through ten arrivals back. Normalize this vector h to length one unless empty. Slots instead pools distinct surviving matched addresses. Compute z = Uᵀh and predict L + 4Wz when the current key matches.</p>
+<p>At the next event let e be the rounded observed change minus that forecast, divided by four and clipped to ±1 in each coordinate. Using the previous weights, add .12 e zᵀ / max(1, ‖z‖²) to W and .12 hᵢ Wᵀe / max(1, ‖W‖²<sub>F</sub>) to each row of U. Initialize with Gaussian standard deviation .1 and clip to ±2. No rule label enters the update.</p>
+<p>The timing estimate repeats the preceding detected interval once. An earlier arrival cancels it. Every 128 ticks, fit a gain on the last 1,024 resolved next-tick changes with .001 ridge per coordinate example. Start at zero. At the scheduled tick add the gain times the forecast change to the current reading. Otherwise copy that reading. Frozen readers use the corresponding live timing gain.</p></details></section>
+<section id="compare"><div class="kicker">02 / Same memory, two continuations</div><h2>Flip the rule and keep the pair</h2>
+<p>Inspect two independent continuations of the exact same learner. Only the sign in the opening and the rule-dependent outcome can differ. In conflict some pairs have the same answer under either sign.</p>
+<div class="panel">
+<div class="controls"><label>World<select id="world"><option value="tone">Tones</option><option value="path">Paths</option></select></label>
+<label>Query meaning<select id="case"><option value="aligned">Aligned</option><option value="conflict">Conflict</option></select></label>
+<label>Training order<select id="order"><option>AB</option><option>BA</option></select></label>
+<label>Seed<select id="seed"></select></label>
+<label>Pair<select id="sample"></select></label>
+<label>Predictor<select id="model"></select></label></div>
+<div class="controls"><button type="button" id="failure">Largest selected error</button><button type="button" id="switch">Compare Parts / Whole</button></div>
+<div id="reading" class="output" aria-live="polite"></div>
+<div class="scroll"><svg id="plot" role="img" aria-label="Side by side examples for each rule showing observed measurements, the next content forecast and target."></svg></div>
+<p class="note">Each point on the slate line is the last observed sample of one hold. Hold numbers run left to right at equal spacing. The shaded band marks the sign. A rust diamond marks the content forecast and a teal circle the next reading. Paths show horizontal and vertical coordinates separately.</p>
+<p id="timed"></p>
+<div class="scroll"><table><thead><tr><th>Predictor</th><th>First forecast</th><th>Target</th><th>Error</th><th>Second forecast</th><th>Target</th><th>Error</th></tr></thead><tbody id="rows"></tbody></table></div>
+<details><summary>Messages and measured samples</summary><div id="values"></div></details>
+<p class="note">Errors are squared differences averaged over coordinates. The failure button selects the pair with the largest single-rule error for this predictor in this run. Asterisks identify exploratory controls. Pair and cue numbers start at one. Ticks count from zero within the branch.</p>
+</div></section>
+<section id="scores"><div class="kicker">03 / Results</div><h2>Sharing pieces disrupted the first rule</h2>
+<div class="score"><div><span class="tag">Tones · aligned · AB · Parts</span><strong>−22.8%</strong>Error saved on the first rule after learning the second. Late in the first rule, on training pairs, it had saved 80.0%.</div>
+<div><span class="tag">Tones · aligned · AB · Whole</span><strong>+64.3%</strong>Error saved on the first rule after learning the second. On new pairs from the second rule it saved 87.8%.</div></div>
+<p>Late training and the final probes use different pairs. The gap can reflect poor generalization as well as forgetting. The joint score asks the more direct question of whether both rules are useful now. It takes the smaller of the two savings <em>within each seed</em> before averaging. A large gain on one rule cannot cancel failure on the other.</p>
+<p>In every aligned condition Whole beat Parts. The paired advantage ranged from 52.2 to 86.9 percentage points. On aligned paths, Slots saved 66.8–71.1% for the first rule but lost 17.1–18.1% for the second. Whole saved 42.1–44.4% for the first and 36.9–43.1% for the second. It traded some retention for better simultaneous use.</p>
+<p><strong>The cost of timing.</strong> For Whole on aligned paths the two content gains fell to 4.3–4.9% on the actual forecast tick. Across every training tick Whole saved about 3.4% on paths and 4.5% on tones. These results concern a narrow subset of decisions.</p>
+<details open><summary>Joint savings and uncertainty</summary>
+<p>Wins count seeds with positive savings on both rules out of 20. Joint columns give percent saved with 95% intervals. Last two columns give exploratory gains in percentage points over controls with a fixed sender or delayed feedback.</p>
+$decisions</details>
+<details><summary>All registered forecasts</summary>
+<p>Each window reports one minus total squared error divided by Copy error in that window, averaged equally across seeds. Late windows use 192 endings. The first and second rule columns use all 16 new pairs per rule. Content uses the latest detected forecast right before the actual ending added to the last observed reading. Timed columns use the issued next-tick forecast. All ticks covers training including startup. Old does not exist for the full period.</p>
+$primary
+<p>Fixed keeps initial Parts sender weights while its reader adapts. Old reads live Parts messages with matrices saved after 12,000 resolved events. Wide uses four message coordinates. Broken delays the correction by one arrival. Local disables the correction. Long tracks 16 changes with a nearest fallback even on a miss, using a similar learned storage budget. Copy repeats the observation.</p></details>
+<details><summary>Absolute errors and paired differences</summary>
+<p>Counts include every seed in the indicated condition. MSE averages per-coordinate mean squared errors across seeds. The joint score has no single corresponding error window.</p>
+$raw
+<p>The following intervals use 20,000 paired whole-seed percentile resamples with seed 827. The differences are for joint savings, except Ticks which compares Parts with Local on all training ticks. Intervals are descriptive without multiple-comparison correction.</p>$stats</details>
+<details><summary>Registered decision and verification</summary>
+<p>In each world and order require at least 30% mean joint savings, 16 positive seeds on both rules, 20% with Old on first-rule probes and 30% on each late training window. Allow up to one point lost to Local on all ticks. Require positive lower bounds over Slots, Local, Fixed, Broken and Long, plus Whole to claim a benefit specific to overlapping parts. Parts failed all eight conditions. Whole was a planned comparison. It scored 29.5% joint on aligned AB paths, just below 30%.</p>
+<p>Seeds 82700–82719 give 160 lifetimes and 5,120 isolated continuations. Early execution stopped on an indexing error in a timing refit at a branch. We limited the fit to resolved outcomes, verified the 28 saved records were unchanged and regenerated all runs. No seed was dropped. All runs and exploratory replays, split exclusions, gain windows, archived forecasts and summaries were checked. On 82700, reversing the branch order and altering the outcomes left preceding predictions intact across all eight conditions. On the same seed in aligned AB we checked Slots, Local and Long against 026 in both worlds.</p></details>
+<details><summary>State size, usage and search</summary>
+<p>At d coordinates, each short bank uses 128 entries of 16d + 16 bytes for keys, means and counters. Learned sender rows and reader matrices add 128 × 16(d + 1) bytes. This totals 8 or 12 KiB. Wide doubles the latter term. The random feature tables cost an additional 1.5 or 3 KiB for either stable route. Long has 146 or 128 longer entries. The comparison matches learned state approximately and excludes fixed mappings, reset templates, the timing buffer, recent events and evaluation copies. The simulator stores considerably more for reconstruction.</p>
+$cost
+<p>Mean counts per lifetime. Due counts scheduled tick forecasts. Short and Long count keys inspected. Parts, Whole and Slots count distinct contributing rows per detected event before gating by the current match. Cue columns show whether the opening’s last address survived in the Slots trace at the probe. Reader columns show current matches. Codes for whole patterns can still contribute when earlier addresses have vanished.</p></details></section>
+<section><div class="kicker">04 / Exploratory checks</div><h2>Did the whole-pattern sender actually learn?</h2>
+<p>We repeated the controls with Whole after inspecting the planned comparison. With the sender fixed at its initial weights, the joint score was negative in all aligned conditions. With a learned sender, Whole beat Copy on both rules in 79 of the 80 aligned runs. These runs share seeds across conditions.</p>
+<p>On aligned tones the original reader still saved 71–79% on new first-rule pairs. On aligned paths it saved 38%. The earlier sign changed Whole’s forecast in the correct direction on at least 94% of aligned pairs. Those direction counts do not measure the size or calibration of the response.</p>
+<p>Conflicting query meanings broke simultaneous use on paths in both orders. Doubling the Whole message width improved joint savings to −14.0% and −17.3%, still worse than copying. The same change brought conflicting tones to 28.8% and 47.9%. More coordinates alone cannot explain how a learner should assign or protect them.</p>
+<details><summary>Whole-pattern controls and paired directions</summary>
+<p>All starred predictors use Whole features. The original Whole forecasts reproduced exactly in the diagnostic. A right direction requires a positive dot product of predicted and correct change differences for the two continuations. Omit identical clean answers only from this direction count.</p>$explore</details>
+</section>
+<section id="decision"><div class="kicker">05 / Decision</div><h2>Keep a stable route. Test when to separate meanings.</h2>
+<aside>Drop this way of sharing pairs of positions. Keep stable codes of whole histories as the comparison for future work. The system still needs a supplied delay, clock estimate, key geometry and a reader selected by the current cell. These experiments have yet to demonstrate spontaneous discovery of a hierarchy.</aside>
+<p>When the meaning of a query changes, updating one reader can damage what it already knows. Test whether a learner can recognize when two contexts need separate predictions using only future errors. Require it to share experience when the old reader still works and spend extra capacity only when separation earns its cost. Compare with a single wider reader and a specialist given the true rule.</p></section></main>
+<footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../../index.html#goal">Progress toward the goal</a><span>Pattern Machine 8 · 027</span></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const el=k=>document.getElementById(k),data=JSON.parse(el('data').textContent);
+const vec=v=>v.map(q=>q.toFixed(3)).join(', '),error=(r,k)=>r.pred[k].reduce((s,v,j)=>s+(v-r.target[j])**2,0)/r.target.length;
+const run=()=>data.records[['world','case','order'].map(k=>el(k).value).join(' ')][el('seed').value];
+Object.keys(data.records['tone aligned AB']).forEach(s=>el('seed').add(new Option(s,s)));
+for(let i=0;i<16;i++)el('sample').add(new Option(i+1,i));
+data.names.forEach((v,i)=>el('model').add(new Option(v,i)));
+function plot(pair,k){
+ const d=pair[0].target.length,H=d*146+68,svg=el('plot');
+ svg.setAttribute('viewBox','0 0 924 '+H);
+ let u='<g font-size="15" fill="#122e38">';
+ pair.forEach((r,i)=>{
+  const X=j=>52+305*j/(r.x.length-1);
+  u+='<g transform="translate('+(i*462+4)+' 0)"><rect width="452" height="'+(H-3)+'" rx="6" fill="#f1f5f3"/><text x="17" y="24" font-size="17" font-weight="bold">'+(i?'Second':'First')+' rule · '+el('order').value[i]+' · '+data.names[k]+'</text>';
+  for(let a=0;a<d;a++){
+   const scale=Math.max(7,...pair.map(p=>Math.ceil(Math.abs(p.pred[k][a]))+1));
+   const cy=105+146*a,Y=v=>cy-v[a]*59/scale;
+   u+='<rect x="'+(X(3)-9)+'" y="'+(cy-60)+'" width="18" height="120" fill="#d6e7df"/>';
+   for(const n of [-scale,0,scale]){
+    const y=cy-n*59/scale;
+    u+='<path d="M47 '+y+'H430" stroke="#c3d5ce"/><text x="40" y="'+(y+5)+'" text-anchor="end">'+n+'</text>';
+   }
+   u+='<text x="50" y="'+(cy-39)+'" font-weight="bold">'+(d===1?'Pitch':a?'Y':'X')+'</text>';
+   u+='<polyline points="'+r.x.map((v,j)=>X(j)+','+Y(v)).join(' ')+'" fill="none" stroke="#415e6b" stroke-width="2.5"/>';
+   const last='M357 '+Y(r.x[r.x.length-1])+'L413 ';
+   u+='<path d="'+last+Y(r.target)+'" stroke="#006e6a" stroke-dasharray="4 4" stroke-width="2"/><circle cx="413" cy="'+Y(r.target)+'" r="8" fill="#006e6a"/><path d="'+last+Y(r.pred[k])+'" stroke="#b84425" stroke-width="2"/><path transform="translate(413 '+Y(r.pred[k])+')" d="M0 -6L6 0L0 6L-6 0Z" fill="#b84425" stroke="white"/>';
+  }
+  u+='<text x="49" y="'+(H-19)+'">Holds 1–'+r.x.length+'</text><text x="430" text-anchor="end" y="'+(H-19)+'">Target tick '+(r.ticks[r.ticks.length-1]+1)+'</text></g>';
+ });
+ svg.innerHTML=u+'</g>';
+}
+function draw(){
+ const i=+el('sample').value,k=+el('model').value,rs=run(),pair=[rs[i],rs[i+16]];
+ plot(pair,k);
+ el('reading').textContent='Cue '+(pair[0].pair[0]+1)+' · Query '+(pair[0].pair[1]+1)+' · '+data.names[k]+' · First target '+vec(pair[0].target)+' · Second target '+vec(pair[1].target);
+ el('timed').textContent='Actual next-tick forecasts in training order were '+pair.map(r=>vec(r.pred[k].map((v,j)=>{let x=r.x[r.x.length-1][j];return x+(v-x)*r.gain[k]}))).join(' and ')+'.';
+ el('rows').innerHTML=data.names.map((v,j)=>'<tr aria-current="'+(j===k)+'"><th scope="row">'+v+'</th>'+pair.map(r=>'<td>'+vec(r.pred[j])+'</td><td>'+vec(r.target)+'</td><td>'+error(r,j).toFixed(4)+'</td>').join('')+'</tr>').join('');
+ el('values').innerHTML=pair.map((r,h)=>'<strong>Rule '+el('order').value[h]+'</strong><br>Parts message · '+vec(r.z)+'<br>Whole message · '+vec(r.whole)+'<br>Active rows (Parts / Whole / Slots) · '+r.active.join(' / ')+'<br>Tick · reading<br>'+r.x.map((v,j)=>r.ticks[j]+' · '+vec(v)).join('<br>')).join('<br><br>');
+}
+document.querySelectorAll('select').forEach(s=>s.onchange=draw);
+el('failure').onclick=()=>{const e=run().map(r=>error(r,+el('model').value));el('sample').value=e.indexOf(Math.max(...e))%16;draw()};
+el('switch').onclick=()=>{el('model').value=+el('model').value===0?1:0;draw()};
+draw();
+</script></body></html>

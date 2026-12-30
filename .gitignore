@@ -1,0 +1,23 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*.so
+
+# Keep binary arrays and compiled artifacts local.
+*.npy
+*.npz
+*.o
+*.dylib
+
+# Retain the HTML reports, SVG plots, and aggregate JSON and CSV tables.
+# Exclude raw records, individual job outputs, and example dumps.
+/experiments/**/runs/*.json
+/experiments/**/pilots/*.json
+/experiments/**/diagnostic/*.json
+/experiments/**/diagnostics/*.json
+/experiments/**/checks/*.json
+/experiments/**/scores/*.json
+/experiments/**/timing/*.json
+/experiments/**/examples/*.json
+/experiments/**/examples*.json
+/experiments/**/raw.json

@@ -1,0 +1,112 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>069 · Warning another controller</title><style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.controls{align-items:end;gap:12px}.controls label{min-width:110px;flex:1}.controls select{width:100%;padding-inline:6px}
+.controls .wide{min-width:168px}
+#input,#signal{overflow-wrap:anywhere;font:14px/1.6 var(--mono)}
+#chart{max-width:820px;margin:auto}
+#examples tr[aria-current=true]{background:var(--pale);font-weight:600}
+@media(max-width:800px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#loop">Mechanism</a><a href="#findings">Results</a><a href="#inspect">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 069 · 29 December 2026</div>
+<h1>Can one controller warn another that actions have changed?</h1>
+<div class="verdict partly">Partly held · the warning helped briefly</div>
+<p class="lead">When two systems changed together, a message from the last one to move reduced the other's cost at handoff. The warning hurt when changes were independent. Neither controller kept working reliably once both resumed moving.</p>
+<div class="pair"><figure>$thumb<figcaption>Planned comparison. Right of zero favors sharing. Whole trajectories let each policy act and learn independently. The same-state comparison changes just the message for one decision. Rows give whether the setting was shared and how many motors each controller had.</figcaption></figure>
+<figure>$alt<figcaption>Exploratory check during simultaneous movement in the shared worlds. Each row names the controller and its motor count. Replaying the preceding eight ticks with random practice movements made the message track the hidden setting more strongly. Longer bars indicate a stronger signed response.</figcaption></figure></div>
+<p class="note">Bars are means over 16 seed pairs. Whiskers are descriptive 95% intervals from 20,000 resamples of whole paired histories. The same random draws link conditions at a given width. The signal measure uses the hidden setting for analysis only.</p></div>
+<section id="loop"><div class="kicker">01 / Mechanism</div><h2>Two machines, one hidden switch</h2>
+<p>Imagine two machines whose controls can reverse direction while one machine sits idle. The operator of the active machine can notice how its last movement changed the readings. Can that observation tell the other operator what to expect, even though the machines look and move differently?</p>
+<figure class="arch"><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 950 280" role="img" aria-label="Drift and Ring summarize their recent movements and the changes in readings. When Drift was the last to move, Ring uses Drift's message to predict its own action effects.">
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#8ce4d5"/></marker></defs>
+<g stroke="#8ce4d5" fill="#204551">
+<rect x="10" y="34" width="188" height="78" rx="6"/><rect x="10" y="167" width="188" height="78" rx="6"/>
+<rect x="240" y="34" width="181" height="78" rx="6" fill="#006e6a"/><rect x="240" y="167" width="181" height="78" rx="6"/>
+<rect x="521" y="100" width="175" height="78" rx="6" fill="#006e6a"/><rect x="756" y="100" width="181" height="78" rx="6" fill="#784933"/></g>
+<g fill="white" font-size="17" font-family="Arial,sans-serif" text-anchor="middle">
+<text x="104" y="68">Drift movements</text><text x="104" y="90">and reading changes</text>
+<text x="104" y="201">Ring movements</text><text x="104" y="223">and reading changes</text>
+<text x="330" y="68">Drift message</text><text x="330" y="90">just completed</text>
+<text x="330" y="201">Ring message</text><text x="330" y="223">before resting</text>
+<text x="608" y="134">Predict how Ring</text><text x="608" y="156">will respond</text>
+<text x="846" y="134">Choose Ring's</text><text x="846" y="156">next movement</text>
+<g fill="#8ce4d5" font-size="15"><text x="531" y="60">Peer</text><text x="531" y="229">Local comparison</text><text x="849" y="60">Request</text><text x="748" y="232">Current and previous estimates</text></g></g>
+<g stroke="#8ce4d5" stroke-width="2" fill="none" marker-end="url(#arr)">
+<path d="M198 73H240"/><path d="M198 206H240"/><path d="M421 73H472V119H521"/><path d="M421 206H472V159H521" stroke-dasharray="6 6"/><path d="M696 139H756"/><path d="M846 68V100"/><path d="M748 212V193H620V178"/></g></svg></div>
+<figcaption>Schematic at a handoff from Drift to Ring. Each controller can use its own older estimate or its partner's new one. The roles alternate. The fast predictor updates after each 32 transitions. The message changes every eight.</figcaption></figure>
+<p><b>Drift</b> retains .90 of its position each tick. <b>Ring</b> oscillates, combining 1.45 times the current position with −.72 times the preceding one. Each adds its own effective motor command and independent disturbances. A hidden sign changes the direction of rotation applied to motor effects, with a 1 in 64 chance of switching each tick. Shared uses one sign for both machines. Separate gives each an independent sign.</p>
+<p>Neither controller sees the sign. Each learns a compact set of movements as in <a href="../068/report.html">068</a>. It then tracks how much its estimated position changes when it moves. During simultaneous practice, a joint calculation finds one combination of these action effects in each machine that varies with the other machine's. Each side can then compute a single number from its own recent experience.</p>
+<p>Each controller learns a fast forecast of the next state using two state estimates, its proposed movement and the product of that movement with the slow message. It uses the forecast to move toward a requested panel value. The original panel reader stays fixed throughout. The learner receives no panel measurements after initial calibration.</p>
+<details><summary>Schedule, comparisons and supplied structure</summary>
+<p>Each machine has 12 or 32 motor and sensor channels, with four, six or eight controllable directions. Independent orthogonal maps mix commands, readings and eight panel outputs. Other sensor dimensions carry slow independent distractions. The setting rotates pairs of controllable directions in hidden planes by signed angles of 60–120°. The physical noise has standard deviation .20, sensor and panel noise .04.</p>
+<p>Random ±.4 practice commands occupy ticks 0–4607. The first 768 ticks select movements. The next 768 fit effects and panel readers. The hidden changes start at 1536. Over 192 eight-tick packets we average each movement times each change in estimated coordinate. The leading singular vectors of the centered cross covariance define a pair of scores. Standardize each by its practice mean and standard deviation and clip to ±2. The pair shares a clock, a learning window and the choice of a one-number message. There is no supplied common instrument or correspondence between coordinates.</p>
+<p>From 3072 the fast learner fits the next estimated state by ridge regression, with intercept, unit ridge and .9 retention per 32 ticks. This continues during control. At 4608 the bodies start alternating 32-tick turns. Each receives a new vector of ±.7 requests every eight ticks. At 6656 both move through tick 7167. Each action follows the transposed response to the expected panel error without movement. Clip length at √8 then scale by .45. The reader and the slow scoring rule stay frozen. Drift and Ring retained means of 7.00 and 7.13 directions at 12 motors, and 8.81 and 9.13 at 32. Each uses one reader. This study always supplies complete readings and omits 067's gap correction.</p>
+<p>Peer uses the last enabled controller's message, preferring itself in a tie. Local always uses its own most recent enabled message. Reverse negates an incoming message. Passive learns the shared number from positions alone. Global ignores context. Known receives the true current sign during learning and inference. Idle predicts zero and does nothing during control.</p>
+<p>For d selected coordinates each side contributes d² action features per packet. Storing both sets of 192 packets and forming their dense cross covariance costs 384d² and d⁴ numbers respectively with equal widths. A dense decomposition scales as d⁶. After calibration each side needs only its own projection and an accumulator for the slow signal. Its fast fit holds (4d+1)(6d+1) statistics and weights, plus history and buffers. The simulation pads the width across a batch.</p></details></section>
+<section id="findings"><div class="kicker">02 / Evidence</div><h2>Useful at handoff, costly on return</h2>
+<p>Each history includes 63 handoffs. Over the first eight ticks of each turn after the first, Peer improved mean cost over Local by 7.0% with 12 motors and 4.6% with 32 in Shared. In Separate, sharing had no reliable benefit at 12 and raised mean cost at 32. The exact same-state comparison favored Local at both Separate sizes.</p>
+$main
+<p class="note">The cost of an enabled movement is the mean squared difference between the next panel and the current request plus .05 times squared command length divided by eight. Positive savings favor Peer. Comparisons pool both receiving bodies inside each seed.</p>
+<h3>What did the message itself change?</h3>
+<p>On Peer's actual states, switching to its own older message for one decision raised cost by .0051 and .0040 in Shared. The change was already detectable on the very first tick, before any new local outcome. The larger whole-path difference also includes the consequences of past movements and learning. The two comparisons answer different questions.</p>
+<h3>The controller failed the longer test</h3>
+<aside>With 32 motors and a shared setting, Drift cost 1.142 on simultaneous return versus .645 for idling. Ring cost .774 versus .702. Knowing the setting throughout allowed costs of .241 and .281 respectively. Keeping the original reader was insufficient for dependable control.</aside>
+<p>Peer beat Local, Reverse, Passive, Global, Idle and the same-state alternative at Shared handoffs at both widths. Known beat Global and Idle. But Drift failed the required whole-solo comparison with Idle, and both bodies failed the return comparison. Ring passed the whole-solo comparison. The registered rule therefore rejects general adoption, including for the shared worlds.</p>
+<details><summary>All methods and time windows</summary><p>Handoff covers 504 enabled ticks per history. Panel MSE is next-panel forecast error on those ticks. First tick uses only the initial decision at each handoff. Later covers the final 24 ticks of every solo turn. Solo includes the first turn. Return covers all 512 simultaneous ticks. All columns except panel MSE are mean costs.</p>$details</details>
+<h3>Exploratory replay · what happened to the evidence?</h3>
+<p>During practice the score tracked the true setting closely. The mean absolute correlation was .973 at 12 motors and .962 at 32 in Shared. Those scores were measured on the examples that shaped the message. During self-directed movement the signal weakened.</p>
+<p>For each eight-tick packet after the first on simultaneous return, we went back eight ticks and tried random practice movements from the same starting state. Then we supplied only the resulting message to the real controller for one decision. A separate diagnostic substituted the true current sign, oriented using the practice data. Neither altered actual training or state.</p>
+<p>In Shared at 32 motors, the replay reduced Drift cost by .059 [.033, .090] and Ring cost by .039 [.025, .053]. Even the true sign fell short of the controller trained with that information throughout. The replay uses free counterfactual actions. It does not establish that paying for random movements would help, or that weak evidence is the sole cause.</p>
+<details><summary>Diagnostic measurements and audit</summary>
+<p>Energy is mean squared command length summed over motors, before the action penalty. Practice gives the corresponding value for random movements. Signal is the mean product of the score and mean hidden sign in a packet, with score polarity chosen on practice data. It can exceed one and differs from a correlation. Replay signal uses random practice actions. The three costs cover the 504 ticks after the initial return packet for actual, replay-message and sign decisions.</p>
+$diag
+<p>All 64 histories retained. Independent reconstruction checked movement selection, paired projections, forecasts, trajectories, alternate decisions and scores. Replacing unavailable panel values with missing data left actions and predictions unchanged. See the <a href="PROTOCOL.md">protocol</a>, <a href="summary.json">measurements</a> and <a href="extra.json">exploratory results</a>.</p></details></section>
+<section id="inspect"><div class="kicker">03 / Replay</div><h2>Would a different message have helped?</h2>
+<p>Start with Ring at tick 4640, seed 86900, in Shared with 32 motors. Peer beats the idle trajectory but would have saved .118 by relying on its own older message. Change to Shared with 12 motors for a handoff where using the partner saved .281. These are different worlds with the same seed number.</p>
+<div class="panel"><div class="controls">
+<label class="wide">Setting · motors<select id="world"></select></label><label>Seed<select id="seed"></select></label>
+<label>Controller<select id="body"><option value="0">Drift</option><option value="1" selected>Ring</option></select></label>
+<label>Tick<select id="tick"></select></label><label>Model<select id="method"></select></label>
+<label>Coordinate<select id="coord"></select></label></div>
+<p id="focus" class="output" aria-live="polite"></p>
+<div id="chart"></div><p class="note">Each column shows one panel coordinate. A teal dot predicts the next reading. The rust diamond shows the result, the blue line the request. The vertical scale adapts to the values.</p>
+<div class="note">Current sensor readings in channel order</div><p id="input"></p>
+<div class="scroll"><table id="examples" class="diagnostic"><thead><tr><th>Model</th><th>Message</th><th>Prediction</th><th>Result</th><th>Request</th><th>Panel MSE</th><th>Movement</th><th>Cost</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Every row follows its own trajectory. The three panel values show the selected coordinate. MSE covers all eight coordinates. Movement is command length. Only Known receives the current hidden sign. A zero message is supplied to Global and Idle.</p>
+<h3>One decision from Peer's state</h3><p id="signal" aria-live="polite"></p>
+<p class="note">The alternate decision uses Peer's last local message, keeping its learned weights and physical history fixed. When Peer already uses local evidence, the two decisions coincide.</p></div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>A shared message needs evidence that it still applies</h2>
+<p>Keep the handoff finding. Reject automatic sharing. The units discovered an aligned signal from different movements and readings without a common teaching instrument. Yet the interaction between movement and response was supplied, as were the partner, pairing window and schedule. Both worlds are linear. The slow computation uses a joint fit, while the fast computation learns locally.</p>
+<p>The next architectural question is whether a unit can judge how much a movement really told it. That requires distinguishing an unexpected response from an action that could never have separated two explanations. A stronger message in practice alone would leave this question open.</p></section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><a href="../../README.md">Reproduction</a><a href="../../EVIDENCE.md">Decision record</a></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent), el=k=>document.getElementById(k),v=k=>+el(k).value;
+function choices(k,items){el(k).replaceChildren(...items.map((x,i)=>new Option(x,i)))}
+const worlds=Object.keys(D.cases),world=()=>D.cases[worlds[v('world')]],samples=()=>world()[v('seed')].arms[v('body')];
+choices('world',worlds.map(k=>k.replace(/(\d+)/,' · $$1')));el('world').value='2';
+choices('seed',world().map(r=>r.seed));choices('coord',[1,2,3,4,5,6,7,8]);choices('method',D.models);
+function ticks(){const prev=el('tick').selectedOptions[0]?.textContent,ts=samples().map(r=>String(r.t));choices('tick',ts);el('tick').selectedIndex=Math.max(0,ts.indexOf(prev))}
+ticks();for(const k of ['world','seed','body'])el(k).addEventListener('change',ticks);
+function draw(){
+ const r=samples()[v('tick')],t=r.t,m=v('method'),p=r.pred,y=i=>r.y[i],n=8,h=v('coord'),fmt=x=>x.toFixed(4);
+ const mse=i=>p[i].reduce((s,a,l)=>s+(a-y(i)[l])**2,0)/n;
+ const peer=t>=4640&&(t<6656?t%32<8:t<6664&&v('body')===0);
+ el('focus').textContent=D.models[m]+' · tick '+t+' · '+(t>=6656?'simultaneous return':peer?'handoff':'solo')+' · hidden sign '+(r.gear===1?'+1':'−1')+' · cost '+fmt(r.cost[m]);
+ el('input').textContent=r.x[m].map(fmt).join('  ·  ');
+ el('signal').textContent='Peer used '+(peer?'the partner’s':'its own')+' message '+fmt(r.used[0])+'. Its own was '+fmt(r.own)+'. Actual and alternate panel values were '+fmt(y(0)[h])+' and '+fmt(r.alt[h])+'. Costs were '+fmt(r.cost[0])+' and '+fmt(r.fork)+'. Savings from the received message were '+fmt(peer?r.fork-r.cost[0]:0)+'.';
+ const a=Math.max(1,Math.ceil(Math.max(...p[m].concat(y(m)).map(Math.abs)))),cy=z=>111-z*89/a;
+ let s='<svg viewBox="0 0 660 244" role="img" aria-label="Selected prediction and panel target by coordinate"><g font-size="14" fill="#122e38" text-anchor="middle">';
+ for(const q of [-a,0,a])s+='<path d="M38 '+cy(q)+'H648" stroke="#c6d4d2"/><text x="17" y="'+(cy(q)+5)+'">'+q+'</text>';
+ p[m].forEach((b,i)=>{
+   const u=38+610*(i+.5)/n;
+   s+='<path d="M'+(u-14)+' '+cy(r.goal[i])+'h28" stroke="#536f94" stroke-width="3"/>';
+   if(i===h)s+='<rect x="'+(u-12)+'" width="24" y="7" height="234" rx="5" fill="#f4dec4" fill-opacity=".7"/>';
+   s+='<path d="M'+u+' '+cy(b)+'V'+cy(y(m)[i])+'" stroke="#122e38"/><circle cx="'+u+'" cy="'+cy(b)+'" r="6" fill="#006e6a"/><path transform="translate('+u+' '+cy(y(m)[i])+')" d="M0 -5L5 0L0 5L-5 0Z" fill="#b84425"/><text x="'+u+'" y="232">'+(i+1)+'</text>';
+ });
+ el('chart').innerHTML=s+'</g></svg>';
+ el('examples').tBodies[0].innerHTML=D.models.map((name,i)=>'<tr aria-current="'+(m===i)+'"><th scope="row">'+name+'</th>'+[r.used[i],p[i][h],y(i)[h],r.goal[h],mse(i),r.movement[i],r.cost[i]].map(a=>'<td>'+fmt(a)+'</td>').join('')+'</tr>').join('');
+}
+document.querySelectorAll('select').forEach(e=>e.addEventListener('change',draw));draw();
+</script></body></html>

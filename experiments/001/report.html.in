@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can every unit learn at once? · Pattern Machine 8</title>
+<style>
+:root{--paper:#f8f7f2;--ink:#122e38;--teal:#006e6a;--red:#b84425;--line:#ced6d1;--dim:#51666a;--pale:#e7eeea;--mono:'SFMono-Regular',Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header,main,footer{width:min(1080px,92%);margin:auto}
+header,footer,nav,.controls,.legend{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px}
+header,footer{padding:22px 0;justify-content:space-between;font-size:14px}
+header,section,footer,details{border-top:1px solid var(--line)}
+header{border-top:0;border-bottom:1px solid var(--line)}
+footer{padding-bottom:48px}
+a,summary{color:var(--teal);text-underline-offset:4px}
+a:hover,summary:hover{color:var(--red)}
+header a{font-weight:550;text-decoration:none;color:inherit}
+.brand{font-size:18px;letter-spacing:-.4px}
+.title,section{padding:40px 0}
+h1,h2,h3,p{margin:0 0 16px}
+p{max-width:84ch}
+h1,h2,.score strong{font:normal clamp(40px,5.3vw,68px)/1.07 Georgia,serif;letter-spacing:-.04em}
+h2{font-size:clamp(31px,4vw,46px)}
+h3{font-size:23px;line-height:1.25;margin-top:30px;letter-spacing:-.025em}
+.kicker,.verdict,.tag,label,summary{font:600 12px/1.5 var(--mono);letter-spacing:.07em;text-transform:uppercase}
+.kicker{color:var(--red);margin-bottom:15px}
+.verdict{display:inline-block;color:#8a4b00;background:#fdf1dc;border:1px solid;border-radius:4px;padding:6px 11px;margin:4px 0 14px}
+.lead{font:22px/1.48 Georgia,serif;max-width:790px}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:24px}
+.score div{padding:20px;background:var(--pale);border-top:3px solid var(--teal)}
+.score div+div{background:#f8eee7;border-color:var(--red)}
+.score strong{display:block;font-size:46px;margin:4px 0 10px}
+.tag,.note,figcaption,label{color:var(--dim)}
+.note,figcaption,.legend{font-size:14px;line-height:1.5}
+figure{margin:20px 0}
+.panel{background:white;border:1px solid var(--line);border-radius:6px;padding:20px;margin:20px 0}
+svg{width:100%;display:block;height:auto}
+.arch{background:var(--ink);padding:18px;border-radius:6px}
+.arch figcaption{color:#c4deda}
+.scroll{overflow:auto;margin:14px 0}
+.scroll svg{min-width:650px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+td,th{white-space:nowrap;text-align:right;padding:10px 12px;border-bottom:1px solid var(--line)}
+th:first-child{text-align:left}
+thead tr{background:var(--pale)}
+table:not(.diagnostic) tbody tr:first-child{color:var(--teal);font-weight:600}
+aside{padding:16px 22px;border-left:4px solid var(--teal);background:var(--pale);margin:20px 0}
+summary{cursor:pointer;font-size:14px;padding:16px 0}
+select,button{background:white;border:1px solid #a6b9b6;border-radius:5px;font:500 15px/1.4 system-ui;color:var(--ink);padding:7px 12px;cursor:pointer;min-height:40px;max-width:100%}
+select:hover,button:hover{border-color:var(--teal);background:var(--pale)}
+label{display:grid;gap:6px;max-width:100%}
+input{accent-color:var(--teal);cursor:pointer;width:100%;margin:4px 0 14px}
+.legend{font-weight:600;margin:16px 0 4px;color:var(--teal)}
+.legend span:before{content:"";display:inline-block;width:24px;border-top:3px solid;margin-right:8px;vertical-align:middle}
+.legend span+span{color:var(--red)}
+.legend span+span:before{border-top-style:dashed}
+#reading{font-variant-numeric:tabular-nums;margin-bottom:16px}
+#samples td,#sensors{font-family:var(--mono);font-size:13px}
+#sensors{white-space:pre;overflow:auto}
+@media(max-width:700px){body{font-size:16px}.score{grid-template-columns:1fr}.title,section{padding:28px 0}.panel,.arch,.score div{padding:14px}nav{gap:10px 16px}td,th{font-size:14px;padding:8px}.score strong{font-size:36px}.controls{gap:10px}.lead{font-size:20px}}
+@media print{nav,button,input,footer{display:none}.scroll{overflow:visible}.scroll svg{min-width:0}body{font-size:11pt}td,th{font-size:9pt;padding:4px}figure,table{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+</head>
+<body id="top">
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a>
+<nav><a href="#setup">Setup</a><a href="#architecture">Architecture</a><a href="#findings">Findings</a><a href="#examples">Examples</a><a href="#decision">Decision</a></nav></header>
+<main>
+<div class="title">
+<div class="kicker">Experiment 1 · 28 Dec 2026</div>
+<h1>Can every unit learn at once?</h1>
+<span class="verdict partly">Partly held</span>
+<p class="lead">Three units learned together as their connections and sensor readings changed. With an early reference and a recent one, the original reader could still use the forecast in 19 of 20 runs once conditions settled. No run met the accuracy target through all three changes.</p>
+<div class="score">
+<div><span class="tag">After conditions settled</span><strong>19 / 20</strong>Runs passed all four steady periods.</div>
+<div><span class="tag">During the changes</span><strong>0 / 20</strong>Runs passed all three transition periods.</div>
+</div>
+</div>
+<section id="objective">
+<div class="kicker">01 &nbsp; / &nbsp; Objective</div>
+<h2>Can the original reader still understand?</h2>
+<p>Imagine a compass that relearns how to measure direction. If it swaps north and east, the instrument can still carry all the information a navigator needs. The navigator who learned the old convention will take the wrong turn.</p>
+<p>The same risk arises when one learning unit consumes another’s changing output. We tested whether keeping an early reliable example of a unit’s own encoding would preserve its meaning as all three units learned. A separate reader learned to interpret the upper unit once. We then held that reader fixed.</p>
+</section>
+<section id="setup">
+<div class="kicker">02 &nbsp; / &nbsp; Setup</div>
+<h2>Four dials hide one slow angle</h2>
+<p>The two left dials are separated by a noisy angle <i>b</i>. The two right dials are separated by <i>b + s</i>. Subtract the two gaps and the noise cancels, leaving the slowly changing angle <i>s</i>. The starting angle of each pair changes randomly every tick. The task is to predict where <i>s</i> will point 12 ticks later.</p>
+<p>The network sees four numbers per dial. The simulator mixes two position coordinates with two noise coordinates and scrambles the middle sensors together. Each unit has a fixed input and can select one of three additional inputs or leave it off. Only one candidate carries the intended signal. The others are fresh noise and a distraction that often stays constant.</p>
+<figure class="arch" id="architecture">
+<div class="scroll">
+<svg viewBox="0 0 940 270" role="img" aria-label="Two lower units receive overlapping sensor inputs. Both send their current codes to an upper unit. A fixed external reader converts the upper forecast into a phase estimate for scoring.">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#79dad1"/></marker></defs>
+<g fill="#1e4852" stroke="#71c6c0" stroke-width="1.5">
+<rect x="192" y="20" width="190" height="92" rx="6"/><rect x="192" y="158" width="190" height="92" rx="6"/>
+<rect x="497" y="72" width="194" height="126" rx="6"/>
+<rect x="774" y="83" width="158" height="104" rx="6" stroke="#ff9068" stroke-dasharray="6 4"/>
+</g>
+<g fill="none" stroke="#79dad1" stroke-width="2" marker-end="url(#arr)">
+<path d="M148 66H186"/><path d="M148 204H186"/><path d="M382 66H442V107H491"/><path d="M382 204H442V163H491" stroke-dasharray="5 4"/><path d="M691 135H768"/>
+</g>
+<g font-family="Helvetica,Arial,sans-serif" font-size="16" text-anchor="middle" fill="#f8f7f2">
+<text x="78" y="46">Sensors 1 + 2</text><text x="78" y="70">+ chosen input</text>
+<text x="78" y="184">Sensors 4 + 3</text><text x="78" y="208">+ chosen input</text>
+<text x="287" y="49" fill="#91e1db">LEFT UNIT</text><text x="287" y="75">Learn a projection</text><text x="287" y="96">Send 12 bits</text>
+<text x="287" y="187" fill="#91e1db">RIGHT UNIT</text><text x="287" y="213">Learn a projection</text><text x="287" y="234">Send 12 bits</text>
+<text x="594" y="104" fill="#91e1db">UPPER UNIT</text><text x="594" y="132">Left + chosen input</text><text x="594" y="156">Six recent codes</text><text x="594" y="180">One forecast</text>
+<text x="853" y="115" fill="#ffb89c">FIXED READER</text><text x="853" y="140">Decode angle</text><text x="853" y="164">Score at +12</text>
+</g></svg></div>
+<figcaption>Architecture schematic · The dashed path is the right unit’s message, which competes with two distractors. The reader sees labels for calibration only. It sends nothing back.</figcaption>
+</figure>
+<p>Each of 20 independent runs lasted 98,304 ticks. All units started empty. Every 1,024 ticks, each refitted its model using up to 4,096 local observations. The upper unit used the messages the lower units actually sent, including their past mistakes.</p>
+<details><summary>What each unit learns and what we supplied</summary>
+<p>The encoder expands its inputs into linear and quadratic features, whitens them and keeps the two leading predictive directions from lag-one covariance. It sends two six-bit coordinates. A ridge predictor uses the last six codes to forecast the code 12 ticks ahead in one step. Each unit also fits a reconstruction map that plays no role in scoring.</p>
+<p>A candidate must improve one-step prediction by at least 0.02 over both an unused input and a time-shifted version of itself. A gain above 0.10 qualifies a fit as a reference. To keep the axes consistent, the unit rotates or reflects its new projection to match a saved projection on the same inputs. It uses the first reliable fit when similarity exceeds 0.85 and otherwise uses the most recent reliable one.</p>
+<p>We chose the hierarchy, the candidate sets, the feature expansion, memory size, thresholds and update schedule. We supplied neither the angles nor change times to the learner. Inference uses the selected inputs directly. Learning compares the alternatives on every update.</p>
+</details>
+<details><summary>When the inputs change</summary>
+<p>Each event starts 317 ticks into its block. At block 24, all three useful connections move to new input positions. At block 44 they move again, and the middle sensor signals rotate into noise coordinates over 16 blocks. At block 72, the original wiring and coordinates return. The hidden angles evolve continuously throughout.</p>
+</details>
+</section>
+<section id="findings">
+<div class="kicker">03 &nbsp; / &nbsp; Findings</div>
+<h2>Recovery hid a long interruption</h2>
+<p>We calibrated the reader on blocks 16–19 and scored blocks 20–95. Error is the mean squared distance between the predicted and true two-dimensional direction vectors. A perfect forecast scores 0. Always predicting the zero vector scores 1.</p>
+<p>The first three consecutive usable blocks began a median of <strong>8 blocks after rewiring, 20 after rotation began and 8 after return</strong>. For each event, 19 runs recovered before the next event or the end. The 20-block delay includes the 16 blocks of rotation.</p>
+<div class="panel" id="explorer">
+<div class="controls">
+<label>Run<select id="run"><option value="mean">Average of 20 runs</option></select></label>
+<label>Compare first + recent with<select id="compare"></select></label>
+<button type="button" id="failure">Inspect failure 80116</button>
+</div>
+<div class="legend"><span>First + recent</span><span id="other"></span></div>
+<figure>
+<div class="scroll"><svg id="timeline" viewBox="0 0 920 294" role="img" aria-label="Forecast error by block, with a highlighted selection"></svg></div>
+<figcaption>Measured +12 forecast error by block. Lower is better. The shaded band marks the sensor rotation. The scale adjusts to the selected curves.</figcaption>
+</figure>
+<label>Inspect block <input type="range" min="20" max="95" value="56" id="block"></label>
+<div id="reading" aria-live="polite"></div>
+<div class="controls"><button type="button" data-block="22">Before changes</button><button type="button" data-block="38">Rewired</button><button type="button" data-block="56">Rotating</button><button type="button" data-block="68">Settled</button><button type="button" data-block="90">Returned</button></div>
+<p class="note" id="refitNote" hidden>The diagnostic reader refits on the first half of each block and scores the second half. The fixed reader scores the full block. Their evaluation periods differ.</p>
+<h3 id="examples">One observed tick across six models</h3>
+<p id="sampleLabel"></p>
+<div class="scroll"><table id="samples"><thead><tr><th>Method</th><th>Upper code</th><th>Forecast at +12</th><th>True at +12</th><th>Squared error</th></tr></thead><tbody></tbody></table></div>
+<details><summary>Show the four sensor readings</summary><pre id="sensors"></pre></details>
+<p class="note">Each row uses the same sensor sample and the model’s own recent history. The table shows one tick at offset 800. The plot averages all ticks in a block for the fixed reader. Values are rounded for display.</p>
+<noscript>Enable JavaScript to inspect the stored examples. The measured summary tables follow.</noscript>
+</div>
+<h3>Only the two-reference method passed after settling</h3>
+<p>Keeping the first reliable fit mattered most when the original sensors returned. Error averaged 0.247 with both references and 1.975 with the recent one alone. Changing only the wiring handled the first disruption well, then failed when the sensor coordinates rotated.</p>
+<div class="scroll"><table><thead><tr><th>Method</th><th>Initial</th><th>Rewired</th><th>Rotated</th><th>Returned</th><th>Passed</th></tr></thead><tbody>$steady</tbody></table></div>
+<p class="note">Mean +12 error across 20 matched runs in blocks 20–23, 34–43, 66–71 and 84–95. “Passed” counts runs meeting every steady criterion.</p>
+<h3>Every method struggled during the transitions</h3>
+<div class="scroll"><table><thead><tr><th>Method</th><th>Rewiring</th><th>Rotation + rewire</th><th>Return</th><th>All scored blocks</th><th>Passed</th></tr></thead><tbody>$transitions</tbody></table></div>
+<p class="note">Transition windows cover blocks 24–33, 44–65 and 72–83. Each transition had to average at most 0.35. The full score includes stable periods and outages.</p>
+<aside>Across all scored blocks, using two references reduced mean error by 0.880 compared with matching the previous fit. The 95% paired bootstrap interval was 0.729 to 1.018, resampling the 20 lifetimes 20,000 times.</aside>
+<details><summary>Comparisons, pass criteria and corrections</summary>
+<p>The first three methods differ in which saved projection orients a new fit. “Previous fit” accepts even a weak one. “No alignment” takes the axes as returned by the decomposition. After 20 updates, “Wiring only” stops changing its encoders and predictors, while “Frozen” also stops changing its connections.</p>
+<p>For a steady pass, each period needed mean forecast error ≤0.30, present error ≤0.10 and every connection correct at least 90% of the time. The return forecast error could exceed the initial value by at most 0.10. Both the steady and transition tests required at least 16 of 20 runs to pass, evaluated separately.</p>
+<p>Recovery required three consecutive blocks, each with forecast error ≤0.35, present error ≤0.10 and all connections correct throughout. Unrecovered runs do not contribute to the conditional medians.</p>
+<p>Exploratory seeds 8000–8002 were excluded. A worker used an earlier control implementation in the first six runs. Both affected controls were rerun on the same seeds and their freeze behavior was verified.</p>
+</details>
+</section>
+<section id="decision">
+<div class="kicker">04 &nbsp; / &nbsp; What we learned</div>
+<h2>A correct connection can carry an unfamiliar code</h2>
+<p>In run 80116 all three connections recovered, yet the original reader’s mean error after return was 1.833. A fresh reader trained on the first half of each block scored 0.142 on the second half. The scoring spans differ, but the new reader could extract a useful forecast from messages the old one could no longer interpret.</p>
+<p><a id="inspect" href="#explorer">Compare the two readers on run 80116 ↑</a></p>
+<h3>Would forcing the right input fix the outage?</h3>
+<p>We ran additional interventions on the same 20 streams. Over blocks 54–59, the two lower units chose correctly throughout the fixed-order rotation test. Even when we supplied the correct upper input, the original reader’s forecast error was 0.949, close to the zero-vector baseline.</p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Follow-up test</th><th>Correct upper input</th><th>Present, refitted</th><th>+12, fixed</th></tr></thead><tbody>$interventions</tbody></table></div>
+<p class="note">These exploratory tests do not count toward the original pass criteria. The refitted reader estimates the present angle from the upper code on the second half of each block.</p>
+<p>A separate supervised probe read the lower units’ messages directly. During rotation its present error rose from 0.017 to 0.258. Its forecast error rose from 0.160 to 1.315. This points to a problem estimating motion from changing messages. A different decoder might still extract more information.</p>
+<p><strong>Limits.</strong> One synthetic world, a supplied quadratic feature family, three possible inputs per unit and the exact restoration of the original sensors all favor recovery. We have yet to show transfer across domains, autonomous network growth, feedback or learning after a single tick.</p>
+</section>
+<section id="next">
+<div class="kicker">05 &nbsp; / &nbsp; Next decision</div>
+<h2>Can we keep forecasting while sensors change?</h2>
+<p>Keep the two-reference unit as the baseline. First test whether the predictor succeeds when supplied with exact lower states. If it fails, address temporal prediction first. Otherwise, compare a fast local estimate of sensor change with and without reliability-weighted feedback. Use shuffled feedback as a control and reverse the hidden motion to see whether feedback preserves an obsolete prediction.</p>
+<p>Measure outage length, total error and harm after a real change in dynamics. Recovery alone leaves the original failure unresolved.</p>
+<h3>Evidence and reproduction</h3>
+<p><a href="PROTOCOL.md">Original protocol</a> · <a href="DIAGNOSTIC.md">Follow-up design</a> · <a href="seeds.csv">Per-run scores</a> · <a href="timeline.csv">Block means</a> · <a href="summary.json">Paired comparisons</a> · <a href="../../EVIDENCE.md">Research decision</a> · <a href="../../README.md">Reproduce the experiment</a></p>
+</section>
+</main>
+<footer><a href="../../index.html#experiments">← All experiments</a><a href="#top">Back to top ↑</a></footer>
+<script id="measurements" type="application/json">$data</script>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const {runs, means, names} = JSON.parse(byId('measurements').textContent);
+const run = byId('run'), compare = byId('compare'), block = byId('block');
+const labels = {...names, refit:'Refitted reader'};
+for (const seed of Object.keys(runs)) run.add(new Option('Seed ' + seed, seed));
+for (const [key, name] of Object.entries(labels)) {
+  if (key !== 'anchor') compare.add(new Option(name, key));
+}
+const fmt = n => n.toFixed(3);
+const pair = values => '(' + values.map(fmt).join(', ') + ')';
+const x = j => 46 + 850*(j-20)/75;
+function draw(first, second, j) {
+  const top = Math.max(2, Math.ceil(Math.max(...first, ...second)));
+  const y = v => 246 - v*202/top;
+  const text = (a,b,t) => '<text x="'+a+'" y="'+b+'">'+t+'</text>';
+  const path = (d,color,rest='') => '<path d="'+d+'" stroke="'+color+'" fill="none" '+rest+'/>';
+  const line = (values, color, dashed) => path(values.map((v,i)=>(i?'L':'M')+x(i+20).toFixed(2)+' '+y(v).toFixed(2)).join(' '),color,
+    'stroke-width="2.8" stroke-linejoin="round" '+(dashed?'stroke-dasharray="7 5"':''));
+  let svg = '<g font-family="Helvetica,Arial,sans-serif" font-size="14" fill="#42585b">';
+  svg += '<rect x="'+x(44.31)+'" y="44" width="'+(x(60)-x(44))+'" height="202" fill="#fdf1dc"/>';
+  for (const v of [0,top/4,top/2,top*.75,top]) {
+    svg += text(4,y(v)+5,v) + path('M46 '+y(v)+'H896','#d4dedb');
+  }
+  for (const [at, label] of [[24,'Rewire'],[44,'Rewire + rotate'],[72,'Return']]) {
+    svg += text(x(at)+6,26,label)+path('M'+x(at+317/1024)+' 34V246','#9f6c51','stroke-dasharray="3 3"');
+  }
+  for (const v of [20,30,40,50,60,70,80,90,95]) svg += text(x(v)-8,266,v);
+  svg += text(453,289,'Block') + line(second,'#b84425',true) + line(first,'#006e6a',false);
+  svg += path('M'+x(j)+' 40V246','#122e38','stroke-width="1.5"');
+  for (const [curve,color] of [[second,'#b84425'],[first,'#006e6a']]) {
+    svg += '<circle cx="'+x(j)+'" cy="'+y(curve[j-20])+'" r="5" stroke="white" stroke-width="2" fill="'+color+'"/>';
+  }
+  byId('timeline').innerHTML = svg+'</g>';
+}
+function update() {
+  const j = Number(block.value), i = j - 20, method = compare.value;
+  const aggregate = run.value === 'mean', seed = aggregate ? '80100' : run.value;
+  const curve = key => aggregate ? means[key] : runs[seed].map(r => key === 'refit' ? r.refit : r.models[key].error);
+  const a = curve('anchor'), b = curve(method);
+  draw(a,b,j);
+  byId('other').textContent = labels[method];
+  byId('refitNote').hidden = method !== 'refit';
+  byId('reading').textContent = 'Block '+j+' · '+run.selectedOptions[0].text+' · First + recent '+fmt(a[i])+' · '+labels[method]+' '+fmt(b[i]);
+  const sample = runs[seed][i], tick = j*1024+800;
+  byId('sampleLabel').textContent = (aggregate ? 'Example from seed 80100' : 'Seed '+seed)+' · Tick '+tick.toLocaleString('en-US')+' → '+(tick+12).toLocaleString('en-US');
+  const body = byId('samples').tBodies[0];
+  body.replaceChildren();
+  for (const [key,m] of Object.entries(sample.models)) {
+    const tr = body.insertRow(), th = document.createElement('th');
+    th.scope = 'row';
+    th.textContent = names[key];
+    tr.append(th);
+    const loss = m.prediction.reduce((s,v,k) => s+(v-sample.target[k])**2,0);
+    for (const v of [pair(m.code),pair(m.prediction),pair(sample.target),fmt(loss)]) tr.insertCell().textContent = v;
+  }
+  byId('sensors').textContent = sample.sensors.map((s,k) => 'Sensor '+(k+1)+'   '+pair(s)).join('\n');
+}
+function failure() {
+  run.value = '80116';
+  compare.value = 'refit';
+  block.value = '93';
+  update();
+}
+byId('failure').onclick = byId('inspect').onclick = failure;
+for (const btn of document.querySelectorAll('[data-block]')) btn.onclick = () => {block.value = btn.dataset.block; update()};
+run.onchange = compare.onchange = block.oninput = update;
+update();
+</script>
+</body>
+</html>

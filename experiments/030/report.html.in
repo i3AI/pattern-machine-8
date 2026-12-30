@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>030 · What should travel up?</title><style>$css
+.not{background:#fae9de;color:#9f351d}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pair figure{margin-bottom:0}
+#rows tr[aria-current=true]{background:#def0ec;color:var(--teal)}
+.controls label{flex:1;min-width:130px}
+#plot{min-width:700px}
+#values{font:13px/1.6 var(--mono);overflow-wrap:anywhere}
+#reading{margin:18px 0}
+#tick{margin:4px 0}
+@media(max-width:810px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#design">Design</a><a href="#inspect">Replay</a><a href="#scores">Results</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 030 · 28 December 2026</div>
+<h1>Can an upper unit predict the next mistake from past mistakes alone?</h1>
+<div class="verdict not">Failed · keep the original readings available</div>
+<p class="lead">A second unit reading only prediction errors cut total error by 11.4% on waves and 4.0% on a filling reservoir. A single predictor with the same 90 weights cut it by 45.4% and 10.9%. Its advantage came with a sharp loss when the wave slowed again.</p>
+<div class="pair"><figure>$thumb<figcaption>Mean reduction in squared error against the short predictor, Local. Whiskers are paired 95% seed intervals. Negative values mean more error.</figcaption></figure>
+<figure>$trace<figcaption>Mean squared error per 32 forecasts, averaged over 20 seeds. Lower is better. The dotted line marks the return to the original wave speed. Lines connect bin centers.</figcaption></figure></div></div>
+<section id="design"><div class="kicker">01 / Architecture</div><h2>Separate the message from the lesson</h2>
+<p>In <a href="../029/report.html">029</a>, the longer link learned what the short one missed. It still saw a history of the original signal. Could we simplify the connection by letting the upper unit see only the signed errors the lower one has just made?</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 960 340" role="img" aria-label="The lower unit predicts the next reading. Its current error travels up to an identical learner with wider averages. The upper prediction comes back down as a correction.">
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6L0 0" fill="#81e2d3"/></marker></defs>
+<g fill="#214751" stroke="#81e2d3"><rect x="15" y="211" width="190" height="87" rx="8"/><rect x="324" y="211" width="286" height="87" rx="8"/><rect x="15" y="32" width="190" height="90" rx="8"/><rect x="324" y="32" width="286" height="90" rx="8"/><rect x="767" y="211" width="178" height="87" rx="8" fill="#006e6a"/></g>
+<g stroke="#81e2d3" fill="none" stroke-width="2.5" marker-end="url(#arr)"><path d="M205 253H319"/><path d="M110 210V127"/><path d="M205 76H319"/><path d="M610 253H762"/><path d="M610 76H855V206"/></g>
+<g fill="white" font-size="19" text-anchor="middle"><text x="110" y="246">Reading now</text><text x="110" y="273">x(t)</text>
+<text x="110" y="68">Last mistake</text><text x="110" y="95">x(t) − p(t)</text>
+<text x="467" y="68">Predict the next error</text><text x="467" y="95" fill="#81e2d3">8 averages × 4 ticks</text>
+<text x="467" y="246">Predict the next reading</text><text x="467" y="273" fill="#81e2d3">8 readings × 1 tick</text>
+<text x="856" y="246">Forecast</text><text x="856" y="273">p + correction</text>
+<text x="685" y="239">p(t + 1)</text><text x="738" y="60">Correction for t + 1</text>
+<text x="480" y="171" fill="#ffbf93">Both update on every tick after the outcome arrives.</text></g></svg></div>
+<figcaption>Schematic of Error. The reading at t resolves the forecast made at t − 1. Each unit updates before issuing its next forecast. The correction changes the answer that reaches the sensor. Local keeps learning from its own errors.</figcaption></figure>
+<p><strong>Error</strong> sends the signed mistake upstairs. <strong>Reading</strong> lets the upper unit see the original measurements and still teaches it the lower unit’s error. <strong>Flat</strong> gives one learner both histories of readings and trains all its weights on the final error. <strong>Local</strong> removes the correction entirely.</p>
+<h3>Three streams without marked events</h3>
+<p>Each learner starts from zero for each run. It receives one number and must forecast the next one. The first two processes speed up after 8,192 forecasts and resume their original rates after 16,384. The underlying state continues through both changes. No signal marks a transition. All 24,576 predictions count.</p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Stream</th><th>Observation</th><th>What changes</th></tr></thead><tbody>
+<tr><th>Waves</th><td>Two interacting noisy oscillations</td><td>Periods shrink to 58% and 72%</td></tr>
+<tr><th>Reservoir</th><td>Noisy charge with sudden releases</td><td>Inflow rises by 70%</td></tr>
+<tr><th>Noise</th><td>Independent uniform readings from −1 to 1</td><td>Nothing</td></tr></tbody></table></div>
+<details><summary>Inputs, learning rule and memory cost</summary>
+<p>Wave readings follow .68 sin(p + .7 sin q) + .28 sin q with Gaussian measurement noise of SD .055. Initial periods are uniform on 13–19 and 41–63 ticks. The first phase has step noise of SD .012. A reservoir receives a mean .032–.046 units per tick at the original speed, with Gaussian jitter of SD .004 and no negative inflow. It releases a threshold amount when full and redraws that threshold uniformly on .88–1.12. The sensor reads 1.7 times charge minus .85 with noise of SD .025. The model never sees the threshold.</p>
+<p>Each bank keeps eight consecutive averages, with zero padding. A width of four covers 32 ticks. Each level makes a forecast every tick. Both histories slide forward one tick at a time. Include a bias, the eight values and their 36 quadratic terms, multiplying cross terms by √2. Clip each dot product to ±2. After resolution add .16 times the error times the feature vector divided by one plus its squared length to the weights. Error and Reading add two separately clipped forecasts. Flat clips once and normalizes over the concatenation.</p>
+<p>Error and Flat each use 90 weights, 40 buffered values, 90 previous features and respectively two or one prior predictions. That is 1,776 or 1,768 bytes of double precision state. Each tick costs two quadratic expansions, 90 dot-product terms, 90 squared terms and 90 weight updates. The hierarchical link sends one scalar each way per tick. No memory search or replay is needed. The comparison excludes evaluator snapshots and shared calculation of controls. Window widths, feature family and additive path were supplied. The learner receives no event detector or forecast schedule.</p></details></section>
+<section id="inspect"><div class="kicker">02 / Recorded forecasts</div><h2>Inspect the first prediction after a speed change</h2>
+<p>Choose a stream, seed and predictor. Step along a measured window or jump to the point where that predictor lost the most against Local. The table compares every model at the same instant.</p>
+<div class="panel">
+<div class="controls"><label>Stream<select id="world"></select></label><label>Seed<select id="seed"></select></label><label>Window<select id="window"></select></label><label>Predictor<select id="model"></select></label></div>
+<div class="scroll"><svg id="plot" viewBox="0 0 940 290" role="img" aria-label="The last 32 observed readings followed by a one-step prediction and the next measured target."></svg></div>
+<label for="tick">Forecast within the 128-tick window</label><input type="range" id="tick" min="0" max="127" step="1" value="0">
+<div class="controls"><button id="back">← Earlier</button><button id="next">Later →</button><button id="failure">Largest excess error</button><button id="toggle">Error / Flat</button></div>
+<div class="output" id="reading" aria-live="polite"></div>
+<p class="note">Slate shows the 32 measured inputs through the selected tick. The rust diamond is the forecast and the teal circle is the target. The fine dashed line shows Local. The vertical scale adjusts to include the readings and both forecasts. Time starts at tick zero.</p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Model</th><th>Input now</th><th>Forecast</th><th>Target</th><th>Squared error</th><th>Window MSE</th></tr></thead><tbody id="rows"></tbody></table></div>
+<details><summary>What the upper unit could see</summary><div id="values"></div></details>
+<p class="note">Each window covers 128 targets from the first speed change, the return or the end. Noise has the same evaluation windows without a change. Asterisks denote exploratory replays. Release labels appear only after scoring.</p>
+</div></section>
+<section id="scores"><div class="kicker">03 / Registered tests</div>
+<h2>Predictable mistakes were only part of the signal</h2>
+<p>Error improved on Local in all 40 structured runs. On waves, using wider averages upstairs beat keeping the same short history by 4.9 percentage points. Returning the correction immediately beat delaying it by a tick by 2.9 points. The reservoir gains were 1.0 and 3.6 points. So both the history and the timing of the correction mattered.</p>
+<p>Yet Reading gained another 12.1 points on waves and 3.3 on the reservoir over Error. Flat gained another 21.9 and 3.6 points over Reading. Passing the original observation preserved useful information in these two processes. The flat comparison changes the training rule as well.</p>
+$criteria
+<p class="note">Wins count seeds with less total squared error than Local. Brackets give descriptive 95% intervals. Each row tests that model separately. The noise check concerns added error.</p>
+<details><summary>Acceptance criteria and controls</summary>
+<p>We required at least 5% savings against Local in each structured stream, 16 seed wins, a positive lower bound over Flat, positive savings late in each stretch and at most 5% added error in each transition. Frozen upper readers had to improve on Local on early and settled return. On noise each model could add at most 5% error.</p>
+<p>Error also had to beat Same and Late by positive lower bounds and trail Reading by at most two points on average. Reading had to beat Error by a positive lower bound. Same reads the last eight individual errors. Late returns the previous correction. Old error and Old reading freeze the upper weights after the first 8,192 resolved outcomes while continuing to read live inputs. They match their updating versions through that point. Copy repeats the observation. Zero ignores it.</p>
+<p>For each seed compute one minus total squared error divided by Local’s total squared error in the window. Average the 20 seed values equally. Subtract these savings within seed for paired contrasts. Use the 2.5th and 97.5th percentiles of 20,000 paired resamples of whole seeds, with no adjustment across tests.</p>$contrasts</details>
+<h3>The overall winner could be the worst on return</h3>
+<p>In the first 128 forecasts after the waves slowed, Flat made 151.4% more squared error than Local. Reading added 19.5% and Error added 42.7%. The early Error reader added 25.1% on waves and 47.6% on the reservoir. An intact set of weights could still misread the evolving error stream.</p>
+<p>The reservoir exposes a second tradeoff. On 23,351 releases, Error saved 15.7% over Local. On the other 468,169 ticks it added 32.2% error. Flat also improved on release and lost on ordinary ticks. The aggregate benefit is concentrated in the large jumps.</p>
+<p>Noise gave no useful pattern to learn. Error and Reading still increased Local’s loss by 6.7% and 5.7%. Both exceeded the 5% limit. Forecasting zero beat all three.</p>
+<details><summary>Transitions, settled periods and releases</summary><p>B entry and Return cover the first 128 targets at each change. A settled, B settled and Final are the last 2,048 targets of each stretch. Release and Ordinary partition all reservoir targets. All percentages use Local as the denominator.</p>$windows</details>
+<details><summary>Every model, mean squared errors and intervals</summary><p>MSE is the mean of seed-level mean squared errors. The last column changes the reference to Copy. Large negative percentages can arise when the comparison has very little error.</p>$metrics</details>
+</section>
+<section><div class="kicker">04 / Exploratory replay</div><h2>What did the flat predictor gain by sharing?</h2>
+<p>Flat changed two things at once. It taught the lower weights with the error of the combined forecast. It also divided both updates by the same measure of total feature strength. After seeing the scores, we changed one thing at a time with both units reading the original sensor.</p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Replay</th><th>Lower teaching signal</th><th>Update denominator</th></tr></thead><tbody>
+<tr><th>Separate</th><td>Local error</td><td>Own feature strength</td></tr>
+<tr><th>Credit</th><td>Combined error</td><td>Own feature strength</td></tr>
+<tr><th>Scale</th><td>Local error</td><td>Total feature strength</td></tr>
+<tr><th>Shared</th><td>Combined error</td><td>Total feature strength</td></tr></tbody></table></div>
+<p>The upper unit always learns the error remaining after both predictions. Separate reproduces Reading exactly. Shared reproduces Flat to within 2 × 10<sup>−15</sup> on these streams despite clipping the two contributions separately.</p>
+<p><strong>Waves.</strong> Sharing the final error alone gained 24.3 points. Sharing just the denominator gained 5.4. Credit still added 112.7% error over Local immediately on return.</p>
+<p><strong>Reservoir.</strong> Sharing the final error alone lost 0.5 points. Sharing just the denominator gained 2.8. On noise the common denominator removed most of the cost of the second unit. The two streams favor different explanations for the overall result.</p>
+<details><summary>Replay results and paired differences</summary><p>Mean savings against Local per window, followed by all-tick differences in percentage points. Delayed reading shifts the Reading correction back by one forecast, starting with zero. These are exploratory comparisons on the same seeds.</p>$follow$attrib</details>
+<details><summary>Audit and limits</summary><p>We regenerated all 60 runs and their 60 replays, including 1,474,560 next-reading targets per model. A separate array implementation reconstructed the sliding windows, weights, issued forecasts and original readers from resolved observations. We perturbed the future in each run, checked release labels, independently accumulated errors and verified the paired summaries. No seeds were excluded. The two structured processes train separately. These tests do not demonstrate transfer, discovery of time constants or a hidden context representation.</p></details>
+</section>
+<section id="decision"><div class="kicker">05 / Program decision</div><h2>Keep the simple comparison and change what depth must prove</h2>
+<p>Use Flat as the default continuous predictor for this comparison. Retain original evidence alongside errors. We have no reason here to stack more units that all solve one scalar forecast. The wave transition also warns against treating a strong average as evidence that a learner retained an old skill.</p>
+<aside>Earlier work in <a href="../008/report.html">008</a> already tested a shared message with multiple teachers. Now ask whether neighboring units with incomplete observations can infer a common hidden state through mutual prediction. A useful state should let one unit fill in a missing observation while the first reader keeps working as new information arrives. Compare direct messages under the same communication and memory limits.</aside>
+<p><a href="PROTOCOL.md">Protocol</a> · <a href="../../README.md">Reproduction</a> · <a href="../../EVIDENCE.md">Decision record</a></p></section></main>
+<footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../../index.html#goal">Progress toward the goal</a><span>Pattern Machine 8 · 030</span></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const el=k=>document.getElementById(k),data=JSON.parse(el('data').textContent),fmt=x=>x.toFixed(4);
+const run=()=>data.records[el('world').value][el('seed').value][el('window').value];
+for(const v of Object.keys(data.records))el('world').add(new Option(v,v));
+for(const v of Object.keys(data.records.Waves))el('seed').add(new Option(v,v));
+for(const v of Object.keys(data.records.Waves['83000']))el('window').add(new Option(v,v));
+data.names.forEach((v,i)=>el('model').add(new Option(v,i)));
+function draw(){
+ const r=run(),i=+el('tick').value,k=+el('model').value,p=r.p[i],now=r.t+i;
+ const x=r.x.slice(i,i+32),y=r.x[i+32],last=x[31];
+ const scale=Math.max(1,Math.ceil(2*Math.max(...x.concat(y,p[k],p[0]).map(Math.abs)))/2);
+ const X=j=>74+j*24,Y=q=>137-q*92/scale;
+ let u='<rect width="940" height="290" rx="7" fill="#f1f5f3"/><g fill="#122e38" font-size="16"><text x="24" y="27" font-size="18" font-weight="bold">'+el('world').value+' · '+data.names[k]+' · target tick '+(now+1)+'</text>';
+ for(const v of [-scale,0,scale]){
+  u+='<path d="M66 '+Y(v)+'H908" stroke="#c3d5ce"/><text x="57" y="'+(Y(v)+6)+'" text-anchor="end">'+v+'</text>';
+ }
+ for(const j of [0,8,16,24,31]){
+  u+='<text x="'+X(j)+'" y="256" text-anchor="middle">'+(now-31+j)+'</text>';
+ }
+ u+='<text x="900" y="256" text-anchor="middle" fill="#006e6a">'+(now+1)+'</text><text x="470" y="280" text-anchor="middle">Tick</text>';
+ u+='<polyline stroke="#415e6b" stroke-width="2.8" fill="none" points="'+x.map((v,j)=>X(j)+','+Y(v)).join(' ')+'"/>';
+ const line='M818 '+Y(last)+'L900 ';
+ u+='<path d="'+line+Y(p[0])+'" stroke="#415e6b" stroke-width="1.5" stroke-dasharray="4 4"/><path d="'+line+Y(y)+'" stroke="#006e6a" stroke-width="2"/><circle cx="900" cy="'+Y(y)+'" r="9" fill="#006e6a"/><path d="'+line+Y(p[k])+'" stroke="#b84425" stroke-width="2.5"/><path transform="translate(900 '+Y(p[k])+')" d="M0 -7L7 0L0 7L-7 0Z" fill="#b84425" stroke="white"/></g>';
+ el('plot').innerHTML=u;
+ el('back').disabled=i===0;el('next').disabled=i===127;
+ el('reading').textContent='Forecast '+(i+1)+' / 128 · '+data.names[k]+' '+fmt(p[k])+' · Target '+fmt(y)+' · Squared error '+fmt((p[k]-y)**2);
+ el('reading').textContent+=r.release[i]?' · Reservoir release':'';
+ el('rows').innerHTML=data.names.map((name,j)=>{
+  const mse=r.p.reduce((a,b,l)=>a+(b[j]-r.x[l+32])**2,0)/128;
+  return '<tr aria-current="'+(k===j)+'"><th scope="row">'+name+'</th><td>'+fmt(last)+'</td><td>'+fmt(p[j])+'</td><td>'+fmt(y)+'</td><td>'+fmt((p[j]-y)**2)+'</td><td>'+fmt(mse)+'</td></tr>';
+ }).join('');
+ const e=x.map((v,j)=>v-(i+j<32?r.prior[i+j]:r.p[i+j-32][0]));
+ const means=z=>Array.from({length:8},(_,j)=>fmt(z.slice(28-j*4,32-j*4).reduce((a,b)=>a+b,0)/4)).join(', ');
+ el('values').innerHTML='Newest group first · Each covers four ticks<br>Errors · '+means(e)+'<br>Readings · '+means(x)+'<br>Local · '+fmt(p[0])+'<br>Error correction · '+fmt(p[1]-p[0])+'<br>Reading correction · '+fmt(p[2]-p[0]);
+}
+document.querySelectorAll('select').forEach(s=>s.onchange=draw);
+el('tick').oninput=draw;
+function move(i){el('tick').value=i;draw()}
+el('back').onclick=()=>move(+el('tick').value-1);
+el('next').onclick=()=>move(+el('tick').value+1);
+el('toggle').onclick=()=>{el('model').value=+el('model').value===1?5:1;draw()};
+el('failure').onclick=()=>{
+ const r=run(),k=+el('model').value;
+ const e=r.p.map((p,j)=>(p[k]-r.x[32+j])**2-(p[0]-r.x[32+j])**2);
+ move(e.indexOf(Math.max(...e)));
+};
+el('model').value=5;draw();
+</script></body></html>

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>024 · When to trust a prediction from context</title><style>$css
+.verdict.not{background:#fff1e9;color:#9c321e}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center}
+@media(max-width:860px){.pair{grid-template-columns:1fr;gap:0}}
+.panel label{flex:1 1 auto}.panel button{align-self:end}
+label.full{flex-basis:100%}#point{margin:0}#plot{min-width:755px}
+#inputs{font:13px/1.6 var(--mono);overflow-wrap:anywhere}
+#rows tr:first-child{background:#e6f1ee}#rows tr:nth-child(3){color:#9c321e}
+#decision{font-size:16px}#steps{font-variant-numeric:tabular-nums}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#setup">Mechanism</a><a href="#replay">Replay</a><a href="#results">Evidence</a><a href="#why">Diagnosis</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 024 · 28 December 2026</div>
+<h1>Can context warn a reader before the first consequence of a change?</h1>
+<div class="verdict not">Missed the anticipation criteria</div>
+<p class="lead">A moving direction gave the network advance warning. The context unit picked the right window on about 60% of switches. The rule for deciding when to trust it cut that to 28%. At the first affected outcome, the guarded forecasts made 15–20% more error than predicting zero.</p>
+<div class="pair"><figure>$thumb<figcaption>Measured error savings on linked transfer across 20 seeds. Negative bars mean a zero forecast was better. Compass knows how to compute the turn angle.</figcaption></figure>
+<div><h3>The safer choice can be late</h3>
+<p>The previous experiment learned where to find a group of readings by looking back at recent mistakes. That works while the offset stays put. A new source of information can reveal a shift earlier.</p>
+<p>Here, context by itself saved <strong>32–36%</strong> of error on the first affected response. The safeguard often preferred the reader that had been accurate before the shift. The same caution helped when the warning became misleading.</p></div></div></div>
+<section id="setup"><div class="kicker">01 / Design</div><h2>Give the learner a turn to interpret</h2>
+<p>Every six fast ticks the network predicts one response. A hidden lag from 0 to 5 tells which tick ends the relevant six-reading window. The upper unit uses one of the six most recent summaries, so the current outcome may still come from a group chosen before the switch.</p>
+<p>At the start of each query a noisy direction moves around a circle. In the linked world the turn angle corresponds to the upcoming lag through a fixed random permutation. The learner sees two successive headings. It gets no angle, switch marker or correct lag. This deliberately supplies predictive evidence about a latent change.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 984 332" role="img" aria-label="Recent outcomes teach a context encoder. It proposes an endpoint alongside Search. Guard compares recent errors. The selected message enters a six-message history.">
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path fill="#81e2d3" d="M0 0L6 3L0 6"/></marker><marker id="ret" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path fill="#ffbc93" d="M0 0L6 3L0 6"/></marker></defs>
+<g stroke="#81e2d3" fill="#204650"><rect x="197" y="36" width="214" height="90" rx="8"/><rect x="197" y="189" width="214" height="90" rx="8"/><rect x="499" y="103" width="201" height="107" rx="8" fill="#006961"/><rect x="772" y="103" width="200" height="107" rx="8"/></g>
+<g fill="none" stroke-width="2.3" stroke="#81e2d3" marker-end="url(#arr)"><path d="M20 81H193"/><path d="M20 233H193"/><path d="M411 81H454V133H495"/><path d="M411 233H454V180H495"/><path d="M701 156H768"/><path d="M871 56V99"/></g>
+<g fill="none" stroke="#ffbc93" stroke-width="2.2" marker-end="url(#ret)"><path d="M303 188V130"/><path d="M600 262V214"/></g>
+<g fill="white" font-size="18" text-anchor="middle"><text x="104" y="47">Two observed</text><text x="104" y="68">headings</text><text x="104" y="199">Six provisional</text><text x="104" y="220">forecasts</text>
+<text x="304" y="62" fill="#81e2d3">EXPECT</text><text x="304" y="88">Two-coordinate code</text><text x="304" y="112">Predict a lag</text>
+<text x="304" y="217" fill="#81e2d3">SEARCH</text><text x="304" y="242">Lowest error over</text><text x="304" y="264">12 past queries</text>
+<text x="598" y="132">GUARD</text><text x="598" y="161">Choose one lag</text><text x="598" y="187">before the outcome</text>
+<text x="870" y="44">Six candidate messages</text><text x="872" y="132">READER</text><text x="872" y="162">Store one message</text><text x="872" y="187">Predict from six</text>
+<g fill="#ffbc93"><text x="180" y="152">Best lag after</text><text x="180" y="174">delayed evidence</text><text x="620" y="287">Compare the two branches’ forecast errors</text><text x="620" y="310">over the previous 96 queries</text></g></g></svg></div>
+<figcaption>Schematic. Teal arrows carry information for the current prediction. Peach arrows use completed outcomes only. The context prediction can change the stored message before the next observation.</figcaption></figure>
+<h3>How a prediction becomes a teaching signal</h3>
+<p><strong>Search</strong> compares six provisional forecasts. Each assumes a different lag held for all six source groups. Search stores the message with the lowest total error over the last 12 queries. It continues to train the two underlying operations on its own choices.</p>
+<p><strong>Expect</strong> uses the predictive projection from the other units. It compresses a pair of headings into two six-bit coordinates. A local linear reader scores six lags. Its teaching signal comes later, from whichever provisional forecast made the least error on queries 5 through 16 after the original observation. By then even the oldest contributing group comes from that observation or later.</p>
+<p><strong>Guard</strong> compares the previous 96 forecast errors of Search and Expect. It takes Expect’s current lag only when Expect was more accurate. Its reader uses its own history of accepted messages. Search keeps a separate history, so expectations cannot alter the evidence from which they learn. This tests a change to inference with the underlying learner protected.</p>
+<details><summary>What was supplied, learned and held fixed</summary>
+<p>Each fast reading is a synthetic pitch offset uniform from −√3 to √3, or a movement vector of length √2 with random direction. A fast cue determines a blend between two hidden slots. Each of two sign products votes for a slot. An independent upper cue uses products a and b to assign weights (a+b)/2 and (a−b)/2 to two hidden ages. It selects one with either sign. Both cue streams mix six signs orthogonally, add noise and round to six bits. Input, cue and response noise standard deviations are .04, .10 and .08.</p>
+<p>Both original levels start with uniform weights. Six input–teaching products train a projection of linear and quadratic features. Two aligned coordinates and a bias predict six weights by ridge regression. The lower root mean square weight length is fixed at 1/√6. The upper level returns six delayed outcomes weighted by actual use, normalized by block root mean square and rounded. Both refit on up to four completed blocks, dropping unresolved returns.</p>
+<p>The new heading starts uniformly on the unit circle. Turns are multiples of 60° in a random order fixed per seed. Coordinates receive .08 Gaussian noise and six-bit quantization over −3 to 3. Expect takes 14 features of the pair. Its reader uses ridge .001, with a maximum of 4,032 delayed training indications from four blocks. The final 16 examples per block are unresolved. All branches start with Search. A copy of the original upper reader freezes after block 12.</p>
+<p>Training has 24 blocks of 1,024 queries. Lag changes with probability 1/128 to another uniformly chosen lag. Transfer uses 4,096 queries, the other kind of content, 1.5 times the amplitude, unseen sign parity, the same underlying rules and change probability 1/48. Histories restart with zero padding. The 96 previous branch losses carry over. Fits stay fixed. We supply the six-tick clock, candidate set, paired context observations, delayed comparison interval and separate roles. There are no natural sound recordings or images.</p></details>
+<details><summary>Communication and computation</summary>
+<p>The base learner still sends 36d bits of candidate messages per query for d content coordinates. It compares six histories of length six, retains 72 recent losses and returns a three-bit selection plus one six-bit credit per eligible coordinate. The extra context unit takes two two-coordinate observations, with one new pair of coordinates per query. Its code costs 12 bits locally. A chosen address and the delayed winning address each need three bits. A local switch adds one bit if sent separately.</p>
+<p>Expect adds a 42-number projection, its initial alignment reference, 18 reader coefficients and up to 4,032 pairs of observations with delayed winning labels. With four doubles per observation pair and a byte per label that takes about 130 KiB before feature workspaces. Guard also evaluates two separate forecasts, stores their recent error differences and maintains its own six messages. The direct comparisons fit 90 or 42 coefficients over up to 4,096 queries. The base refit buffers cost about 830 KiB for pitch or 1.25 MiB for motion. These estimates exclude simulator archives and temporary arrays.</p></details>
+</section>
+<section id="replay"><div class="kicker">02 / Replay</div><h2>Which warning did the reader accept?</h2>
+<p>Compare the same query under three context streams. The fast readings, hidden lags and outcomes stay fixed. The arrow pair shows the observed headings. The traces mark the selected lag at each query.</p>
+<div class="panel">
+<div class="controls"><label>Train<select id="teacher"><option>pitch</option><option>motion</option></select></label>
+<label>Seed<select id="seed"></select></label>
+<label>Context<select id="mode"><option value="0">Linked</option><option value="1">Independent</option><option value="2">Reversal</option></select></label>
+<label>Excerpt<select id="clip"><option value="0">First eligible consequence</option><option value="1">Largest Guard gain</option><option value="2" selected>Largest loss against Expect</option><option value="3">Reversal onset</option><option value="4">Restoration</option></select></label>
+<button id="reject" type="button">Missed warning</button><button id="reverse" type="button">Reverse context</button>
+<label class="full">Query <output id="number"></output><input type="range" id="point" min="0" max="23" value="8"></label></div>
+<div id="reading" class="output" aria-live="polite"></div>
+<div class="scroll"><svg id="plot" viewBox="0 0 930 287" role="img" aria-label="Heading pair and lag choices across a 24-query excerpt"></svg></div>
+<p id="decision"></p>
+<div class="scroll"><table><thead><tr><th>Method</th><th>Lag now</th><th>Lag at source</th><th>Forecast</th><th>Squared error</th></tr></thead><tbody id="rows"></tbody></table></div>
+<details><summary>Candidate messages and raw observations</summary><p id="inputs"></p></details>
+<p class="note">Lag at source is the method’s selection at the query that generated the current target. Continuous regressions use several candidates and have no single lag. Squared error is averaged over content coordinates. Excerpts center on the first affected response, the largest Guard gain over Search or largest Guard loss to Expect among linked first responses with sufficient surrounding history, or a fixed change of context.</p>
+</div></section>
+<section id="results"><div class="kicker">03 / Registered results</div><h2>Better than waiting, still worse than zero</h2>
+<p>Across 1,782 switches per direction, 1,691 produced at least one new consequence before the next switch. The remaining 91 count toward exact lag accuracy. They cannot supply a first affected outcome. A good forecast at the instant of the switch can still reflect an earlier source.</p>
+<div class="score"><div><span class="tag">Pitch → motion</span><strong>+39.3 points</strong>Guard improved on Search at the first affected outcome in 19 of 20 runs. Savings rose from −54.6% to −15.2%.</div><div><span class="tag">Motion → pitch</span><strong>+43.0 points</strong>Guard improved on Search in 18 of 20 runs. Savings rose from −63.0% to −20.0%.</div></div>
+<p>Across the full linked stream, Guard saved 64.0% and 64.4%, short of the 70% target. The unchanged earlier reader gained 35.6 and 43.3 points on first outcomes with Guard’s messages, but still had negative savings there. Guard accepted the warning at only 44% and 42% of switches.</p>
+<h3>Could a simpler reader use the same observations?</h3>
+<p><strong>Instant</strong> sees only the current heading. It selected the correct window about 18% of the time at a switch, near the 16.7% chance level. <strong>Direct</strong> learns response coefficients on the 14 pair features and a bias for each of six candidate messages. It weights the history by the same learned upper weights. Guarded Direct uses the recent-error rule to choose between its entire forecast and Search’s.</p>
+<p><strong>Compass</strong> is a specialist. It receives the angle between observations in the form of sine and cosine and their second and third harmonics. It uses the same direct regression. This geometric information let it save 86.7% and 88.3% at first affected outcomes. Guarding Compass reduced those numbers to 69.0% and 70.8%. The specialist establishes what the signal can support.</p>
+<details open><summary>Criteria and seed failures</summary>
+$checks
+<p>We required Guard to choose the right lag on ≥70% of switches, save ≥50% of error at the first affected response and ≥70% overall, and beat Search at the first response on at least 16 seeds. Lower paired bounds had to exceed zero against Search, Instant and guarded Direct. Old Guard had to gain ≥20 points over Old Search at first responses and save ≥50% overall. Disruption criteria appear below. All seeds remain in every comparison.</p></details>
+<details><summary>All predictors on linked transfer</summary>
+<p>Savings equal one minus the sum of squared forecast errors divided by the sum of squared measured responses within each seed and window. The mean weights seeds equally. Zero is the cue-blind population mean. True lag applies the learned Search maps at the correct endpoints. Earlier readers receive the indicated method’s history. The first five queries of each stream are warmup.</p>
+$allrows
+<p>First 12 includes switch ages 0–11. Settled begins at age 12. Both stop at the next switch and exclude the initial interval. First outcome uses the first active source at or after each switch before the next.</p></details>
+<details><summary>Lag accuracy, learning and uncertainty</summary>
+<p>Exact current lag accuracy, average query count and fraction of queries adopting Expect.</p>
+$accuracy
+<p>Selected training blocks show error savings, then exact accuracy and use of Expect. Dashes indicate an unavailable reader.</p>
+$acquisition
+<p>Differences in percentage points at the first linked consequence. Two-sided percentile intervals use 20,000 paired resamples of whole seeds 82400–82419. Directions reuse the seeds. No correction for multiple comparisons.</p>
+$comparisons
+<p>We replayed all 40 archives, matched the underlying Search trajectories against 023’s implementation on the new seeds, reconstructed the context decisions and forecasts, verified the earlier reader, and changed later outcomes to check timing. Supplying different hidden lags to the reference reader left all ordinary predictions unchanged.</p></details>
+<h3>When the warning is wrong</h3>
+<p>Independent uses an unrelated direction sequence with the same switching rate. Reversal adds a half-turn to every increment from queries 1,025 through 3,072. The relationship then returns, with no flag. The context branch alone performed poorly during reversal. Guard cut its use below 0.4% after the first 96 reversed queries in both directions.</p>
+<p>Guard lost about 0.4 points against Search across the entire reversal in each direction. During the first 96 reversed queries the cost was 5.1 and 8.1 points. All disruption criteria passed. The fallback protected the system more reliably than the warning helped it anticipate changes.</p>
+<details><summary>Disruption and return intervals</summary>
+<p>Start covers the first 96 queries of a regime except the five warmups at stream start. Rest excludes those 96. The Δ columns give percentage point changes from Search with paired 95% intervals. Guard could lose at most five points after the initial 96 in either disruption and 15 points over the entire reversal.</p>
+$disruptions</details></section>
+<section id="why"><div class="kicker">04 / Exploratory diagnosis</div><h2>What did the two coordinates retain?</h2>
+<p>After seeing the failure, we froze Expect’s code. Each new reader received exactly the same 4,032 delayed indications from training. No reader saw the true lag. We asked each to choose a window directly, with no safeguard.</p>
+$diagnoses
+<p>Original is Expect’s ridge reader. Full fits the 14 uncompressed features. Balanced gives all six indicated lags equal total weight during fitting. Nearest chooses the closest average code for the six groups of indications. Balanced and Nearest both reached about <strong>90% switch accuracy</strong>. Removing compression alone gave no improvement.</p>
+<aside>This is an exploratory result on the same seeds with unconditional readers. The new tests did not establish protection against unreliable context. They show that much of the information survived compression and that the way the reader weighted repeated observations mattered.</aside>
+<p>Some teaching signals were themselves misleading. In four fits the delayed winner agreed with the true lag on less than 10% of the final training examples. This is consistent with the shifted conventions seen in 023. Giving such a reader the true lag can spoil a forecast, so the true-lag comparison is not an upper bound.</p>
+$weak</section>
+<section><div class="kicker">05 / Decision</div><h2>Keep the evidence separate from how often it appeared</h2>
+<p>Retain Search as the independent fallback. The recent-error decision protected against a broken relation, yet discarded useful warnings at the moment of change. The registered combination failed in both directions.</p>
+<p>The frequency effect is worth remembering when readers face different histories. The broader program review points to a larger uncertainty. Can one learner discover recurring groups in a continuous stream, use them to predict ambiguous inputs and remember them when another pattern intervenes? We will pause the six-window task to test that combination.</p>
+</section></main>
+<footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../023/report.html">023 · Learning an alignment</a><span>Pattern Machine 8 · 024</span></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const el=k=>document.getElementById(k),data=JSON.parse(el('data').textContent);
+Object.keys(data.records.pitch).forEach(s=>el('seed').add(new Option(s,s)));
+const vec=(a,n=3)=>a.map(x=>x.toFixed(n)).join(', ');
+function plot(r,i,m){
+ const pair=r.obs[m][i+5],X=k=>280+26.7*k;
+ let parts=['<g font-size="15" fill="#122e38"><text x="109" y="22" text-anchor="middle" font-weight="bold">Observed heading</text><circle cx="109" cy="132" r="77" fill="#eff4ef" stroke="#b8cbc5"/><path d="M32 132H186M109 55V209" stroke="#bdcdc8"/>'];
+ for(let j=0;j<2;j++){
+  const x=109+66*pair[2*j],y=132-66*pair[2*j+1],color=j?'#006e6a':'#b84425';
+  parts.push('<path d="M109 132L'+x+' '+y+'" stroke="'+color+'" stroke-width="3" stroke-dasharray="'+(j?'none':'5 3')+'"/><circle cx="'+x+'" cy="'+y+'" r="5" fill="'+color+'"/><text x="109" y="'+(239+j*23)+'" fill="'+color+'" text-anchor="middle">'+(j?'Now ':'Prior ')+vec(pair.slice(2*j,2*j+2),2)+'</text>')
+ }
+ parts.push('<text x="270" y="22" font-weight="bold">Hidden lag and selected messages</text><rect x="'+(X(i)-12)+'" y="35" width="24" height="194" fill="#f7e2b7"/>');
+ const labels=['True','Expect','Search','Guard'];
+ labels.forEach((label,j)=>{
+  const y=57+j*49;
+  parts.push('<text x="258" y="'+(y+5)+'" text-anchor="end">'+label+'</text>');
+  for(let k=0;k<24;k++){
+   const truth=r.truth[k+5],lag=j?r.phase[m][k+5][[0,2,1,0][j]]:truth;
+   const color=j===0?'#122e38':lag===truth?'#006e6a':'#a34022';
+   parts.push('<rect x="'+(X(k)-11)+'" y="'+(y-15)+'" width="22" height="30" rx="4" fill="'+color+'"/><text x="'+X(k)+'" y="'+(y+5)+'" fill="white" text-anchor="middle">'+lag+'</text>');
+  }
+ });
+ for(let k=0;k<24;k++){
+  if(r.jump[k])parts.push('<path d="M'+X(k)+' 223v12" stroke="#b84425" stroke-width="3"/>');
+  if(k%4===0||k===23)parts.push('<text x="'+X(k)+'" y="253" text-anchor="middle">'+(r.start+k+1)+'</text>');
+ }
+ parts.push('<text x="269" y="279" fill="#52696e">Query · teal matches the true lag · rust misses · tick marks a switch</text></g>');
+ el('plot').innerHTML=parts.join('')
+}
+function draw(){
+ const d=el('teacher').value,m=+el('mode').value,i=+el('point').value;
+ const r=data.records[d][el('seed').value][+el('clip').value],q=i+5,j=q-r.source[i];
+ const n=r.start+i+1,y=r.target[i],cost=r.cost[m],g=r.gates[m],phase=r.phase[m];
+ el('number').textContent=n+' · '+(d==='pitch'?'motion':'pitch')+' transfer';
+ el('reading').textContent='Query '+n+' · '+(r.jump[i]?'Switch · ':'')+(r.first[i]?'First affected outcome · ':'')+'Target '+vec(y)+' · True source query '+(n-r.source[i]);
+ plot(r,i,m);
+ el('decision').textContent='At the source query, Expect had '+Math.abs(cost[j]).toFixed(2)+(cost[j]<0?' less':' more')+' cumulative squared error than Search over the preceding 96 queries. Guard used '+(g[j][0]?'Expect':'Search')+' then and uses '+(g[q][0]?'Expect':'Search')+' now.';
+ function lag(k,t){
+   if(k===10)return r.truth[t];
+   if(k===8||k===9)return phase[t][k-8];
+   if(k===5||k===7)return g[q][k===5?1:2]?'—':phase[t][1];
+   return k<4?phase[t][k]:'—';
+ }
+ el('rows').innerHTML=r.pred[m][i].map((p,k)=>{
+  const error=p.reduce((u,v,n)=>u+(v-y[n])**2,0)/p.length;
+  return '<tr><th scope="row">'+data.names[k]+'</th><td>'+lag(k,q)+'</td><td>'+lag(k,j)+'</td><td>'+vec(p)+'</td><td>'+error.toFixed(4)+'</td></tr>'
+ }).join('');
+ el('inputs').innerHTML='Observed heading pair at source · '+vec(r.obs[m][j])+'<br>Six messages at source · '+r.candidate[i].map(v=>'('+vec(v)+')').join(' ')+'<br>Upper cue · '+vec(r.high[i])+'<br>Upper weights · '+vec(r.upper[i])+'<br><br>41 fast readings, newest first<br>'+r.x.slice(i*6,i*6+41).reverse().map((a,k)=>k+' · '+vec(a)).join('<br>');
+}
+document.querySelectorAll('select').forEach(o=>o.onchange=draw);
+el('point').oninput=draw;
+el('reject').onclick=()=>{el('teacher').value='pitch';el('seed').value='82400';el('mode').value=0;el('clip').value=2;el('point').value=8;draw()};
+el('reverse').onclick=()=>{el('mode').value=2;el('clip').value=3;el('point').value=8;draw()};
+draw();
+</script></body></html>

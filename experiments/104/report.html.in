@@ -1,0 +1,101 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>104 · A lesson lost in transit</title><style>$css
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}.pair figure{min-width:0;margin:12px 0}
+.controls label{flex:1;min-width:142px}#chart{font:15px system-ui;fill:#12353e;max-width:650px}
+@media(max-width:810px){.pair{display:block}.panel{padding:12px}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#unit">Rule</a><a href="#projection">Projection</a><a href="#results">Evidence</a><a href="#replay">Replay</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 104 · 29 December 2026</div>
+<h1>Can a unit remember the lesson its message left out?</h1>
+<span class="verdict partly">Private evidence helped</span>
+<p class="lead">Predicting a missing correction from private evidence improved distant forecasts at all three sizes. The simplest private fit was competitive. A calculation that perfectly preserved a relay’s own immediate update still changed the update one link upstream.</p></div>
+<section id="unit"><h2>What a relay can forget</h2>
+<p>Imagine a sender that sees two independent signs, x and z, but transmits only z. A listener uses z as well as it can. Its remaining error depends on x. If the sender remembers only its message, the best estimate of the signed error is zero. If it remembers x too, it can learn to include x next time.</p>
+<figure class="arch"><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 238" width="840" height="238" role="img"><title>A relay's local update can conceal a correction needed by its sender</title>
+<g fill="none" stroke="#87e2cb" stroke-width="2"><rect x="22" y="20" width="230" height="86" rx="9"/><rect x="306" y="20" width="230" height="86" rx="9"/><rect x="590" y="20" width="230" height="86" rx="9"/>
+<path d="M252 62h53l-10 -6m10 6l-10 6M536 62h53l-10 -6m10 6l-10 6"/>
+<path stroke="#ffbe67" d="M705 106v52H422v-51m6 11l-6 -11 -6 11"/><path stroke="#ffbe67" stroke-dasharray="6 5" d="M400 106v52H137v-51m6 11l-6 -11 -6 11"/></g>
+<g text-anchor="middle" font-family="Arial,sans-serif" font-size="17" fill="white">
+<text x="137" y="54">Sender sees x and z</text><text x="137" y="81">Sends only z</text>
+<text x="421" y="54">Relay sees z</text><text x="421" y="81">Forwards z</text>
+<text x="705" y="54">Listener predicts ½z</text><text x="705" y="81">Target ½z + ¼x</text>
+<g fill="#ffce90"><text x="137" y="193">Sender needs ⅛x</text><text x="421" y="193">Local estimate 0</text><text x="705" y="193">Correction ⅛x</text><text x="420" y="224">The relay cannot reconstruct x from z.</text></g></g></svg></div>
+<figcaption>Balanced example, not a measured run. With no access to x, the relay can discard the request without affecting its own average update. This would erase the sender’s entire reason to change. <a href="DESIGN.md">Calculation</a></figcaption></figure>
+<p>In <a href="../103/report.html">103</a> a learning signal could return after the sender had already updated. Here each unit remembers the relationship between its recent experience and the last packet of corrections it actually received. It uses that relationship only where a correction is missing. Timely replies always take precedence.</p>
+<p>Every unit sees one scalar, keeps four numbers from its previous state and receives four from the preceding site. It rotates the nine inputs, takes the absolute value of one coordinate and rotates again. One output forecasts the next private reading. Four stay and four go to the next site. When a local batch closes, errors go backward through those same operations. A correction is a four-number request for how the transmitted message should have changed to lower later squared error.</p>
+<aside><strong>Two different tests.</strong> First, compress already observed requests and ask which gradients survive. Second, run continuously learning networks that must estimate corrections before they arrive. Only the second test measures performance in use.</aside>
+</section>
+<section id="projection"><h2>A perfect local match can change an earlier lesson</h2>
+<p>In the first test, Span keeps the part of the requests explained by the nine inputs and their copies multiplied by the sign at the fold. Those 18 features cover every immediate change the unit can make to its message by changing either rotation. Least squares therefore leaves the immediate gradients unchanged on the fitted records. The preceding site saw different inputs. Its gradient has no such guarantee.</p>
+<div class="pair"><figure>$thumb<figcaption>Projection on recorded synchronous runs. Squared discrepancy divided by the original squared update norm. Local values round to zero. The previous site differs by 28–29% on this scale.</figcaption></figure><figure>$other<figcaption>Separate live comparison. Mean squared error of the distant forecast, averaged over the last 32 blocks of each controlled visit. Lower is better.</figcaption></figure></div>
+<div class="panel"><h3>Follow a request back one link</h3>
+<div class="controls"><label>Sites<select id="size"></select></label><label>Run<select id="world"></select></label><label>Features<select id="model"></select></label><label>Visit<select id="time"></select></label></div>
+<svg xmlns="http://www.w3.org/2000/svg" id="chart" role="img" width="510" height="163" viewBox="0 0 510 163"></svg>
+<div class="output" id="cap" aria-live="polite"></div>
+<p>The full width represents 100% of the original squared norm. A discrepancy measures change in an update, not the fraction of forecasting ability lost. Size and run also control the comparisons and forecast replay below.</p></div>
+<details><summary>All features and projection intervals</summary>$proj
+<p>For each site in the last 32 blocks of each controlled visit, fit the first 63 requests of each 64-step block on the Global trajectory. Use ordinary least squares without regularization. Compare the residual, its contribution to both local matrix gradients, and that contribution one public step farther back. Omit the first origin for the last calculation. Sum squared norms over sites and blocks before taking the ratio within a visit. Average the three visits within world. Other corrections are held fixed. No diagnostic alters learning.</p></details></section>
+<section id="results"><h2>Imperfect requests still helped prediction</h2>
+<p>At 80 sites, Span reduced distant error from 0.776 to 0.696 compared with dropping missed corrections, and from 0.761 to 0.696 compared with applying the actual late corrections locally. It beat using the public message alone and shifting the returned examples out of alignment. The simpler Input reached 0.692 and RandomPlane reached 0.690. Neither difference from Span was conclusive.</p>
+<p>Span’s estimates of late requests had about <strong>35% more squared error than predicting zero</strong> on their own trajectories. That score penalizes every component on each example. The learner uses sums of those components multiplied by its inputs. Better forecasts can coexist with poor individual estimates. This experiment leaves open how much of the gain comes from estimating a useful direction and how much comes from changing how the population learns together.</p>
+<details open><summary>Late distant forecasts · all ten learners</summary>$score</details>
+<p>Positive differences favor the named reference in the column heading. Each interval uses 20,000 paired resamples of 12 independent worlds, without multiple-comparison adjustment. The sign score counts zero as positive. Visits and repeated groups are averaged within each world.</p>
+<details><summary>What the ten learners receive</summary>
+<p><strong>Span</strong> uses the recorded fold sign and nine inputs. <strong>RandomPlane</strong> replaces the sign with one from a fixed random projection. <strong>Input</strong> uses the nine inputs alone. <strong>Public</strong> uses the four transmitted numbers, their pairwise products including squares, and their cubes. <strong>Shift</strong> misaligns Span’s training labels by half a packet.</p>
+<p><strong>Late</strong> uses each actual late reply to update the two local matrices at the next release using the original recorded computation. It cannot reopen past learning at earlier sites. <strong>Pulse</strong> drops late corrections. <strong>Mute</strong> removes all inter-site corrections. <strong>Global</strong> uses a centrally synchronized 64-step reverse calculation. <strong>Private</strong> predicts from a site’s own current reading with an adaptive gain and offset.</p></details>
+<details><summary>Traffic, timing and cost</summary>$costs
+<p>Sites can release after 32 records on packet arrival and must release at 64. Transit takes a tick. “Missing” counts absent replies when a site learns. “Late pairs” counts the subset subsequently matched. “Capped” is the fraction of estimates shortened to unit norm. Each error ratio compares against zero on that model’s own matched events. The replies can themselves reflect estimates from farther away.</p>
+<p>Packets carry at most 64 four-number replies. Each nonempty packet requires a new ridge fit with identity penalty on 9 or 18 features and four outputs. Retain 66 frames for matching, versus 64 for Pulse. Late also stores a 9 × 9 matrix per frame. All local learners still require bursts of up to 64 reverse steps. The experiment supplies the clock, release thresholds, ring, private targets, derivatives and channel split.</p></details>
+<h3>Which behaviors survived?</h3>
+<p>The ring repeats the <a href="../103/PROTOCOL.md">103 task</a> every 16 sites. The first distant target uses a cue to select between signs four and three links away, all six ticks in the past. Text intervenes before a longer choice at eight and seven links with delays of ten and nine ticks and a cue two ticks back. Handwriting follows, then the first task returns. There are fixed polarities and 10% independent flips. A second task always needs a reading two links away during controlled visits.</p>
+<p>Span improved the short task over Pulse at every size. The long choice remained weak at 0.961–0.971, near the error of predicting zero. First-block error on return exceeded 1.39 at all sizes. Eventual recovery is different from continued use. Text favored Private. Ink benefited at larger sizes, where pixels repeat. There was no clear growth in Span’s advantage over Pulse.</p>
+$scale
+<details><summary>Return, short task, raw visits and lifetime</summary>$returns
+<p>Scale changes above are differences in savings relative to 16 sites. Each life contains 155,648 ticks. No resets or labels. Each controlled visit lasts 768 blocks, each raw visit 64. Learning includes crossings. Scoring excludes the last origin of each visit. The familiar 089 ink slices repeat to fill 48 and 80 sites. These comparisons do not establish new-domain transfer.</p></details>
+<div class="panel"><h3>Inspect each comparison</h3><p>Entry is block one, early is blocks 2–8, late is the final 32. First, Long and Return score the distant site. Text, Ink and Life include all sites. Savings are each row’s error minus Span’s. The selected world follows the controls above.</p>
+<label>Window<select id="window"></select></label>
+<div class="scroll"><table><thead><tr><th>Rule</th><th>MSE</th><th>Saving</th><th>95% interval</th><th>Wins</th><th>This world</th><th>Median</th><th>Worst · world</th></tr></thead><tbody id="values"></tbody></table></div></div>
+</section>
+<section id="replay"><h2>One observation, ten forecasts</h2><p>View the site’s own reading and the forecast issued before its next observation. The two extreme examples are selected at site 0 by the difference between Span and Late. The other two sites show those same times.</p>
+<div class="controls"><label>Visit<select id="visit"></select></label><label>Origin<select id="tick"></select></label><label>Site<select id="who"></select></label></div><div class="output" id="reading"></div>
+<div class="scroll"><table><thead><tr><th>Rule</th><th>Reading</th><th>Forecast</th><th>Target</th><th>Squared error</th></tr></thead><tbody id="samples"></tbody></table></div></section>
+<section><h2>Keep the private evidence, simplify the fit</h2>
+<p>Use Input as the cheaper reference for missing corrections. Span has a useful algebraic property, but that property alone did not yield better live forecasts than the simpler alternatives. A larger question remains. Can the population discover a representation that is useful to a future consumer whose needs were unknown when the message was formed?</p>
+<details><summary>Audit and reconstruction</summary><p>36 jobs and 360 learner histories. Independent checks include reconstructed target addresses and flips, packet dates, ridge fits, late gradients, finite simulations, synchronized projections and the paired intervals. Full replays check the records again. See the <a href="PROTOCOL.md">protocol</a>, <a href="DESIGN.md">derivation</a>, <a href="summary.json">scores</a> and <a href="../../README.md">commands</a>.</p></details></section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><a href="../103/report.html">Previous study</a></footer>
+<script type="application/json" id="records">$data</script>
+<script>const {s,z,names}=JSON.parse(document.getElementById('records').textContent);
+const $$=id=>document.getElementById(id),v=id=>+$$(id).value;
+const choices=(id,items)=>items.forEach((t,i)=>$$(id).add(new Option(t,i)));
+choices('size',[16,48,80]);choices('world',Array.from({length:12},(_,k)=>'World '+(k+1)));
+choices('model',names.slice(0,4));choices('time',['First','Long','Return']);
+choices('window',Object.keys(z[16].windows));choices('who',['Far · site 0','Short · site 6','Cue · site 14']);
+choices('visit',['First','Text','Long','Ink','Return']);choices('tick',['Opening','+63','+64','+511','Final','Largest loss vs Late','Largest win vs Late']);
+$$('size').value=1;$$('window').value=Object.keys(z[16].windows).indexOf('Far late');
+function job(){return 3*v('world')+v('size')}
+function draw(){
+ const a=s[job()],m=v('model'),b=v('time'),data=a.diag[m][b];
+ let h='<title>Residual squared norms after projecting requests</title>';
+ data.forEach((u,i)=>{
+ const y=28+54*i,w=290*u;
+ h+='<text x="8" y="'+y+'">'+['Request','Local update','Previous site'][i]+'</text><rect x="136" y="'+(y-17)+'" width="290" height="20" fill="#d8e8e3"/><rect class="measure" x="136" y="'+(y-17)+'" width="'+w+'" height="20" fill="'+(i==2?'#b84425':'#006e6a')+'"/><text x="502" text-anchor="end" y="'+y+'">'+(100*u).toFixed(2)+'%</text>';
+ });
+ $$('chart').innerHTML=h;
+ $$('cap').textContent=names[m]+' · '+[16,48,80][v('size')]+' sites · world '+(v('world')+1)+' · residual at previous site '+(100*data[2]).toFixed(2)+'%';
+}
+function compare(){
+ const win=Object.keys(z[16].windows)[v('window')],r=z[[16,48,80][v('size')]].windows[win];
+ $$('values').innerHTML=names.map((n,i)=>{
+  const f=r.loss.diff[i],m=f.values[v('world')];
+  return '<tr><th>'+n+'</th><td>'+r.loss.mean[i].toFixed(5)+'</td><td>'+f.mean.toFixed(5)+'</td><td>['+f.lo.toFixed(5)+', '+f.hi.toFixed(5)+']</td><td>'+f.wins+'/12</td><td>'+m.toFixed(5)+'</td><td>'+f.median.toFixed(5)+'</td><td>'+f.worst.toFixed(5)+' · W'+(f.seed+1)+'</td></tr>'
+ }).join('');
+}
+function replay(){
+ const a=s[job()],q=7*v('visit')+v('tick'),j=v('who'),x=a.x[q][j],y=a.y[q][j];
+ $$('reading').textContent='Origin '+a.t[q]+' · current reading '+x.toFixed(4)+' · next reading '+y.toFixed(4);
+ $$('samples').innerHTML=names.map((n,i)=>{
+ const p=a.p[i][q][j];return '<tr><th>'+n+'</th><td>'+x.toFixed(5)+'</td><td>'+p.toFixed(5)+'</td><td>'+y.toFixed(5)+'</td><td>'+((p-y)**2).toFixed(5)+'</td></tr>'
+ }).join('');
+}
+function update(){draw();compare();replay()}
+document.querySelectorAll('select').forEach(el=>el.onchange=update);update();</script></body></html>

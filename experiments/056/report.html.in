@@ -1,0 +1,150 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>056 · Skills after sensor replacement</title>
+<style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.controls label{flex:1;min-width:120px}
+tr[aria-current=true]{background:#e0f0ed;color:var(--teal)}
+#reading,#branch{font-weight:600}.key{display:flex;gap:20px;flex-wrap:wrap;font-weight:600;font-size:15px}
+#map{min-width:620px}#goals{display:flex;gap:8px;flex-wrap:wrap}#goals [aria-pressed=true]{background:#006e6a;color:white}
+@media(max-width:800px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#design">Design</a><a href="#results">Results</a><a href="#inspect">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 056 · 29 December 2026</div>
+<h1>Can a controller keep a skill when every original sensor has retired?</h1>
+<div class="verdict partly">Partly · control survived, feedback depended on the world</div>
+<p class="lead">The original controller could still steer hidden outcomes after four sensor replacements, even when storage became a queue or the reverse. Each replacement learned from a period of overlap. Simply copying the previous message also worked. Using the message to correct fast predictions hurt in queues.</p>
+<div class="pair"><figure>$thumb<figcaption>After four replacements, acting on the six-number message beat doing nothing in all four settings. Horizontal axis is the reduction in squared target error.</figcaption></figure>
+<figure>$alternative<figcaption>The same forecast helped predict the next sensor reading in storage and hurt in queues. Horizontal axis is percent error saved relative to the fast predictor.</figcaption></figure></div>
+<p class="note">Rows show the starting and ending process. Both charts use the last 256 decisions before outcome readings returned. Positive favors the learned message. Whiskers show descriptive 95% paired intervals over 20 seeds.</p></div>
+<section id="design"><div class="kicker">01 / The architectural choice</div><h2>What must a replacement learn?</h2>
+<p>In <a href="../055/report.html">055</a> a controller relied on stable readings of the process between its motors and the desired outcome. Here those readings disappear. A bank of 24 sensors sees noisy mixtures of six hidden levels. Each incoming bank has a different mixture. The controller must keep using its original prediction of how its messages relate to six outcome readings on a panel.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 954 326" role="img" aria-label="A current and incoming bank learn from shared observations. The controller reads six values from one bank and predicts six outcomes. Those predictions guide motor commands.">
+<defs><marker id="ar" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#81e2d3"/></marker><marker id="go" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#ffbc96"/></marker></defs>
+<g stroke="#81e2d3" stroke-width="2" fill="none" marker-end="url(#ar)">
+<path d="M181 130H210V75H240"/><path d="M181 130H210V189H240"/><path d="M437 75H484"/><path d="M334 148V117" stroke-dasharray="5 3"/><path d="M678 75H726"/></g>
+<path d="M830 119V274H92V176" fill="none" stroke="#ffbc96" marker-end="url(#go)" stroke-width="2"/>
+<g stroke="#81e2d3" fill="#204551"><rect x="6" y="86" width="174" height="88" rx="6"/><rect x="242" y="35" width="193" height="80" rx="6" fill="#006e6a"/><rect x="242" y="150" width="193" height="80" rx="6"/><rect x="486" y="35" width="190" height="80" rx="6"/><rect x="728" y="32" width="214" height="85" rx="6" fill="#784933"/></g>
+<g fill="white" font-family="Helvetica,Arial,sans-serif" text-anchor="middle" font-size="18">
+<text x="93" y="123">Six hidden levels<tspan x="93" dy="25">Store or queue</tspan></text>
+<text x="338" y="69">Current bank<tspan x="338" dy="25">24 readings</tspan></text>
+<text x="338" y="184">Incoming bank<tspan x="338" dy="25">24 new readings</tspan></text>
+<text x="581" y="69">Six values<tspan x="581" dy="25">learned from both</tspan></text>
+<text x="835" y="67">Original reader<tspan x="835" dy="25">Predict panel values</tspan></text>
+<text x="630" y="176" fill="#81e2d3">At retirement the incoming bank takes over.<tspan x="630" dy="27">Only the active bank sends a message.</tspan></text>
+<text x="474" y="302" fill="#ffbc96">Use predicted effects to choose six motor commands</text></g></svg></div>
+<figcaption>Schematic. The controller predicts the message under possible actions before observing it. Each completed reading can teach the lower predictor. The upper reader can learn only when the panel is visible.</figcaption></figure>
+<p><strong>Bridge</strong> finds six directions in each bank whose readings predict the other bank. It rotates the new coordinates to match the current sender’s earlier message on the same samples. It then prepares the incoming sender to use that convention. The controller never receives either bank’s private calibration data.</p>
+<p><strong>Copy</strong> starts with the same learned message. Each new sender fits a regression from its own observations to what its predecessor broadcast during their overlap. The map stays fixed while that bank sends. This asks whether repeated discovery of a shared representation adds enough to justify the extra work.</p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Decisions</th><th>Sender</th><th>Learning alongside</th><th>Outcome reader</th></tr></thead><tbody>
+<tr><th>0–1535</th><td>A</td><td>B</td><td>Learns from the panel</td></tr>
+<tr><th>1536–2047</th><td>B</td><td>C</td><td>Panel hidden, motors rewired</td></tr>
+<tr><th>2048–2559</th><td>C</td><td>D</td><td>Both original banks gone</td></tr>
+<tr><th>2560–3071</th><td>D</td><td>E</td><td>Panel still hidden</td></tr>
+<tr><th>3072–3583</th><td>E</td><td>F</td><td>Fourth replacement</td></tr>
+<tr><th>3584–4095</th><td>E</td><td>F</td><td>Panel learning resumes</td></tr>
+</tbody></table></div>
+<p>Each decision requests a high or low reading on every panel channel. The first replacement coincides with a new motor map and a reset of the physical levels in all worlds. Half the worlds also switch between continuous leaky storage and discrete queues. The panel keeps its original signed mixture of level averages. No learner gets the new wiring or the name of the process. Exploration uses random motor signs roughly one quarter of the time.</p>
+<details><summary>Controls, learning and information costs</summary>
+<p>RandomCode keeps six fixed random directions per bank, with whitening and alignment on the same overlap. Broken uses the exact Bridge message but shifts the coordinate order after each replacement. Raw sends all 24 readings in their latest order with no remapping. Clean gets the actual six level averages. Direct predicts the panel from the latest 24 readings, panel history and current commands. Idle sends zeros. Random sends the exploration vector.</p>
+<p>The repeated dense regressions from 055 predict each message from four own values and the six motor commands, then each panel reading from four own values and the completed message. At action time the second stage uses the first stage’s forecast. Each motor sums requests sent backward through the learned slopes and chooses a sign or zero in one pass. The upper fit pauses when outcomes are missing. Missing history is zero-filled. Fits update every 32 examples, with ridge 1 and retention 0.8. Only the Bridge trajectory with exploration continues. Other policies are one-decision interventions at matched states and disturbances.</p>
+<p>Bridge keeps a completed block of 256 paired observations, 12,288 real numbers, to refit two 24-to-6 projections with offsets. It whitens the inputs, takes directions of maximal cross-view correlation and aligns them by orthogonal least squares. The paired fit needs both sets of observations. After initialization Copy needs the incoming 24 readings and six teacher values per example, 7,680 numbers for a block. Both broadcast six real values per decision. Neither discovers the width, pairing, clock or retirement schedule. Dense prediction requires 1,728 moment entries for the two compact stages versus 8,856 for Raw. These counts exclude histories, temporary arrays and fast correction.</p>
+<p>The levels follow the <a href="PROTOCOL.md">registered equations</a>. Motor effects start on the fourth of eight ticks. Each sensor has an independent offset shared within a decision and additional tick noise. The slow message is emitted from completed means. Fast prediction observes the sender’s raw ticks and motor lines. Its correction uses the predicted Bridge values for the executed action on causal replay.</p></details></section>
+<section id="results"><div class="kicker">02 / Evidence</div><h2>The original reader stayed useful</h2>
+<p>Once A and B were gone, Bridge beat idling, direct prediction, raw readings, random directions and the scrambled message. The same held after the fourth replacement and when the evaluator tried all 64 target patterns at decision 3328. Control remained worse than with clean hidden levels.</p>
+<h3>Last 256 hidden decisions with bank E</h3>
+$main
+<p class="note">Mean squared distance to the requested panel values, averaged over six outcomes and then over decisions. Lower is better. Bridge represents its proposed command before exploration. The Actual column in the detailed table includes exploration.</p>
+<figure><div class="key"><span style="color:#006e6a">Bridge</span><span style="color:#56758b">Copy · dashed</span><span style="color:#b84425">Raw</span><span style="color:#61776c">Clean</span></div><div class="scroll">$timeline</div>
+<figcaption>Panel cost per 128 decisions. Letters mark the bank sending to the controller. The shaded period has no panel observations. Raw recovered when panel feedback returned at 3584. Recovery after new teaching is separate from retaining a working message throughout the gap.</figcaption></figure>
+<h3>Was it necessary to rediscover the message?</h3>
+<p>Copy beat Idle and Raw in all primary comparisons. Bridge’s extra benefit was clearest when the process ended in storage. After storage switched to queues, Copy had a small edge at C and the comparison was uncertain at E. The evidence does not justify requiring a fresh shared projection at every handoff.</p>
+$copied
+<p class="note">Copy cost minus Bridge cost. Positive favors Bridge. The registered preference for repeated projection required positive lower limits at both C and E in all four settings.</p>
+<details><summary>Paired transfer tests and process changes</summary>
+<p>Each difference A − B is positive when B had lower cost. Wins count strictly positive seeds. The preservation test required positive lower limits against Idle, Direct, Raw, Broken and RandomCode at late C, late E and on the full set of 64 probes in every setting. We resampled the 20 whole seeds 20,000 times. Intervals are descriptive 95% paired percentiles. Probes share a starting state and are never counted as independent runs.</p>
+$contrast
+<h3>How does switching affect the gain over idling?</h3>$effects
+<p>Within paired seed, subtract the same-process advantage over Idle from the switched-process advantage. Changing process also changes how much a motor can affect a reading. This comparison cannot isolate a pure transfer penalty.</p></details>
+<details><summary>All periods and prediction errors</summary><p>Initial is the last 256 decisions with A. Early and late split each 512-decision hidden visit. Reveal and return split E’s final 512 decisions with feedback restored. Probe uses the same pre-update fit for all 64 sign combinations and repeats unperturbed Bridge under Actual.</p>$costs
+<h3>Forecast error for the command actually executed</h3><p>Mean squared forecast error against panel readings, including evaluator-only measurements while hidden.</p>$forecasts</details>
+<h3>One skill survived better than another</h3>
+<p>At bank E, correcting fast forecasts helped on every seed ending in storage and hurt on every seed ending in queues. This is a failure of the combined forecasting claim. Using the code to guide action and using it to predict the next noisy sensor tick are different tests.</p>
+$quality
+<p class="note">Mean squared next-tick error on the sender’s 24 raw channels. Savings are relative to Fast within seed. Both lifetime and late E lower bounds had to be positive everywhere.</p></section>
+<section id="inspect"><div class="kicker">03 / Interactive replay</div><h2>Follow a message across replacements</h2>
+<p>Choose a world and moment. Every controller gets the same starting levels, goal and disturbances at that decision. Only Clean sees the true level means. The replay includes panel readings even when the learner could not see them.</p>
+<aside>At the first handoff in Store → Queue, seed 85600, Bridge cost 0.6615 versus 0.6148 for idling. The lower predictor had yet to learn the new wiring. <button type="button" id="fail">Show failure</button></aside>
+<div class="panel"><div class="controls">
+<label>Process<select id="world"><option value="StoreSame">Store → Store</option><option value="StoreCross">Store → Queue</option><option value="QueueSame">Queue → Queue</option><option value="QueueCross">Queue → Store</option></select></label>
+<label>Seed<select id="seed"></select></label>
+<label>Decision<select id="moment"><option value="0">1535 · last A</option><option value="1">1536 · first B</option><option value="2">2048 · first C</option><option value="3">2304 · late C</option><option value="4">2560 · first D</option><option value="5">3072 · first E</option><option value="6" selected>3328 · late E</option><option value="7">3583 · last hidden</option><option value="8">3584 · reveal</option><option value="9">4095 · end</option></select></label>
+<label>Method<select id="method"></select></label></div>
+<p id="reading" aria-live="polite"></p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Method</th><th>Motor commands in order</th><th>Active</th><th>Panel cost</th></tr></thead><tbody id="methods"></tbody></table></div>
+<p class="note">+ pushes, − pulls and · idles. Actual shows the command that continued. Idle, Random and Actual show the Bridge forecast for their respective commands.</p>
+<div class="scroll"><svg id="map" role="img" aria-label="Predicted and realized panel readings against the requested goals"></svg></div>
+<div class="key"><span style="color:#006e6a">● Prediction</span><span style="color:#b84425">◆ Outcome</span><span>│ Goal</span></div>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Panel</th><th>Goal</th><th>Prediction</th><th>Outcome</th></tr></thead><tbody id="rows"></tbody></table></div>
+<details><summary>Sensor inputs and the message that came next</summary>
+<p>Before choosing the command the sender has its previous message and the controller has the requested target. The first table shows the message forecast for the executed action and the six values actually emitted afterward. Coordinates can represent mixtures of many levels.</p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Coordinate</th><th>Previous Bridge</th><th>Bridge forecast</th><th>Bridge emitted</th><th>Copy emitted</th><th>RandomCode</th></tr></thead><tbody id="code"></tbody></table></div>
+<p>The previous raw mean may belong to the outgoing bank. The next columns give the first tick predictions and actual reading under the executed command.</p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Channel</th><th>Previous mean</th><th>Fast</th><th>Corrected</th><th>Observed tick 1</th></tr></thead><tbody id="fast"></tbody></table></div></details>
+<h3>Try a different goal at decision 3328</h3>
+<p>Toggle each target high or low. These 64 one-decision tests use the world and seed above, always with bank E, the same disturbances and a hidden panel. No test changes the next one.</p>
+<div id="goals"></div><p id="branch" aria-live="polite"></p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Method</th><th>Panel cost</th><th>Cost saved over idle</th></tr></thead><tbody id="branches"></tbody></table></div></div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep overlap as a way to preserve meaning</h2>
+<p>The old outcome reader could still act on a learned representation after every original observer was gone. Retain overlap-based transfer and Copy as the simpler handoff. Copy inherited Bridge’s initial representation, so this experiment cannot establish whether initial discovery can also be skipped. Both variants require synchronized views of the same hidden process.</p>
+<p>The controller had time to learn the new motor map from sensor readings while the outcome was absent. It did not immediately master new physics. Both environments have the same dimension, actuator interface and signed outcome map. We supplied a six-coordinate bottleneck and the paired observation schedule. There is no demonstration of discovering which observers correspond, deciding the width or transferring to an unrelated outcome.</p>
+<details><summary>Audit and reproduction</summary><p>All 80 runs were retained. Independent reconstruction checked sensor mixing, projections with a different whitening method, commands, physical alternatives, feedback and paired scores. Adding 100 to all hidden outcomes left every decision, message and prediction unchanged. The initial verifier assumed exploration was disabled at the probe time. It now matches the factual choice to Random on exploration decisions. No simulation or criterion changed.</p>
+<p><a href="PROTOCOL.md">Protocol</a> · <a href="summary.json">Measurements</a> · <a href="../../README.md">Reproduction</a> · <a href="../../EVIDENCE.md">Cumulative evidence</a></p></details></section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><a href="#inspect">Replay a decision ↑</a></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const el=k=>document.getElementById(k), data=JSON.parse(el('data').textContent);
+const options=(id,list)=>list.forEach(s=>el(id).add(new Option(s,s)));
+options('seed',Object.keys(data.records.StoreSame));options('method',data.names);
+const fmt=v=>v.toFixed(4), row=(name,vals,active=false)=>'<tr aria-current="'+active+'"><th scope="row">'+name+'</th>'+vals.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+function show(){
+ const record=data.records[el('world').value][el('seed').value],a=record.moments[el('moment').value],k=el('method').selectedIndex;
+ const N=a.goal.length;
+ const cost=i=>a.out[i].reduce((s,v,j)=>s+(v-a.goal[j])**2,0)/N;
+ el('reading').textContent='Decision '+a.time+' · '+data.names[k]+' · '+(a.time>=1536&&a.time<3584?'hidden':'visible')+' · '+('bank '+a.bank)+(a.explore?' · explored':'')+' · panel cost '+fmt(cost(k));
+ el('methods').innerHTML=data.names.map((name,i)=>row(name,['<code>'+a.act[i].map(z=>z===0?'·':z>0?'+':'−').join(' ')+'</code>',a.act[i].filter(Boolean).length,fmt(cost(i))],i===k)).join('');
+ const limit=Math.max(1,Math.ceil(Math.max(...a.out[k].map(Math.abs),...a.pred[k].map(Math.abs))*2)/2);
+ const xx=x=>364+x*299/limit, height=31*N+44;
+ el('map').setAttribute('viewBox','0 0 700 '+height);
+ let svg='<g fill="#122e38" font-size="14" font-family="Helvetica,Arial,sans-serif">';
+ for(const v of [-limit,-limit/2,0,limit/2,limit])svg+='<path d="M'+xx(v)+' 23V'+(height-12)+'" stroke="'+(v?'#e0e6e1':'#a4b4ae')+'"/><text x="'+xx(v)+'" y="16" text-anchor="middle">'+v+'</text>';
+ el('rows').innerHTML=a.goal.map((g,i)=>{
+  const y=39+i*31,p=xx(a.pred[k][i]),z=xx(a.out[k][i]);
+  svg+='<text x="8" y="'+(y+5)+'">P'+(i+1)+'</text><path d="M'+p+' '+y+'H'+z+'" stroke="#adbcb8" stroke-width="3"/>';
+  svg+='<path d="M'+xx(g)+' '+(y-10)+'v20" stroke="#122e38" stroke-width="2"/>';
+  svg+='<circle cx="'+p+'" cy="'+y+'" r="6" fill="#006e6a"/><path d="M'+z+' '+(y-5)+'l5 5 -5 5 -5 -5Z" stroke="white" fill="#b84425"/>';
+  return row(i+1,[g,fmt(a.pred[k][i]),fmt(a.out[k][i])]);
+ }).join('');
+ el('map').innerHTML=svg+'</g>';
+ el('fast').innerHTML=a.fast.map((v,i)=>row(i+1,[a.last[i],...v,a.tick[i]].map(fmt))).join('');
+ el('code').innerHTML=a.previous.map((v,i)=>row(i+1,[v,a.chosen[i],...a.code.map(c=>c[i])].map(fmt))).join('');
+ branch();
+}
+let mask=0;
+function branch(){
+ const record=data.records[el('world').value][el('seed').value],cost=record.probe[mask];
+ [...el('goals').children].forEach((button,i)=>{
+   const low=(mask>>i)&1;
+   button.textContent='P'+(i+1)+(low?' −0.7':' +0.7');
+   button.setAttribute('aria-pressed',String(!low));
+ });
+ el('branch').textContent='Target pattern '+(mask+1)+' of 64 · Bridge cost '+fmt(cost[0]);
+ el('branches').innerHTML=data.names.slice(0,9).map((m,j)=>row(m,[fmt(cost[j]),fmt(cost[7]-cost[j])],j===el('method').selectedIndex)).join('');
+}
+for(let i=0;i<6;i++){
+ const button=document.createElement('button');
+ button.type='button';button.onclick=()=>{mask^=1<<i;branch()};el('goals').appendChild(button);
+}
+document.querySelectorAll('select').forEach(x=>x.addEventListener('change',show));
+el('fail').onclick=()=>{el('world').value='StoreCross';el('seed').value='85600';el('moment').value=1;el('method').value='Bridge';show()};
+show();
+</script></body></html>

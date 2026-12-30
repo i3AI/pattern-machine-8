@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 312" width="520" height="312" role="img">
+<title>Teaching paths reaching the far source</title><rect width="520" height="312" rx="7" fill="#f0f5f2"/>
+<g font-family="Helvetica,Arial,sans-serif" font-size="16" fill="#122e38">
+<text x="18" y="29" font-weight="bold" font-size="18">Teaching paths reaching the far source</text><text x="17" y="66">16 · Pulse</text>
+<rect x="189" y="50" width="244" height="21" fill="#dce7e2"/>
+<rect x="189" y="50" width="50.385" height="21" fill="#006e6a"/>
+<text x="501" y="66" text-anchor="end">20.6%</text><text x="17" y="106">16 · Permute</text>
+<rect x="189" y="90" width="244" height="21" fill="#dce7e2"/>
+<rect x="189" y="90" width="0.000" height="21" fill="#b84425"/>
+<text x="501" y="106" text-anchor="end">0.0%</text><text x="17" y="146">48 · Pulse</text>
+<rect x="189" y="130" width="244" height="21" fill="#dce7e2"/>
+<rect x="189" y="130" width="7.279" height="21" fill="#006e6a"/>
+<text x="501" y="146" text-anchor="end">3.0%</text><text x="17" y="186">48 · Permute</text>
+<rect x="189" y="170" width="244" height="21" fill="#dce7e2"/>
+<rect x="189" y="170" width="0.417" height="21" fill="#b84425"/>
+<text x="501" y="186" text-anchor="end">0.2%</text><text x="17" y="226">80 · Pulse</text>
+<rect x="189" y="210" width="244" height="21" fill="#dce7e2"/>
+<rect x="189" y="210" width="30.706" height="21" fill="#006e6a"/>
+<text x="501" y="226" text-anchor="end">12.6%</text><text x="17" y="266">80 · Permute</text>
+<rect x="189" y="250" width="244" height="21" fill="#dce7e2"/>
+<rect x="189" y="250" width="1.042" height="21" fill="#b84425"/>
+<text x="501" y="266" text-anchor="end">0.4%</text></g></svg>

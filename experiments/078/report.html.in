@@ -1,0 +1,117 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>078 · Transfer on the first choice</title>
+<style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.pair figure{min-width:0}
+.controls label{flex:1;min-width:134px}.controls select{width:100%;padding-inline:5px}.controls .wide{min-width:212px}
+fieldset{border:1px solid var(--line);border-radius:6px;padding:10px 16px;margin:16px 0}
+fieldset label{display:inline-block;margin-right:14px}input[type=checkbox]{width:auto;accent-color:var(--teal)}
+#facts,#values{font:14px/1.7 var(--mono);overflow-wrap:anywhere}
+#rows tr[aria-current=true]{background:var(--pale);font-weight:600}#choices{min-width:690px}
+@media(max-width:850px){.pair{grid-template-columns:1fr;gap:0}.panel{padding:12px}}
+</style></head><body>
+<header><a href="../../index.html#experiments" class="brand">← Pattern Machine 8</a><nav><a href="#loop">Learning</a><a href="#findings">Evidence</a><a href="#inspect">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 078 · 29 December 2026</div>
+<h1>Can experience with one object help on the first choice for another?</h1>
+<div class="verdict partly">Partly held · transfer depends on the comparison</div>
+<p class="lead">A slow forecast improved first choices over recent memory in all four settings. With 24 families, the combined learner did about as well as the current cue alone. On new objects a mistaken memory could cancel the benefit of a useful forecast.</p>
+<div class="pair"><figure>$thumb<figcaption>Direct combines the cue, one retrieved visit and a slow forecast. Recent lacks the slow forecast. Local uses only the cue. These are first decisions during sensor replacement in the Shared world.</figcaption></figure>
+<figure>$alt<figcaption>Exploratory intervention. Silence one contribution to Direct for a single choice. Positive means the contribution helped. Visits hurt on first choices and helped on third or later visits.</figcaption></figure></div>
+<p class="note">Rows give the initial stream and number of memory slots. Eight slots accompany six families and 32 accompany 24. Positive savings mean less regret, the best available payoff minus the chosen payoff. Brackets and whiskers are descriptive 95% intervals across 20,000 paired resamples of 12 whole seeds. Conditions reuse draws.</p></div>
+<section id="loop"><div class="kicker">01 / Learning</div><h2>A familiar effect in an unfamiliar object</h2>
+<p>Imagine two devices that respond alike to one movement but differ on another. Can the first device teach the learner anything useful about the second? In <a href="../077/report.html">077</a> new objects had independent consequences. Here we pair two worlds with the same movements, sensors, cues and options.</p>
+<div class="score"><div><span class="tag">Shared</span><strong>One family</strong>Objects in the same family respond to one common movement direction. They also share a persistent contribution to payoff.</div><div><span class="tag">Private</span><strong>One individual</strong>The same movement resemblance remains. Each individual now has its own independent persistent contribution.</div></div>
+<p>Every 12 movements the learner chooses among eight action vectors. Payoff is the chosen vector’s dot product with a hidden target. That target adds half a visible cue, the persistent contribution, the last visit’s content and noise. On a first visit an unpredictable value replaces the last content. Only the scalar payoff of the chosen action teaches the learner.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 976 324" role="img" aria-label="Direct uses one movement query for a slow forecast and a recent episode. Both contribute to the fast reader. Chosen payoff teaches both forecasts.">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#8ce4d5"/></marker></defs>
+<g fill="#204754" stroke="#8ce4d5"><rect x="10" y="113" width="160" height="78" rx="9"/><rect x="214" y="113" width="166" height="78" rx="9"/><rect x="438" y="25" width="202" height="78" rx="9" fill="#006e6a"/><rect x="438" y="194" width="202" height="78" rx="9"/><rect x="701" y="113" width="151" height="78" rx="9" fill="#78482e"/></g>
+<g fill="white" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="17">
+<text x="90" y="144">Work movement</text><text x="90" y="168">Sensor response</text>
+<text x="297" y="144">Movement effect</text><text x="297" y="168">36 values</text>
+<text x="539" y="56">Slow prediction</text><text x="539" y="80">Across individuals</text>
+<text x="539" y="225">Recent memory</text><text x="539" y="249">One past visit</text>
+<text x="777" y="144">Fast reader</text><text x="777" y="168">Eight scores</text>
+<g fill="#8ce4d5"><text x="777" y="58">Current cue</text><text x="924" y="156">Choice</text><text x="781" y="307">One payoff teaches both fits</text></g></g>
+<g stroke="#8ce4d5" stroke-width="2" fill="none" marker-end="url(#arrow)"><path d="M170 152H214"/><path d="M380 152H408V64H438"/><path d="M408 152V233H438"/><path d="M640 64H672V137H701"/><path d="M640 233H672V168H701"/><path d="M777 72V113"/><path d="M852 152H888"/><path d="M924 170V282H777V191"/><path d="M924 138V11H539V25"/></g></svg></div>
+<figcaption>Schematic. A slow prediction supplies an expectation to a fast decision. A recent episode contributes independent evidence. Roles, time scales and wiring are supplied. No object, visit or family labels reach Direct.</figcaption></figure>
+<h3>Two ways of learning what generalizes</h3>
+<p><strong>Direct</strong> estimates how the last 16 movements map to sensor responses and back. It normalizes the resulting six by six matrix. A slow fit learns the payoff of an action from all products between its eight coordinates and the 36 movement values. This sends the reader an eight-number prediction before each choice.</p>
+<p><strong>Centers</strong> replaces those 36 values with a single active slot for the nearest of 36 learned centers. The first 36 queries start the centers. The winner moves 5% toward each later query and is normalized again. <strong>Fixed</strong> keeps the starting centers. <strong>Given</strong> gets the true family in place of the learned slot. All four have 288 slow coefficients.</p>
+<p>The fast reader fits the influence of the current cue, the slow forecast and retrieved content. The memory coefficient depends quadratically on match similarity. Both time scales use local ridge regression from chosen outcomes. The slow fit retains .98 of its accumulated evidence every 64 decisions and the reader retains .8. Learning never resets.</p>
+<details><summary>What was supplied and what it costs</summary>
+<p>In each life 73,728 movements give 6,144 decisions. At 2,048 the sensor frame begins changing each encounter, with an additional rotation before unequal gains of 1.6 and .55. The stream switches between four positions around a circle and eight samples of a tone, and between linear and saturating movement responses. At 4,096 starting conditions return. Each family has one fixed random motor direction. Each individual has a second, orthogonal direction. All persistent contributions are standard Gaussian eight-vectors.</p>
+<p>Every 16–36 movements an encounter ends independently of decision time. Half the arrivals attempt a return from four through four times the slot count in encounters back, weighted by prior tag alignment with a rotating context. Content is the previous visit’s clean sum divided by square root duration. Current observations are noisy. The learner receives no timing marker. It uses <a href="../076/report.html">changes in predicted responses</a> to cut records, admits them after 20 more movements, and stores the most recent 8 or 32. It searches them all. A cosine of .65 admits a match. The first query has only 12 movements. The worker from 075 uses 64 decisions of random calibration and then varies movements while predicting the required work output. All work costs include startup.</p>
+<p>Each direct slow fit stores a 289 by 289 joint moment matrix and solves a dense 288-variable system every block. The one-hot variants store 36 matrices of nine by nine and solve 36 eight-variable systems. Centers also compares 36 vectors of length 36. Equal coefficient counts hide a substantial difference in computation. Each fast fit uses six by six moments. The vectorized simulator retains the full history for auditing, with only bounded state accessible during inference. Family count, available slots and return delays all change together. These comparisons cannot isolate a scaling law.</p></details></section>
+<section id="findings"><div class="kicker">02 / Evidence</div><h2>The upper forecast transferred before the first payoff</h2>
+<p>First means the first decision ever made for an individual, with 1–12 movements from its current encounter. Unless specified otherwise, conditional comparisons cover the middle third with sensor replacement. A row labeled “A vs B” gives B’s regret minus A’s. Delay substitutes the upper input from 64 decisions earlier while keeping current evidence and fitted weights. Difference subtracts the Private advantage over Recent from the Shared advantage.</p>
+$primary
+<p>Direct passed all three comparisons at both loads. Giving the true family was much more useful. Centers lost much of its advantage with 24 families. At that load both intervals for the difference between worlds included zero.</p>
+<h3>How much evidence was available?</h3>
+<p>Short means 1–6 current movements and Long means 7–12. New includes the entire first visit. AllFirst includes first choices throughout the life. With little current evidence the query can mostly describe the previous object.</p>$aperture
+<p>Direct saved .189–.206 over Recent with six families and .048–.061 with 24. On the same first choices, its advantage over the cue alone fell from about .14 to near zero. The cue comparison is an additional interpretation of the planned scores.</p>
+<h3>Did earlier capabilities survive?</h3>
+<p>DOnly and COnly train without episodes. Updated covers third and later visits. The predeclared limit on extra lifetime regret in Private was .05. Direct stayed inside it, although the extra forecast had a small average cost in every Private setting.</p>$agg
+<p>Direct still gained .108–.161 on updated visits versus DOnly. Centers failed the general first-choice test and did not beat both Direct and Fixed. Keep Direct as the working mechanism. Its cost remains a reason to keep sparse alternatives in view.</p>
+<details><summary>Continuity and recovery</summary><p>Early windows cover 128 choices after a switch. DOld and COld use both fitted maps frozen just before Change on live inputs. For COld the centers continue moving. In the final four rows negative values favor the original maps.</p>$cont</details>
+<h3>What would change if one message were missing?</h3>
+<aside><strong>Exploratory comparison after scoring.</strong> Remove one contribution for one decision. Keep the issued weights, all past actions and the rest of the life fixed. Positive values show the gain from having that contribution.</aside>$mute
+<p>The slow signal helped on first choices in Shared. The retrieved visit hurt on average in every setting. On later visits both helped. In Private the slow signal offered little, even though objects still resembled one another.</p>
+<details><summary>Counts, costs and all policy scores</summary><p>Mean decisions per life, including startup. Updated is a subset of Repeat. Paired worlds share timing. No empty groups.</p>$counts
+<p>Each policy cell gives mean regret, received payoff and mean squared forecast error for the chosen action. For the first six policies it also gives the mean learned coefficient on the upper forecast. Work loss is summed squared error per decision. Energy sums squared movement length. Retrieval rate describes the common search before any ablation. Delay and Old are evaluator comparisons that never teach.</p>$detail</details>
+<p class="note">All 48 paired histories retained, 96 lives in total. See <a href="PROTOCOL.md">protocol</a>, <a href="summary.json">planned results</a> and <a href="diagnosis.json">interventions</a>.</p></section>
+<section id="inspect"><div class="kicker">03 / Replay</div><h2>Which message changed the choice?</h2>
+<p>Switch between paired worlds on the same object and movements. Remove a message to see the choice that would follow from the remaining scores. The table always shows recorded decisions with all available messages.</p>
+<div class="panel"><div class="controls">
+<label>Stream · slots<select id="setting"></select></label><label>Seed<select id="seed"></select></label>
+<label>World<select id="world"><option value="0">Shared</option><option value="1">Private</option></select></label>
+<label class="wide">Decision<select id="example"></select></label><label>Policy<select id="model"></select></label></div>
+<fieldset><legend>Include in this choice</legend><label><input type="checkbox" id="slow" checked> Slow forecast</label>
+<label><input type="checkbox" id="episode" checked> Retrieved visit</label></fieldset>
+<p id="focus" class="output" aria-live="polite"></p><p id="facts"></p>
+<figure><div class="scroll"><div id="choices"></div></div>
+<figcaption>Each column is a possible action. Three rows show the signed contributions on the same scale. The last row compares the resulting forecast (teal circle) with the available payoff (orange diamond). Shading marks the choice in this replay. Only the recorded choice taught the policy.</figcaption></figure>
+<details><summary>Inspect the numbers behind this choice</summary><p id="values"></p></details>
+<div class="scroll"><table id="rows" class="diagnostic"><thead><tr><th>Policy</th><th>Action</th><th>Predicted</th><th>Payoff</th><th>Regret</th></tr></thead><tbody></tbody></table></div>
+<p class="note">All examples come from Change. Middle examples use the middle eligible decision in time. The other examples maximize the indicated Shared payoff difference between Direct and Recent, Local or DOnly. Private uses exactly the same times. Family and visit labels are shown for evaluation. Given alone receives family identity.</p></div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep the slow prediction and the episode</h2>
+<p>One learned expectation traveled between individuals and survived a sensor change. A particular earlier visit still mattered on returns. This is evidence for sharing prediction across experiences. It leaves open how a learner can discover what makes individuals related when they lack an obvious common movement effect.</p>
+<p>The stronger result came from the continuous movement description. It uses a dense fit and supplied coordinates. The next architectural question is how to learn what evidence belongs together when relationships must be inferred from consequences.</p></section>
+</main><footer><a href="../../index.html#experiments">← All experiments</a><a href="../../README.md">Reproduction</a><a href="../../EVIDENCE.md">Decision record</a></footer>
+<script id="data" type="application/json">$data</script><script>
+const D=JSON.parse(document.getElementById('data').textContent),el=k=>document.getElementById(k),val=k=>+el(k).value;
+const options=(k,names)=>el(k).replaceChildren(...names.map((t,i)=>new Option(t,i)));
+options('setting',D.labels);options('seed',Array.from({length:12},(_,i)=>87800+i));options('model',D.models);
+const group=()=>Object.values(D.cases)[val('setting')][val('seed')];
+function reset(){
+ const j=val('example');options('example',group().map(r=>r.label+' · '+r.t));el('example').value=j;
+}
+const fmt=v=>v.toFixed(4),vec=a=>a.map(fmt).join('  '),best=a=>a.indexOf(Math.max(...a));
+function sum(parts,flags){return parts[0].map((x,i)=>x+Number(flags[0])*parts[1][i]+Number(flags[1])*parts[2][i])}
+function draw(){
+ const r=group()[val('example')],z=r.worlds[val('world')],m=val('model'),parts=z.parts[m],y=z.actual;
+ const keep=[el('episode').checked,el('slow').checked],p=sum(parts,keep),j=best(p),c=z.choice[m];
+ el('focus').textContent=D.models[m]+' · decision '+r.t+' · recorded action '+(c+1)+' · replay action '+(j+1)+' · replay regret '+fmt(Math.max(...y)-y[j]);
+ el('facts').textContent='Visit '+r.visit+' · '+r.ticks+' current movements · family '+(r.family+1)+' · winning adaptive center '+(r.slot+1)+' · '+(r.match.length?'available record ['+r.match.join(', ')+') · cosine '+fmt(r.sim):'no accepted match');
+ el('values').innerText=['Cue   '+vec(r.cue),'Retrieved   '+vec(r.mem),'Upper prediction   '+vec(z.upper[m]),'Movement query   '+vec(r.query),...r.actions.map((a,i)=>'Action '+(i+1)+'   '+vec(a))].join('\n');
+ const scale=30/Math.max(1,...[...p,...y,...parts.flat()].map(Math.abs)),x=i=>147+82*i;
+ let s='<svg viewBox="0 0 770 368" role="img" aria-label="Action contributions, predictions and payoffs"><rect x="'+(x(j)-32)+'" y="5" width="64" height="352" fill="#e7eeea" rx="8"/><g font-size="14" fill="#122e38" font-family="Arial,sans-serif">';
+ ['Cue','Visit','Slow','Total'].forEach((name,l)=>{
+   const cy=47+82*l,on=l===0||l===3||keep[l-1];
+   s+='<text x="8" y="'+(cy+5)+'">'+name+(on?'':' off')+'</text><path d="M107 '+cy+'H762" stroke="#abc1ba"/>';
+   for(let i=0;i<8;i++){
+     const a=x(i),b=cy-scale*(l===3?p[i]:parts[l][i]);
+     if(l<3)s+='<path d="M'+a+' '+cy+'V'+b+'" stroke="'+['#536f94','#b84425','#006e6a'][l]+'" opacity="'+(on?1:.13)+'" stroke-width="16"/>';
+     else{
+       const e=cy-scale*y[i];
+       s+='<path d="M'+a+' '+b+'V'+e+'" stroke="#122e38"/><circle cx="'+a+'" cy="'+b+'" r="6" fill="#006e6a"/><path d="M'+a+' '+(e-5)+'l5 5 -5 5 -5 -5Z" fill="#b84425"/><text text-anchor="middle" x="'+a+'" y="349">'+(i+1)+'</text>';
+     }
+   }
+ });
+ el('choices').innerHTML=s+'<text x="8" y="349">Action</text><text x="8" y="18">±'+(30/scale).toFixed(2)+'</text></g></svg>';
+ el('rows').tBodies[0].innerHTML=D.models.map((label,i)=>{
+   const b=z.choice[i],q=sum(z.parts[i],[true,true]);
+   return '<tr aria-current="'+(i===m)+'"><th scope="row">'+label+'</th>'+[b+1,fmt(q[b]),fmt(y[b]),fmt(Math.max(...y)-y[b])].map(t=>'<td>'+t+'</td>').join('')+'</tr>';
+ }).join('');
+}
+for(const k of ['setting','seed'])el(k).addEventListener('change',reset);
+document.querySelectorAll('select,input').forEach(e=>e.addEventListener('change',draw));reset();draw();
+</script></body></html>

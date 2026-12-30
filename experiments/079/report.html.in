@@ -1,0 +1,115 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>079 · A second use for a prediction</title>
+<style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.pair figure{min-width:0}
+.controls label{flex:1;min-width:134px}.controls select{width:100%;padding-inline:5px}.controls .wide{min-width:212px}
+fieldset{border:1px solid var(--line);border-radius:6px;padding:10px 16px;margin:16px 0}
+fieldset label{display:inline-block;margin-right:14px}input[type=checkbox]{width:auto;accent-color:var(--teal)}
+#facts,#values{font:14px/1.7 var(--mono);overflow-wrap:anywhere}
+#rows tr[aria-current=true]{background:var(--pale);font-weight:600}#choices{min-width:690px}
+@media(max-width:850px){.pair{grid-template-columns:1fr;gap:0}.panel{padding:12px}}
+</style></head><body>
+<header><a href="../../index.html#experiments" class="brand">← Pattern Machine 8</a><nav><a href="#loop">Learning</a><a href="#findings">Evidence</a><a href="#inspect">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 079 · 29 December 2026</div>
+<h1>Can a prediction learned for one purpose accelerate learning another?</h1>
+<div class="verdict not">Did not hold · keep movement evidence available</div>
+<p class="lead">The old forecast helped a new learner more than a random compression with six families. It gave no reliable head start over the underlying movement evidence. With 24 families, the learner using that evidence made better choices on new individuals in both stream orders.</p>
+<div class="pair"><figure>$thumb<figcaption>Measured in the Linked world. The new-individual comparison counts first decisions during the first 1,536 choices. Negative values favor Raw, which receives the full movement description. Rows show initial content and number of families.</figcaption></figure>
+<figure>$alt<figcaption>Exploratory test. Give separate readers every clean target during training. On first visits to held-out individuals, movement evidence still wins in both periods. These readers never direct the ongoing learner.</figcaption></figure></div>
+<p class="note">Regret is the best available payoff minus the payoff received. Whiskers and brackets are descriptive 95% percentile intervals from 20,000 paired resamples of 12 whole lives per setting. Settings share draws. A mean near zero with an interval spanning zero leaves the comparison unresolved.</p></div>
+<section id="loop"><div class="kicker">01 / Learning</div><h2>Same objects, different consequences</h2>
+<p>Suppose moving a tool tells you how it will behave. Can the prediction you learned for that purpose also teach you which grip to use? Here, the two tasks depend on the same families of objects, but their payoffs are drawn independently. The learner must discover the new relationship from scarce feedback.</p>
+<p>In <a href="../078/report.html">078</a> a slow prediction from movement effects helped on unfamiliar individuals. That controller keeps working. It moves an object, observes the sensor response and uses the last 16 movements to estimate how movement maps into sensation and back. The 36 numbers describing that effect are the input to its slow predictor.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 980 314" role="img" aria-label="An ongoing source controller supplies its movement evidence to Raw and its forecast to Reuse. Two separate readers choose actions and learn from sparse feedback.">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#8ce4d5"/></marker></defs>
+<g fill="#204754" stroke="#8ce4d5"><rect x="14" y="47" width="188" height="75" rx="9"/><rect x="282" y="47" width="192" height="75" rx="9" fill="#006e6a"/><rect x="574" y="47" width="199" height="75" rx="9"/><rect x="14" y="194" width="188" height="75" rx="9" fill="#354f71"/><rect x="282" y="194" width="192" height="75" rx="9" fill="#006e6a"/><rect x="574" y="194" width="199" height="75" rx="9" fill="#78482e"/></g>
+<g fill="white" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="17">
+<text x="108" y="77">Movement effects</text><text x="108" y="101">36 values</text>
+<text x="378" y="77">Slow forecast</text><text x="378" y="101">8 values</text>
+<text x="674" y="77">Original reader</text><text x="674" y="101">Cue + recent visit</text>
+<text x="108" y="224">Raw</text><text x="108" y="248">148 coefficients</text>
+<text x="378" y="224">Reuse</text><text x="378" y="248">36 coefficients</text>
+<text x="674" y="224">New decisions</text><text x="674" y="248">6 options each</text>
+<g fill="#8ce4d5"><text x="877" y="77">Original payoff</text><text x="877" y="101">Every choice</text>
+<text x="877" y="224">New payoff</text><text x="877" y="248">8 of every 64</text></g></g>
+<g stroke="#8ce4d5" stroke-width="2" fill="none" marker-end="url(#arrow)"><path d="M202 84H282"/><path d="M474 84H574"/><path d="M773 84H800"/><path d="M877 55V18H378V47"/><path d="M673 18V47"/><path d="M108 122V194"/><path d="M378 122V194"/><path d="M202 230H240V157H620V194"/><path d="M474 232H574"/><path d="M773 232H800"/><path d="M877 261V296H108V269"/><path d="M378 296V269"/></g></svg></div>
+<figcaption>Schematic. Raw and Reuse are alternative consumers. Each sees the same new options. Each normally learns only from its own chosen payoff. The new task cannot alter the original controller.</figcaption></figure>
+<h3>What is shared?</h3>
+<p>Objects in a family share one motor direction. Each object has a second direction of its own. The original task values a family trait, a current cue and the content of a previous visit. Its slow forecast is an eight-number expectation, formed before the original reader combines it with a particular episode. The second task values a new four-number trait. Each of six new actions pays its dot product with this trait plus projected noise. No action from the first task is reused.</p>
+<p>After 2,048 original choices, a new reader starts with zero weights. Each 64-choice block supplies eight randomly placed outcomes. The reader predicts payoff from products between the message and the action, plus the action alone. It learns by the same local ridge rule as the slow predictor. All decisions count, including those with no feedback.</p>
+<figure><div class="scroll"><svg viewBox="0 0 970 182" role="img" aria-label="Families predict the new consequence for 1536 choices, stop for 1024 and regain relevance for 1536. The sensor returns halfway through the break.">
+<g font-family="Arial,sans-serif" font-size="16" fill="#122e38">
+<text x="4" y="54">Linked</text><text x="4" y="107">Unrelated</text>
+<rect x="112" y="28" width="312" height="41" rx="4" fill="#006e6a"/><rect x="424" y="28" width="208" height="41" fill="#9b482e"/><rect x="632" y="28" width="312" height="41" rx="4" fill="#006e6a"/><rect x="112" y="81" width="832" height="41" rx="4" fill="#9b482e"/>
+<g fill="white" text-anchor="middle"><text x="268" y="54">Motor family</text><text x="528" y="54">Other group</text><text x="788" y="54">Motor family returns</text><text x="335" y="107">Other group throughout</text></g>
+<path d="M528 17V28M528 69V126" stroke="#122e38" stroke-dasharray="4 3"/><g text-anchor="middle"><text x="528" y="14">Original sensors return</text><text x="112" y="145">0</text><text x="424" y="145">1,536</text><text x="528" y="145">2,048</text><text x="632" y="145">2,560</text><text x="944" y="145">4,096</text><text x="528" y="174">New-task choice</text></g></g></svg></div>
+<figcaption>Supplied schedule. The unrelated grouping assigns each individual to an independent random group. The two worlds have identical new targets during the break. Learners receive no switch signal.</figcaption></figure>
+<details><summary>Controls, resources and prior structure</summary>
+<p>Reuse gets the live forecast. Frozen gets the current movement input through the source map frozen at attachment. Private uses the corresponding live map from a separate source whose trait is individual-specific. Random uses a fixed orthonormal projection to eight values. Raw receives all 36 movement values. Matched uses Raw’s inputs and trains on exactly the choices and outcomes Reuse experienced. Blank gets only the common action features. Given receives the current true group. Old uses the Reuse reader frozen just before the break with current live inputs.</p>
+<p>The source has 6,144 decisions every 12 movements. At 2,048 the initial stream changes between circular positions and tone samples. The sensor response switches between linear and saturating, with new frames and a rotation before unequal gains on each encounter. The original conditions return at 4,096. Visits last 16–36 movements. Unmarked changes in movement effects determine records. The reader can use the newest 8 or 32, with a minimum delay of 20 movements and a match threshold of .65. The two loads have six or 24 families and different return delays. They do not isolate scale.</p>
+<p>The original upper map has 288 coefficients and a 289 by 289 moment matrix. Episode search compares all slots. The second reader uses 37 by 37 moments for an eight-number message and 149 by 149 for Raw. Each fit uses ridge penalty one. The second reader retains .98 of earlier moments every 64 choices. Given uses one indicator per group. Inputs other than the constant are normalized to unit length. The new table is centered across groups. Independent Gaussian noise has standard deviation .15 in each coordinate. Neither task changes which objects arrive.</p></details></section>
+<section id="findings"><div class="kicker">02 / Evidence</div><h2>Useful compression fell short of a reusable abstraction</h2>
+<p>Tables show regret saved by the named learner over its comparison. Positive values favor Reuse unless another learner is named first. The first 512 decisions include 64 teaching outcomes. A true group label helped at both loads, establishing room for improvement.</p>
+$early
+<p>With six families, Reuse beat Random, Private and Blank. Its advantage over Raw was uncertain. With 24 families, Reuse even fell behind Frozen in both orders. The difference row subtracts the Unrelated advantage over Raw from the Linked advantage. All four intervals include zero.</p>
+<h3>What happened on new individuals and after the break?</h3>
+<p>First counts only the first choice ever made on an individual across the full history. LinkedStart and Back each last 1,536 choices. Entry and Immediate are the first 128 choices of the break and return. Late windows cover the final 512 of their periods.</p>$windows
+<p>At the higher load Raw saved .027–.032 per first decision in LinkedStart and .058–.064 over the whole return. Matched also beat Reuse over the life at this load despite identical training actions. Reuse stayed within the registered .05 excess regret tolerance during the break and across the Unrelated life. The original reader for the new task, Old, did better on average immediately after restoration in all settings, with clear intervals only at six families.</p>
+<h3>Could richer teaching close the gap?</h3>
+<aside><strong>Exploratory diagnosis.</strong> Give a fresh linear reader the full clean target on all 1,024 initial decisions of each linked period. Test on visits to previously unseen individuals in its last 512 decisions. This uses privileged training labels and period boundaries.</aside>
+<p>Raw had lower mean regret in all eight comparisons. The gap ranged from .045 to .144 per choice. Sparse feedback alone does not explain the shortfall. This comparison leaves open what a nonlinear reader or a more diverse set of forecasts could preserve.</p>
+<details><summary>Dense teaching results</summary><p>Mean test count and regret for each representation. Test sets include all decisions within a first visit and exclude individuals seen during training.</p>$probes</details>
+<h3>Did the original learner still work?</h3>
+<p>Direct is the original combined learner. Recent omits the slow forecast. DOnly omits episode retrieval. DOld uses the two source maps frozen at attachment. First and Updated refer to first decisions and visits three or later during sensor replacement. Change and Return refer to the original sensor schedule.</p>$source
+<p>The original comparisons all held. Its forecasts and episodes remained useful while the new task was active. The attachment was read-only. Shared weight updates could still interfere with the earlier skill.</p>
+<details><summary>Decision counts, feedback and all policy scores</summary><p>Mean counts per life. Each new-task cell below gives regret, payoff and mean squared error on the chosen forecast. These are evaluator measurements for all choices. Source windows show original regret. Work loss sums squared work misses per original decision and energy sums squared movement lengths. No windows were empty.</p>$counts$detail</details>
+<p class="note">All 48 matched pairs retained. See the <a href="PROTOCOL.md">protocol</a>, <a href="summary.json">planned measurements</a> and <a href="diagnosis.json">diagnostic results</a>.</p></section>
+<section id="inspect"><div class="kicker">03 / Replay</div><h2>What did the second reader expect?</h2>
+<p>Switch worlds on the same individual and options. Compare a forecast of the four target coordinates with the payoffs it implies for six possible actions. The actual target and the five unchosen payoffs are visible only to the evaluator.</p>
+<div class="panel"><div class="controls">
+<label>Stream · families<select id="setting"></select></label><label>Seed<select id="seed"></select></label>
+<label>World<select id="world"><option value="0">Linked</option><option value="1">Unrelated</option></select></label>
+<label class="wide">Decision<select id="example"></select></label><label>Reader<select id="model"></select></label></div>
+<p id="focus" class="output" aria-live="polite"></p><p id="facts"></p>
+<figure><div class="scroll"><div id="choices"></div></div>
+<figcaption>Teal circles show the reader’s prediction. Orange diamonds show the target or available payoff. The shaded action was chosen. Vertical units use the same scale on both halves. Matched learns from Reuse’s choice. Old never updates.</figcaption></figure>
+<details><summary>See the message, query and options</summary><p id="values"></p></details>
+<div class="scroll"><table id="rows" class="diagnostic"><thead><tr><th>Reader</th><th>Action</th><th>Predicted</th><th>Payoff</th><th>Regret</th></tr></thead><tbody></tbody></table></div>
+<p class="note">The first example is the middle eligible first choice in time. The observed example is the first feedback opportunity in the break. Other examples maximize the labeled Linked advantage over the other reader in that window. Early and return Raw comparisons use first choices. The Old example covers the first 128 choices after restoration. Old is available only from the break onward.</p></div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep access to the original evidence</h2>
+<p>One predicted consequence is a useful input for the decision it serves. Compressing movement evidence into that expectation alone costs distinctions that another linear reader could use. Even when the two tasks share families, the first prediction need not preserve everything useful about membership.</p>
+<p>Keep the original forecast for its proven use. Leave the underlying evidence available when learning a different prediction. Whether a population learning several consequences can discover a more reusable description remains open.</p></section>
+</main><footer><a href="../../index.html#experiments">← All experiments</a><a href="../../README.md">Reproduction</a><a href="../../EVIDENCE.md">Decision record</a></footer>
+<script id="data" type="application/json">$data</script><script>
+const D=JSON.parse(document.getElementById('data').textContent),el=k=>document.getElementById(k),val=k=>+el(k).value;
+const options=(k,names)=>el(k).replaceChildren(...names.map((t,i)=>new Option(t,i)));
+options('setting',D.labels);options('seed',Array.from({length:12},(_,i)=>87900+i));options('model',D.models);
+const group=()=>Object.values(D.cases)[val('setting')][val('seed')];
+function reset(){
+ const j=val('example');options('example',group().map(r=>r.label+' · '+r.t));el('example').value=j;
+}
+const fmt=v=>v.toFixed(4),vec=a=>a.map(fmt).join('  ');
+function draw(){
+ const r=group()[val('example')],z=r.worlds[val('world')];
+ el('model').options[8].disabled=r.t<1536;if(val('model')===8&&r.t<1536)el('model').value=0;
+ const m=val('model'),y=z.pay,j=z.choice[m];
+ el('focus').textContent=D.models[m]+' · choice '+r.t+' · action '+(j+1)+' · regret '+fmt(Math.max(...y)-y[j]);
+ el('facts').textContent='Visit '+r.visit+' · motor family '+(r.family+1)+' · active group '+(z.group+1)+' · '+r.number+' prior feedback events in completed blocks · '+(r.observed?'feedback available after choice':'no feedback on this choice');
+ const message=m<4?vec(r.msg[m]):m<6?vec(r.query):m===6?'only action features':m===7?'one-hot group '+(z.group+1):vec(r.msg[0]);
+ el('values').innerText=['Message   '+message,'Movement query   '+vec(r.query),'Forecast   '+vec(z.pred[m]),'Target   '+vec(z.target),...r.actions.map((a,i)=>'Action '+(i+1)+'   '+vec(a))].join('\n');
+ const p=z.pred[m].concat(z.score[m]),a=z.target.concat(y),limit=Math.max(1,Math.ceil(Math.max(...[...p,...a].map(Math.abs))));
+ const x=i=>52+i*73+(i>=4?44:0),cy=u=>130-86*u/limit;
+ let s='<svg viewBox="0 0 802 258" role="img" aria-label="Predictions and true values for four target coordinates and six action payoffs"><rect x="'+(x(j+4)-29)+'" y="36" width="58" height="212" fill="#e7eeea" rx="7"/><g font-family="Arial,sans-serif" font-size="15" fill="#122e38" text-anchor="middle"><text x="164" y="22">Target coordinates</text><text x="560" y="22">Action payoffs</text><path d="M325 10V248" stroke="#c8d5ce"/>';
+ for(let v of [-limit,0,limit]){
+  s+='<text x="16" y="'+(cy(v)+5)+'">'+v+'</text><path d="M32 '+cy(v)+'H303M352 '+cy(v)+'H786" stroke="'+(v===0?'#829891':'#c8d5ce')+'"/>';
+ }
+ for(let i=0;i<10;i++){
+   const u=x(i),b=cy(p[i]),e=cy(a[i]);
+   s+='<path d="M'+u+' '+b+'V'+e+'" stroke="#122e38"/><circle cx="'+u+'" cy="'+b+'" r="7" fill="#006e6a"/><path d="M'+u+' '+(e-5)+'l5 5 -5 5 -5 -5Z" fill="#b84425"/><text x="'+u+'" y="241">'+(i<4?i+1:i-3)+'</text>';
+ }
+ el('choices').innerHTML=s+'</g></svg>';
+ el('rows').tBodies[0].innerHTML=z.choice.map((b,i)=>'<tr aria-current="'+(i===m)+'"><th scope="row">'+D.models[i]+'</th>'+[b+1,fmt(z.score[i][b]),fmt(y[b]),fmt(Math.max(...y)-y[b])].map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('');
+}
+for(const k of ['setting','seed'])el(k).addEventListener('change',reset);
+document.querySelectorAll('select').forEach(e=>e.addEventListener('change',draw));reset();draw();
+</script></body></html>

@@ -1,0 +1,131 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>098 · Two decisions in series</title><style>$css
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}.pair figure{min-width:0}
+.controls label{flex:1;min-width:136px}.focus{background:#e1f1eb}
+#logic{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));margin:14px 0}
+#logic div.focus{background:#bfdfd4}#logic div{background:#e7efea;padding:12px}#logic strong,#logic code{display:block;font-size:15px}
+#logic code{color:var(--teal);font-size:18px}#logic small{color:var(--dim)}
+
+#block{width:100%;accent-color:var(--teal);margin:10px 0;cursor:pointer}#desc{font-variant-numeric:tabular-nums}
+@media(max-width:810px){.pair{display:block}.panel{padding:12px}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a>
+<nav><a href="#unit">Unit</a><a href="#results">Evidence</a><a href="#replay">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 098 · 29 December 2026</div>
+<h1>Can two old decisions make a new prediction together?</h1>
+<span class="verdict partly">Both sites mattered · simpler explanation survives</span>
+<p class="lead">With learning disabled except for choosing old computations, a ring of predictors handled a combination it had never seen. Undoing either of two local choices raised error. Independent choices beat restoring one whole network, but a linear reader of old forecasts matched their performance.</p>
+<div class="pair"><figure>$thumb<figcaption>Measured after 512 observations of the missing combination. Lower is better. A constant zero forecast has error 1. Fit sees the answers in the scored segment. Pair knows the two relevant sites.</figcaption></figure>
+<figure>$other<figcaption>Each intervention restores a site’s computation from just before the new combination. Sites 11 and 14 read the two cues. Sites 10 and 15 are matched controls. Bars show 95% intervals over 24 paired worlds.</figcaption></figure></div></div>
+<section id="unit"><div class="kicker">01 / The missing combination</div>
+<h2>Two choices on the same path</h2>
+<p>In <a href="../097/report.html">097</a> an old world returned intact. A single date from the archive was often the best choice. Here each world has two independent switches. The learner experiences three of the four settings, then faces the missing fourth. Both switches affect <em>one</em> forecast.</p>
+<figure class="arch scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 944 303" role="img"><title>Signs travel on a directed ring from sites 8 and 9 via site 11, then past 13 and 14 to the listener at 0. A correction returns along the same path. Every site uses the same operation.</title>
+<g font-family="Arial,sans-serif" font-size="18" fill="#f7f9f6">
+<text x="17" y="26" fill="#91dbcb">World readings at their travel delays</text>
+<g stroke="#91dbcb" stroke-width="2.4" fill="none"><path d="M59 91H887l-10 -6m10 6 -10 6"/>
+<path d="M877 152H58l10 -6m-10 6 10 6" stroke="#ffb186" stroke-dasharray="6 5"/></g>
+<g text-anchor="middle">
+<text x="55" y="58">x</text><circle cx="55" cy="91" r="22" fill="#214957" stroke="#91dbcb"/><text x="55" y="97" fill="#fff">8</text><text x="159" y="58">y</text><circle cx="159" cy="91" r="22" fill="#214957" stroke="#91dbcb"/><text x="159" y="97" fill="#fff">9</text><text x="263" y="58">·</text><circle cx="263" cy="91" r="22" fill="#214957" stroke="#91dbcb"/><text x="263" y="97" fill="#fff">10</text><text x="367" y="58">cue a</text><circle cx="367" cy="91" r="22" fill="#91dbcb" stroke="#91dbcb"/><text x="367" y="97" fill="#102e38">11</text><text x="471" y="58">·</text><circle cx="471" cy="91" r="22" fill="#214957" stroke="#91dbcb"/><text x="471" y="97" fill="#fff">12</text><text x="575" y="58">z</text><circle cx="575" cy="91" r="22" fill="#214957" stroke="#91dbcb"/><text x="575" y="97" fill="#fff">13</text><text x="679" y="58">cue b</text><circle cx="679" cy="91" r="22" fill="#91dbcb" stroke="#91dbcb"/><text x="679" y="97" fill="#102e38">14</text><text x="783" y="58">·</text><circle cx="783" cy="91" r="22" fill="#214957" stroke="#91dbcb"/><text x="783" y="97" fill="#fff">15</text><text x="887" y="58">forecast</text><circle cx="887" cy="91" r="22" fill="#214957" stroke="#91dbcb"/><text x="887" y="97" fill="#fff">0</text>
+<text x="470" y="181" fill="#ffb186">After each block, return the cost of changing a message</text></g>
+<g fill="#214957" stroke="#91dbcb"><rect x="14" y="206" width="220" height="72" rx="9"/><rect x="265" y="206" width="206" height="72" rx="9"/><rect x="502" y="206" width="185" height="72" rx="9"/><rect x="717" y="206" width="211" height="72" rx="9"/></g>
+<g text-anchor="middle"><text x="124" y="235">Private reading</text><text x="124" y="258">+ incoming vector</text>
+<text x="368" y="235">Select local map</text><text x="368" y="258">and mix inputs</text><text x="595" y="235">Predict locally</text><text x="595" y="258">and forward</text>
+<text x="823" y="235">Use feedback to</text><text x="823" y="258">choose old maps</text></g>
+<path d="M234 242H265l-8 -5m8 5 -8 5M471 242H502l-8 -5m8 5 -8 5M687 242H717l-8 -5m8 5 -8 5" fill="none" stroke="#91dbcb" stroke-width="2"/></g></svg>
+<figcaption>Schematic of the relevant arc and the operation repeated at all 16 sites. Labels identify the generator’s inputs. They are hidden from the learner. Every dot also supplies a private reading.</figcaption></figure>
+<p>The first cue selects x or y. The second chooses between that selection and z. In setting 00, positive cues select x and the first selection respectively. A 1 reverses its corresponding rule. At 11 a negative first cue selects x and a negative second cue passes that choice on. Each reading comes from as many ticks ago as it takes a message to reach site 0. The next target has a fixed random polarity and a 10% chance of flipping.</p>
+<p>Each unit sees its private sign and eight numbers from its predecessor. The sign selects one of two learned orthogonal matrices. One output feeds a local forecast of the next reading. Eight outputs travel on. Every 64 ticks, forecast errors travel back through the block. Each site estimates how an old map and calibration would have changed its own and downstream errors. It restores the best one if the estimated saving in half squared error exceeds log(128), about 4.85. Otherwise it updates its current parameters. The graph, sign gates, synchronized updates and eight-slot archive sampled every 79 blocks are supplied.</p>
+<h3>Two ways to test the same learner</h3>
+<p><b>Live.</b> Run the unchanged 097 architecture continuously through 10, 01, 00, 11 and a return to the first setting. Also swap the order of the first two settings. The first three visits have 192 blocks each. The final two have 32 each. No change markers. Site 6 keeps predicting a sign from site 4. All forecasts are made before their targets arrive. The last prediction of each visit teaches across the transition but is excluded from scores.</p>
+<p><b>Fixed weights.</b> At the start of 11, copy Full’s state and stop parameter updates and archive writes. For eight blocks, sites can still choose among saved computations using feedback. Then lock those choices and score the following 1,535 origins. The timing of this diagnostic is supplied by the evaluator. This is adaptation using 512 examples, with no weight changes. It does not demonstrate a correct first guess.</p>
+<details><summary>What the comparisons can see</summary>
+<p>Retrieve uses the local correction vector and a matrix measuring the cost of changes along different directions. Own uses private error alone. Shift takes return information from eight addresses away. Scalar estimates the cost with one extra number instead of 36 independent matrix entries. Joint replays complete snapshots and chooses one for the ring. Entry keeps the entire initial state of the computation fixed while messages still evolve. Pair knows to try every pair of available operators at 11 and 14, keeping other sites at entry. It chooses by the first 512 outcomes, using up to 81 replays. Fit uses the scored outcomes themselves.</p>
+<p>In the live network each method has its own complete learning history. Full uses the same valuation as Retrieve. Slope drops the quadratic term, Adapt always takes the gradient step, and Private learns a gain and offset from its current scalar alone. The other live methods use their corresponding selection rule. Full stores 1,312 archive numbers per site and needs an extra reverse sweep plus up to eight local evaluations per tick. Inference is one forward pass.</p></details></section>
+<section id="results"><div class="kicker">02 / Registered evidence</div>
+<h2>Changing either decision changed the answer</h2>
+$att
+<p>With choices locked, Retrieve’s mean squared error was <strong>0.650</strong>, compared with 0.792 for Joint and 1.131 for Own. It beat Joint by 0.141 [0.072, 0.206]. It improved on predicting zero both when the correct source was x or y and when it was z. Returning site 11 to its entry operation mainly hurt the first branch. Returning site 14 hurt both.</p>
+<p>Relative to the neighboring control, undoing site 11 cost 0.306 [0.216, 0.396]. Undoing site 14 cost 0.659 [0.513, 0.802]. The interventions changed only the designated sites and started with the same messages. The network selected a different operator at site 11 in 31 of 48 histories and at site 14 in all 48. Both dates came from the expected single-change contexts in 21 histories.</p>
+<h3>Does the advantage survive continuous learning?</h3>
+$live
+<p>Across the entire unfamiliar visit, Full beat Adapt by 0.150 and Joint by 0.118. The early comparison against Joint was inconclusive at 0.017 [−0.031, 0.062]. This missed the online criterion. The unchanged short route and the familiar return both remained useful. The first block was worse than a zero forecast.</p>
+<div class="panel"><h3>Compare the two trajectories</h3>
+<div class="controls"><label>Trajectory<select id="mode"><option value="0">Fixed weights</option><option value="1">Live</option></select></label><label>Plot comparison<select id="method"></select></label></div>
+<div class="legend"><span id="main"></span><span id="legend"></span></div><div class="scroll" id="plot"></div>
+<p class="note">Mean squared error by 64-tick block in 11. Shading marks the segment after the first eight blocks. Only the fixed-weight branches lock their choices there. The last point has 63 origins.</p>
+<h3>Check the contrasts</h3><div class="controls"><label>Table selection<select id="case"><option value="all">Fixed · all held</option><option value="inner">Fixed · x or y</option><option value="third">Fixed · z</option><option value="one">Live · block 1</option><option value="early">Live · blocks 2–8</option><option value="late">Live · blocks 9–32</option><option value="allLive">Live · whole 11</option><option value="short">Live · short route</option><option value="return">Live · familiar return</option></select></label></div>
+<p class="note">Reference for excess error is <b id="base"></b>. Positive excess means the reference did better. Median, lowest difference, wins and order means refer to this contrast. Orders start with 10 and 01 respectively.</p>
+<div class="scroll"><table><thead><tr><th>Method</th><th>MSE</th><th>Saved vs zero [95%]</th><th>Excess [95%]</th><th>Wins</th><th>Median</th><th>Worst · seed</th><th>Orders</th></tr></thead><tbody id="stats"></tbody></table></div></div>
+<p class="note">All tables show raw mean squared errors or differences. Brackets give 95% percentile intervals from 20,000 paired bootstrap draws of 24 worlds. Each world averages two orders after scoring within each order. The 36,724 x or y origins and 36,956 z origins are repeated measurements, not independent trials. No adjustment for multiple comparisons.</p></section>
+<section id="replay"><div class="kicker">03 / A single history</div><h2>See which computations returned</h2>
+<div class="panel"><div class="controls"><label>World<select id="seed"></select></label><label>Order<select id="order"><option value="0">10 then 01</option><option value="1">01 then 10</option></select></label></div>
+<label for="block">Retrieval step · blocks 1–8</label><input id="block" type="range" min="1" max="8" value="8" step="1">
+<p id="desc" aria-live="polite"></p><div id="logic"></div>
+<p class="note">Each cell shows the training context and zero-based block that supplied the active operator after that update. The two cue sites are highlighted. Entry means the operator used as 11 began. The slider shows how Retrieve got to its final choices. Forecasts below always use the held segment.</p>
+<h3>Trace a forecast</h3><div class="controls"><label>Recorded origin<select id="sample"><option value="0">Largest cost of undoing 11</option><option value="1">Largest cost of undoing 14</option><option value="2">Largest Retrieve error</option><option value="3">Largest loss to Joint</option><option value="4">First held</option><option value="5">Offset 1,023</option><option value="6">Offset 1,535</option><option value="7">Last held</option><option value="8">First x or y</option><option value="9">First z</option></select></label></div>
+<p id="label" aria-live="polite"></p><p id="readings" class="output"></p>
+<div class="scroll"><table><thead><tr><th>Method</th><th>Private input</th><th>Forecast</th><th>Target</th><th>Squared error</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">The labeled sources, cues, polarity and noise come from the generator. Each messaging method has its own incoming vector. Predictions are unrestricted. Fit is retrospective. The opening example deliberately picks a large intervention effect. For a failure, world 0 in the first order has held Retrieve error near 0.98 even though Pair achieves about 0.38.</p></div></section>
+<section><div class="kicker">04 / A competing explanation</div><h2>How much can old answers explain?</h2>
+<p>For perfect old rules, the best fixed linear prediction of the missing clean sign is half the old 01 output. It explains one quarter of the variance. With noise and optimal calibration the mean squared error is 0.84. This identity follows by <a href="algebra.py">enumerating all 32 sign assignments</a>. It does not bound imperfect learned predictors. Small differences between them can contain information absent from perfect answers.</p>
+<p>Retrieve’s signed mean product with the part of the new rule orthogonal to the three ideal old outputs was 0.270 [0.209, 0.329]. Yet the planned <b>Fit</b> comparison beat Retrieve by 0.114 [0.058, 0.174]. It fits an intercept and weights to the scored answers separately in each block using historical network forecasts. This is deliberately optimistic.</p>
+<h3>Exploratory check with no access to held answers</h3>
+$mix
+<p>A linear reader trained once on the same first 512 examples scored 0.636. Its difference from Retrieve was −0.014 [−0.075, 0.042]. Neither has a clear lead. Using only the latest saved network per earlier context plus Entry raised the reader’s error by 0.188 [0.167, 0.207]. The full reader saw more predictors, so this does not isolate the effect of when each snapshot was taken. It also costs up to nine complete forward passes for each forecast.</p></section>
+<section id="decision"><div class="kicker">05 / Architectural decision</div>
+<h2>Keep local reuse. Challenge what gets stored.</h2>
+<p>The original listener used two restored operations to predict a combination it had never experienced. Reinstating a whole network was worse. The stronger assertion that this exceeds what old outputs can express failed, as did the early live advantage over Joint. A compact learner might preserve the useful differences among past computations without storing several entire versions. That question matters more than improving the switch threshold.</p>
+<p>Only one engineered ring and one family of sign rules were tested. No evidence here establishes learned wiring, spontaneous timing, growth with network size or useful behavior in a new natural domain.</p>
+<details><summary>Audit and reproduction</summary><p>All 48 histories and their diagnostic forks replayed exactly. Independent checks covered causal lags, interventions, returns, selected rollouts, regression, sample counts and uncertainty. The first summary export needed conversion of a NumPy Boolean to a JSON Boolean. No scores or rules changed. The 512-outcome reader was specified after seeing the retrospective fit.</p>
+<nav><a href="PROTOCOL.md">Protocol</a><a href="DESIGN.md">Design</a><a href="../../pm8/history.cpp">Kernel</a><a href="fork.py">Forks</a><a href="summary.json">Scores</a><a href="mixture.json">Readers</a><a href="../../README.md">Reproduce</a></nav></details></section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><a href="../../EVIDENCE.md">Cumulative evidence</a></footer>
+<script type="application/json" id="data">$data</script><script>
+const el=k=>document.getElementById(k),val=k=>el(k).value,n=k=>+val(k),fmt=(x,d=3)=>x.toFixed(d)
+const {z,s,names,fork,mixture}=JSON.parse(el('data').textContent)
+function opts(k,values){el(k).replaceChildren(...values.map((v,i)=>new Option(v,i)))}
+opts('seed',Array.from({length:24},(_,i)=>'World '+i));el('seed').value='1'
+function scores(){
+ const tag=val('case'),a=z[tag],fixed=['all','inner','third'].includes(tag),m=n('method')
+ const label=fixed?fork:names
+ const ci=d=>fmt(d.mean)+' ['+fmt(d.lo)+', '+fmt(d.hi)+']'
+ el('stats').innerHTML=label.map((name,i)=>{
+  let v=a.diff[i]
+  return '<tr><th>'+name+'</th><td>'+fmt(a.mse[i],4)+'</td><td>'+ci(a.zero[i])+'</td><td>'+(i?ci(v):'—')+'</td><td>'+(i?v.wins+'/24':'—')+'</td><td>'+fmt(v.median)+'</td><td>'+fmt(v.worst)+' · #'+v.seed+'</td><td>'+v.orders.map(r=>fmt(r)).join(' / ')+'</td></tr>'
+ }).join('')
+ el('base').textContent=fixed?'Retrieve':'Full'
+ const curves=n('mode')?z.live:z.curve,lines=[curves[0],curves[m]],lo=0,hi=Math.max(...lines.flat())*1.04
+ const X=i=>69+686*i/31,Y=y=>186-y*158/hi
+ let g='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 232" role="img"><title>Mean squared error in the unseen context by block</title><rect x="'+X(7.5)+'" y="21" height="170" width="'+(X(31.5)-X(7.5))+'" fill="#e8f2ec"/><g font-family="Arial,sans-serif" font-size="15" fill="#122e38">'
+ for(let i=0;i<5;i++){
+ const p=hi*i/4;g+='<path d="M60 '+Y(p)+'H770" stroke="#ccd8d3"/><text x="3" y="'+(Y(p)+5)+'">'+fmt(p,2)+'</text>'}
+ for(let i of [0,7,15,23,31])g+='<text x="'+X(i)+'" y="216" text-anchor="middle">'+(i+1)+'</text>'
+ lines.forEach((l,j)=>g+='<polyline fill="none" stroke="'+(j?'#b84425':'#006e6a')+'" stroke-width="3" stroke-dasharray="'+(j?'7 5':'none')+'" points="'+l.map((p,i)=>X(i)+','+Y(p)).join(' ')+'"/>')
+ el('plot').innerHTML=g+'</g></svg>'
+ el('legend').textContent=(n('mode')?names:fork)[m]
+ el('main').textContent=n('mode')?'Full':'Retrieve'
+}
+function methods(){
+ const a=n('mode')?names:fork.slice(0,6)
+ el('method').replaceChildren(...a.slice(1).map((w,i)=>new Option(w,i+1)))
+ el('method').value=n('mode')?'6':'4'
+}
+function replay(){
+ const i=2*n('seed')+n('order'),u=s[i],t=n('sample'),[x,y,z0,a,b]=u.inputs[t],y0=u.target[t]
+ const first=a<0?'x':'y',final=b<0?first:'z',f=b<0?(a<0?x:y):z0
+ el('label').textContent='Origin '+(36864+u.t[t])+' · site 0 saw '+u.x[t]+' · target '+y0
+ el('readings').textContent='x = '+x+' · y = '+y+' · z = '+z0+' · cue a = '+a+' → '+first+' · cue b = '+b+' → '+final+' · polarity '+u.pol+' · '+(f*u.pol===y0?'no flip':'noise flipped target')
+ el('rows').innerHTML=[fork,names].flatMap((arr,j)=>arr.map((name,m)=>{
+   let p=(j?u.live:u.pred)[t][m]
+   return '<tr><th>'+(j?'Live · ':'')+name+'</th><td>'+u.x[t]+'</td><td>'+fmt(p,4)+'</td><td>'+y0+'</td><td>'+fmt((p-y0)**2,4)+'</td></tr>'
+ })).join('')
+ const d=u.dates[n('block')-1],ctx=v=>v===576?'Entry':v>=384?'00':(v<192)!==!!n('order')?'10':'01'
+ el('logic').innerHTML=d.map((v,j)=>'<div class="'+([11,14].includes(j)?'focus':'')+'"><small>Site '+j+'</small><strong>'+ctx(v)+'</strong><small>Block '+v+'</small></div>').join('')
+ el('desc').textContent='After block '+n('block')+' · Pair chose dates '+u.pair.join(' and ')+' after block 8. Held MSE for Retrieve '+fmt(u.err[0])+', Joint '+fmt(u.err[4])+', Pair '+fmt(u.err[12])+'.'
+}
+document.querySelectorAll('select,input').forEach(q=>q.addEventListener(q.id==='block'?'input':'change',()=>{
+ if(q.id==='mode')methods()
+ scores();replay()
+}))
+methods();scores();replay()
+</script></body></html>

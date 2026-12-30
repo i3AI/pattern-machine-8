@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>025 · What comes back after interference?</title><style>$css
+.held{background:#e7f1ec;color:#00635d}.pair{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:26px}
+@media(max-width:850px){.pair{grid-template-columns:1fr;gap:0}}
+.panel label{flex:1 1 auto}.panel button{align-self:end}#plot{min-width:720px}#rows tr[aria-current=true]{background:#e1f0ed;outline:2px solid var(--teal);outline-offset:-2px}
+#inputs{font:13px/1.6 var(--mono);overflow-wrap:anywhere}#trace{font-variant-numeric:tabular-nums}
+#rows tr:first-child{color:inherit;font-weight:normal}#rows tr[aria-current=true] th{font-weight:bold}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#mechanism">Mechanism</a><a href="#inspect">Return probes</a><a href="#evidence">Results</a><a href="#diagnosis">What mattered?</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 025 · 28 December 2026</div>
+<h1>Can a learner reuse an old pattern the first time it returns?</h1>
+<div class="verdict held">Return criteria passed · timing remains fragile</div>
+<p class="lead">After 96 competing sequences, event memory cut error on the first returning ending by 70.6% for tones and 76.0% for paths. Across every tick it saved only 8.3% and 5.3%. Moving the ending one tick earlier erased almost all of the return benefit.</p>
+<div class="pair"><figure>$thumb<figcaption>Mean savings against repeating the last observation across 20 seeds. *Moving the endpoint was a separate exploratory replay.</figcaption></figure>
+<div><h3>What counts as remembering?</h3>
+<p>A learner might look good after a pattern returns because it learns the pattern again. Here it has to predict the first ending before observing it. The incoming sequence contains a clue about which familiar pattern is playing.</p>
+<p>In 75 of 80 tone probes and all 80 path probes the memory used for that prediction had last been updated <strong>before the competing stretch began</strong>. The earliest such gap was 3,473 ticks.</p></div></div></div>
+<section id="mechanism"><div class="kicker">01 / Integration test</div><h2>One stream, two rates of memory</h2>
+<p>The learner gets a noisy measurement every tick and predicts the next measurement. It gets no boundaries, rule labels, resets or separate training targets. A large observed step triggers a second memory that runs only on detected changes. The two memories use the same bounded rule to associate the last four changes with the next one.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 965 314" role="img" aria-label="Readings enter a fast memory every tick and a slower memory on observed changes. A time estimate schedules the returned prediction. A local reader combines both.">
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="#81e2d3"/></marker><marker id="b" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="#ffbf93"/></marker></defs>
+<g fill="#1f4650" stroke="#81e2d3"><rect x="244" y="34" width="222" height="79" rx="8"/><rect x="244" y="199" width="222" height="79" rx="8"/><rect x="545" y="33" width="183" height="81" rx="8"/><rect x="544" y="198" width="185" height="81" rx="8" fill="#006a65"/></g>
+<g stroke="#81e2d3" stroke-width="2.3" marker-end="url(#a)" fill="none"><path d="M18 238H240"/><path d="M40 238V73H240"/><path d="M467 73H540"/><path d="M467 238H540"/><path d="M731 238H949"/></g>
+<path d="M636 115V194" stroke="#ffbf93" stroke-width="2.4" marker-end="url(#b)"/>
+<g fill="white" text-anchor="middle" font-size="18"><text x="122" y="218">Observation</text><text x="156" y="58">Large step</text>
+<text x="355" y="65" fill="#81e2d3">EVENT MEMORY</text><text x="355" y="93">128 cells · next change</text>
+<text x="355" y="230" fill="#81e2d3">TICK MEMORY</text><text x="355" y="258">128 cells · next change</text>
+<text x="636" y="65">Repeat the last</text><text x="636" y="93">measured interval</text>
+<text x="790" y="147" fill="#ffbf93">Predicted event change</text><text x="790" y="171" fill="#ffbf93">on the estimated tick</text>
+<text x="636" y="231">Local reader</text><text x="636" y="256">Two learned gains</text>
+<text x="837" y="213">Next measurement</text>
+<text x="352" y="151" fill="#c9dedb">Both learn from what</text><text x="352" y="175" fill="#c9dedb">actually arrives next</text></g></svg></div>
+<figcaption>Schematic. Each bank predicts before updating. The event memory returns a change to the tick reader. Repeating the preceding interval is a supplied timing assumption.</figcaption></figure>
+<h3>Two different reasons to remember the beginning</h3>
+<p><strong>Tones.</strong> The first note signals which of two rules is active. The second note looks up one of two endings in a random table. Rule B reverses the table. Three intervening notes are identical at the same baseline. The baseline varies from sequence to sequence.</p>
+<p><strong>Paths.</strong> A fresh direction determines the starting point. An early bend indicates whether the path will close back to its start or continue in the opposite direction. Both pass through the same three final waypoints relative to a moving hub. The orientation varies continuously. The observations are noisy held positions.</p>
+<p>Each world runs nine alternating stretches of 96 sequences, starting and ending with A. After every switch the first sequence moves more slowly. Each rule is detectable from its early observations. The network has no direct signal announcing a switch, although the tempo change is a potential clue.</p>
+<details><summary>Generator and supplied structure</summary>
+<p>Each sequence has six events. Let m be +1 for A and −1 for B. Tones are 5m, a draw from −3, −1, 1, 3, then 2, −2, 0 and the signed table value. The balanced table assigns ±4. Draws use shuffled groups of four. Add a random even offset from −6 to 6. Paths use a random unit vector u and its perpendicular v. Relative to a hub uniform in [−6,6]² the points are −3u, −3u + 2mv, 0, (1,0), 0, −3mu.</p>
+<p>Readings have independent Gaussian noise of standard deviation .015. Holds are uniformly 4–8 ticks or 9–11 for the first sequence after a switch. The fifth always repeats the fourth duration. Thus the ending has especially favorable timing. Four sequences per stretch drawn without replacement from positions 17–80 have their endings reversed unexpectedly. All count toward whole-stream costs.</p>
+<p>The detector triggers when the Euclidean step exceeds four times the median of the previous 64 steps. The slow forecast is scheduled once, when the current hold would equal the preceding interval. A new arrival cancels any pending forecast. The rule supplies a timing estimator, translation invariance through differences and a four-change memory span. The generators share a cadence and an ambiguous suffix. This is the same implementation trained separately in two worlds.</p></details>
+<details><summary>Update rule and relation to earlier experiments</summary>
+<p>Quantize each change in steps of .25 to signed six-bit integers from −32 through 31. Use the latest four changes as a key. The nearest stored key within distance 1.25 supplies its mean next change, otherwise predict no change. Update the mean after the next observation, capping its effective count at 16. Merge matches without moving their keys. For a new key evict the least supported cell, oldest first on ties. Search all occupied cells. The fast bank sends its estimated change locally. The slower bank rounds its return to the same grid.</p>
+<p>Every 128 ticks, the reader fits two gains on the last 1,024 resolved changes, one for each bank, with no intercept and .001 ridge per example. Add the combined change to the last reading. The initial gains are zero. Save one reader after 2,048 resolved examples. This design combines bounded retention, event detection and associative prediction from the earlier studies. It replaces the six-lag hierarchy of 020–024. Its capabilities on those earlier tasks remain untested.</p></details></section>
+<section id="inspect"><div class="kicker">02 / Matched evidence</div><h2>Change the beginning. Keep the recent evidence.</h2>
+<p>Each return has a second replay starting from the same memory. We reverse the early cue and ending, preserve noise and timing, and leave the final three observed levels identical. The alternative never enters later learning. The failure button shows an unexpected ending the learner could not foresee.</p>
+<div class="panel">
+<div class="controls"><label>World<select id="world"><option>tone</option><option>path</option></select></label>
+<label>Seed<select id="seed"></select></label>
+<label>Example<select id="sample"></select></label>
+<label>Predictor<select id="model"></select></label>
+<button id="failure" type="button">Unexpected ending</button><button id="paired" type="button">Paired return</button></div>
+<div id="reading" class="output" aria-live="polite"></div>
+<div class="scroll"><svg id="plot" viewBox="0 0 924 330" role="img" aria-label="Observed sequence, selected prediction and next measurement. On returns a second panel shows the matched alternative with the Event forecast."></svg></div>
+<p class="note" id="legend"></p>
+<p id="trace"></p>
+<div class="scroll"><table><thead><tr><th>Predictor</th><th>Next forecast</th><th>Target</th><th>Squared error</th></tr></thead><tbody id="rows"></tbody></table></div>
+<details><summary>Reader, timing and observed samples</summary><p id="inputs"></p></details>
+<p class="note">The table uses the original stream. Error is averaged over coordinates. Example labels count from one. Ticks count from zero. The two failure selections maximize Event squared error among all contradictions or among ordinary endings after the first stretch.</p>
+</div></section>
+<section id="evidence"><div class="kicker">03 / Registered results</div><h2>Earlier evidence survived the competing rule</h2>
+<p>The first A forecast here is the tick immediately before the first returning sequence’s sixth event. The network has seen five levels of that sequence, including its early cue. It has yet to observe a single returning ending. Each seed has four such probes.</p>
+<div class="score"><div><span class="tag">Tones · first A</span><strong>70.6% saved</strong>Direct saved 36.7%. The earlier reader saved 64.7%.</div><div><span class="tag">Paths · first A</span><strong>76.0% saved</strong>Direct saved 39.7%. The earlier reader saved 47.4%.</div></div>
+<p>Each world had 80 first A probes and 60 first B probes after prior exposure. In paired replays, changing the beginning moved the forecast toward the corresponding alternative on 132 of 140 tone pairs and all 140 path pairs. We counted only a strictly positive dot product between the predicted and true separations.</p>
+$checks
+<p class="note">Positive counts seeds beating Copy on average on first A returns. Before B counts first A probes using a cell last updated before the intervening B stretch. The median elapsed time since that update was 3,589 ticks for tones and 3,785 ticks for paths, among those probes.</p>
+<p>The five tone probes without a remembered answer all contained a false arrival. In three the signal came at the wrong time. In two the estimated tick was right but the altered history matched no stored key. Inspect the first A return on seed 82505 for a false arrival during the last hold.</p>
+<h3>Why storing every occurrence failed</h3>
+<p><strong>Recent</strong> keeps 128 individual event transitions in arrival order. Each B stretch has 576 true events, enough to displace all earlier examples. Recent saved 0.0% on tones and 0.7% on paths at the first A return. Merging repeated transitions and retaining well-supported entries kept many useful older associations available.</p>
+<p><strong>Direct</strong> uses the fast bank plus an equal-capacity bank trained on the same opportunities. It samples five raw values evenly spaced by the last measured interval. It learns the next tick change. Event instead learns changes from one arrival to the next. These designs differ in both history construction and learning target, so their gap does not isolate either factor alone.</p>
+<p><strong>Local</strong> keeps the fast bank alone. <strong>Late</strong> uses the preceding slow prediction. <strong>Clock</strong> supplies true arrivals but still estimates the next time. <strong>Informed time</strong> delivers the detected event forecast immediately before each true change. The original reader keeps its two gains fixed while the banks continue learning. <strong>Copy</strong> repeats the last measurement.</p>
+<details open><summary>Forecast error saved by window</summary>
+<p>Within a seed divide total squared error by Copy error and subtract from one. Average seeds equally. Late A and Late B cover the last 16 endings of every corresponding stretch. First B excludes its first exposure. All returns pools the seven first returning endings. Dashes indicate the window includes time before the original reader existed.</p>
+$scores</details>
+<details><summary>Sample counts, absolute errors and uncertainty</summary>
+<p>The following table counts all measured forecasts in each window across 20 lifetimes. MSE is the mean of within-seed mean squared errors per coordinate. Changes refer to generated boundaries even if the detector missed them.</p>
+$raw
+<p>Paired changes in percentage points with two-sided 95% percentile intervals, resampling 20 whole seeds 20,000 times. Seeds 82500–82519 repeat across comparisons. No multiplicity correction.</p>
+$comparisons</details>
+<details><summary>Decision rules and audit</summary>
+<p>In each world require ≥30% mean first A and late A and B savings, ≥16 positive first A seeds, ≥20% savings with the earlier reader at first A and ≥20% on ordinary answers immediately following contradictions. Require ≥75% correct paired directions, ≥50% use of pre-B memory, and positive lower bounds over Local, Late, Direct and Recent on first A and over Local on all ticks. All passed.</p>
+<p>We regenerated 40 continuous streams and 280 paired replays, verified complete history up to each altered beginning, reconstructed every event memory access, checked all fitted reader equations and recomputed scores. Changing the target and later readings left the forecast before that target unchanged. No seed was removed.</p></details>
+<details><summary>What the method spends</summary>
+$costs
+<p class="note">Means per seed. Detection recall and precision refer to true changes after calibration. Timed is the fraction of all generated boundaries with an opportunity on the preceding tick. ¹Search columns count individual stored keys examined. Direct also uses the fast bank.</p>
+<p>Two banks have 256 cells in total. For d content coordinates, each cell holds four d-coordinate changes, a d-coordinate mean and two counters. This NumPy implementation uses 16-bit key entries and 64-bit means and counters, about 8 KiB for tones or 12 KiB for paths across both banks. The most recent 1,024 examples for a two-gain fit need another 24 or 48 KiB in double precision. The detector also needs 64 step lengths. A six-bit change per coordinate at each arrival and a six-bit reply would suffice for the slow bank. Pulse timing carries additional information. The simulation stores full histories and extra control predictions for verification. The fitted rule itself only uses bounded recent observations and bank states.</p></details>
+</section>
+<section id="diagnosis"><div class="kicker">04 / Exploratory checks</div><h2>Did we need both learning levels?</h2>
+<p>We removed the fast bank after seeing the scores. A single event memory with one locally fitted gain saved 71.0% on first A tones and 75.6% on paths. The difference from two banks was below half a percentage point. On the whole stream, the fast bank contributed just 0.16 and 0.19 points.</p>
+$diagnoses
+<p>Fixed gain 1 simply adds the stored event change at each estimated boundary. Its large first-return gain comes with more than triple Copy’s error on contradictions. The final column compares two banks with one fitted bank in percentage points with a paired 95% interval.</p>
+<h3>The right content arrived at the wrong time</h3>
+<p>For the earlier-ending check we kept the history up to the preceding tick unchanged and moved the same target one tick earlier. Savings fell to 0.03% on tones and 0.75% on paths. The timing rule had learned nothing about when a hold might shorten. Even though almost every actual change was detected once it happened, only a third were anticipated on the correct tick.</p>
+<aside>The registered tests establish retention and reuse in these streams. They leave the value of a second learned bank unproven. The event-only method is the simpler working explanation. The timing intervention and one-bank comparison were exploratory.</aside>
+</section>
+<section><div class="kicker">05 / Direction</div><h2>What would earn a second level?</h2>
+<p>Both generators put the decisive clue within four event changes. A single bounded memory could store that much history. The next test should put the clue beyond the local span and ask whether a learned summary of a recurring sequence helps predict a later sequence in a new combination.</p>
+<p>Compare against the simpler event bank with equal total storage and a longer direct history. Evaluate the content prediction independently of the forecast tick, and charge errors over the whole stream. If direct memory can do the same job, keep the simpler design.</p></section>
+</main><footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../../index.html#review">Program review</a><span>Pattern Machine 8 · 025</span></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const el=k=>document.getElementById(k),data=JSON.parse(el('data').textContent);
+Object.keys(data.records.tone).forEach(s=>el('seed').add(new Option(s,s)));
+['First A return','First B return','Second A return','Second B return','Third A return','Third B return','Fourth A return','Worst contradiction','Worst ordinary ending'].forEach((v,j)=>el('sample').add(new Option(v,j)));
+data.names.forEach((v,j)=>el('model').add(new Option(v,j)));
+const vec=(x,n=3)=>x.map(v=>v.toFixed(n)).join(', ');
+function plot(r,k){
+ const panels=[{x:r.x,pred:r.pred[k],target:r.target,label:'Observed · '+data.names[k]}];
+ if(r.cf)panels.push({...r.cf,label:'Changed beginning · Event'});
+ const w=panels.length===2?452:916;
+ const tone=r.x[0].length===1;
+ const values=panels.flatMap(p=>p.x.concat([p.pred,p.target]));
+ const extent=j=>[Math.min(...values.map(v=>v[j]))-.6,Math.max(...values.map(v=>v[j]))+.6];
+ const [lo,hi]=extent(tone?0:1),[l,h]=extent(0);
+ const u=['<g font-size="15" fill="#122e38">'];
+ panels.forEach((p,j)=>{
+  const scale=Math.min(225/(hi-lo),(w-84)/(h-l));
+  const X=(v,i)=>tone?51+i*(w-90)/p.x.length:w/2+14+(v[0]-(l+h)/2)*scale;
+  const Y=v=>tone?280-(v[0]-lo)*225/(hi-lo):167-(v[1]-(lo+hi)/2)*scale;
+  const xy=(v,i)=>X(v,i)+','+Y(v);
+  const a=p.x.length,last=xy(p.x[a-1],a-1),goal=xy(p.target,a),guess=xy(p.pred,a);
+  u.push('<g transform="translate('+(5+j*462)+' 2)"><rect x="0" y="0" width="'+w+'" height="324" rx="5" fill="#f3f6f3"/><text x="18" y="26" font-size="17" font-weight="bold">'+p.label+'</text>');
+  if(tone){
+   for(const f of [0,.5,1]){
+    let y=280-f*225;
+    u.push('<path d="M49 '+y+'H'+(w-18)+'" stroke="#cbd8d3"/><text x="42" y="'+(y+5)+'" text-anchor="end">'+(lo+(hi-lo)*f).toFixed(1)+'</text>');
+   }
+   u.push('<text x="50" y="306">Tick '+r.begin+'</text><text x="'+(w-18)+'" y="306" text-anchor="end">'+(r.time+1)+'</text>');
+  }else{
+   const cx=w/2+14,cy=167;
+   u.push('<path d="M'+(cx-scale)+' 299h'+scale+'m-1 -4v8m'+(1-scale)+' -8v8" stroke="#5e7478" fill="none"/><text x="'+(cx+9)+'" y="304">1 unit</text>');
+  }
+  u.push('<polyline points="'+p.x.map(xy).join(' ')+'" stroke="#415e6b" stroke-width="2.4" fill="none"/>');
+  if(!tone){
+   u.push('<circle cx="'+X(p.x[0],0)+'" cy="'+Y(p.x[0])+'" r="10" stroke="#415e6b" stroke-width="1.5" fill="none"/>');
+   for(let i=1;i<a;i++)if(Math.hypot(...p.x[i].map((v,k)=>v-p.x[i-1][k]))>.5)u.push('<circle cx="'+X(p.x[i],i)+'" cy="'+Y(p.x[i])+'" r="3" fill="#415e6b"/>');
+  }
+  u.push('<polyline points="'+last+' '+goal+'" stroke="#006e6a" stroke-width="2" stroke-dasharray="5 4"/><circle cx="'+X(p.target,a)+'" cy="'+Y(p.target)+'" r="6" fill="#006e6a"/><polyline points="'+last+' '+guess+'" stroke="#b84425" stroke-width="2.6" fill="none"/><path transform="translate('+guess+')" d="M0 -7L7 0L0 7L-7 0Z" fill="#b84425" stroke="white" stroke-width="1.3"/></g>');
+ });
+ el('plot').innerHTML=u.join('')+'</g>';
+}
+function draw(){
+ const d=el('world').value,k=+el('model').value,r=data.records[d][el('seed').value][+el('sample').value];
+ plot(r,k);
+ el('reading').textContent='Sequence '+r.seq+' · Rule '+r.regime+' · Forecast at tick '+r.time+' · Target '+vec(r.target);
+ el('legend').textContent='Slate shows observed '+(d==='tone'?'pitch offsets over ticks.':'x and y positions. The ring marks the start.')+' Rust diamonds mark forecasts and teal dots mark targets.'+(r.cf?' Only Event has a paired replay.':'');
+ let memo=r.updated>=0?'Cell '+r.slot+' was last updated at tick '+r.updated+', '+(r.time-r.updated).toLocaleString('en-US')+' ticks earlier.'+(r.old?' That was before the intervening stretch.':''):r.due?'The event bank found no matching key.':'The estimated interval did not end at this tick.';
+ el('trace').textContent=memo+(r.cf?' Changing the beginning moved the Event forecast from '+vec(r.pred[0])+' to '+vec(r.cf.pred)+'. The alternative target was '+vec(r.cf.target)+'.':'');
+ el('rows').innerHTML=r.pred.map((p,m)=>{
+  const error=p.reduce((a,v,i)=>a+(v-r.target[i])**2,0)/p.length;
+  return '<tr aria-current="'+(k===m)+'"><th scope="row">'+data.names[m]+'</th><td>'+vec(p)+'</td><td>'+vec(r.target)+'</td><td>'+error.toFixed(4)+'</td></tr>'
+ }).join('');
+ el('inputs').innerHTML='Fast change · '+vec(r.fast)+'<br>Returned change · '+vec(r.incoming)+'<br>Reader gains · '+vec(r.coef)+'<br>One tick earlier · '+vec(r.early)+'<br><br>Tick · observed'+(r.cf?' · alternative':'')+'<br>'+r.x.map((p,i)=>(r.begin+i)+' · '+vec(p)+(r.cf?' · '+vec(r.cf.x[i]):'')+(r.pulse.includes(i)?' · arrival':'')).join('<br>');
+}
+document.querySelectorAll('select').forEach(el=>el.onchange=draw);
+el('failure').onclick=()=>{el('sample').value=7;el('model').value=0;draw()};
+el('paired').onclick=()=>{el('sample').value=0;el('model').value=0;draw()};
+draw();
+</script></body></html>

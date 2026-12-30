@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>020 · Reusing a relation with new contents</title><style>$css
+.held{background:#e7eeea;color:#00635d}.plot{max-width:665px}.panel button{align-self:end}
+.panel label{flex:1 1 auto}#inputs{font:14px/1.6 var(--mono);overflow-wrap:anywhere}
+#rows tr:first-child{background:#e7eeea;color:#00635d;font-weight:600}
+#plot{min-width:690px}.panel .scroll{margin-bottom:16px}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a>
+<nav><a href="#design">Design</a><a href="#inspect">Change a reading</a><a href="#evidence">Evidence</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 020 · 28 December 2026</div>
+<h1>Can a unit learn which earlier reading to reuse?</h1>
+<div class="verdict held">Transfer passed in both directions</div>
+<p class="lead">A rule learned from pitch told a second listener which movement readings mattered. The reverse worked too. On new combinations of cues, the transferred rule saved 94–96% of forecast error. Both listeners shared the same hidden rule and clock. A joint regression was slightly more accurate.</p>
+<figure class="plot">$thumb<figcaption>We changed a single input and reran the forecast. The measured response followed a single contributor almost fully and one of two contributors by about half. For unused readings we show absolute change so opposite errors cannot cancel. Arrows go from the teaching stream to the receiving stream.</figcaption></figure>
+</div>
+<section id="design"><h2>A relationship that can travel</h2>
+<p>Experiment 019 found familiar shapes at new pitches and locations. Here the values were fresh on every event. A listener had six recent observations. A separate unit saw a cue that determined which of those observations would contribute to the next response. Only one listener supplied outcomes during training.</p>
+<p>For example, if both hidden votes select the fourth reading, the next response copies it with a little noise. If one selects the fourth and one the second, the response averages those two. The unit never receives either vote. It has to learn from measured consequences.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 960 350" role="img" aria-label="A cue unit trained on six delayed correlations sends two coordinates to the original reader and its frozen copy. Each reader uses its own recent observations. Only the original reader teaches.">
+<g fill="#214a55" stroke="#7bcac3">
+<rect x="20" y="21" width="260" height="112" rx="7"/><rect x="391" y="21" width="240" height="112" rx="7"/>
+<rect x="391" y="211" width="240" height="112" rx="7"/>
+<rect x="702" y="21" width="236" height="112" rx="7"/><rect x="702" y="211" width="236" height="112" rx="7"/></g>
+<g stroke="#7bcac3" stroke-width="2" fill="none"><path d="M280 76H391m-7-6 7 6-7 6M331 76V268H391m-7-6 7 6-7 6M631 76H702m-7-6 7 6-7 6M631 268H702m-7-6 7 6-7 6"/></g>
+<path d="M820 133V172H148V133m-6 7 6-7 6 7" fill="none" stroke="#ffc198" stroke-width="2" stroke-dasharray="6 4"/>
+<g font-family="Helvetica,Arial,sans-serif" fill="white" text-anchor="middle" font-size="17">
+<text x="150" y="53" font-weight="bold">Cue unit</text><text x="150" y="81">Predict which observations</text><text x="150" y="106">will matter</text>
+<text x="511" y="53" font-weight="bold">Teaching listener</text><text x="511" y="81">Estimate six weights</text><text x="511" y="106">Apply to pitch history</text>
+<text x="820" y="53" font-weight="bold">Pitch response</text><text x="820" y="81">Forecast first</text><text x="820" y="106">Then observe outcome</text>
+<text x="511" y="243" font-weight="bold">Copied reader</text><text x="511" y="271">Use the same weights</text><text x="511" y="296">on movement history</text>
+<text x="820" y="243" font-weight="bold">Movement response</text><text x="820" y="271">Forecast only</text><text x="820" y="296">No teaching signal</text>
+<text x="333" y="58" fill="#9be3dc">12 bits</text><text x="562" y="161" fill="#ffc198">Return six products after the outcome arrives</text>
+<text x="161" y="250" fill="#9be3dc">Same message</text><text x="161" y="277" fill="#9be3dc">New contents</text></g></svg></div>
+<figcaption>Illustrated for pitch teaching movement. We also trained the opposite direction from scratch. We copied the fitted reader to the second stream. It saw the same cue message and its own history, with no learning from the second stream.</figcaption></figure>
+<p>After a response arrives, the teaching listener multiplies each recent observation by that response and sends back the six products. For movement it averages the products across the two coordinates. An observation that contributes to the response tends to have a larger product over many examples.</p>
+<p>The cue unit learns two coordinates that predict this feedback. The listener converts them into six signed weights and sums its weighted observations. The same weights apply to each movement coordinate. That shared operation is a design choice. Which positions matter and how the cue changes their weights are learned.</p></section>
+<section id="inspect"><h2>Change one reading</h2>
+<p>Start with two contributors. Change one of them, then change an unused reading by the same amount. The message stays fixed. Watch how much the forecast moves. Switch the receiving stream to see the same rule applied to different values.</p>
+<div class="panel">
+<div class="controls"><label>Teaching stream<select id="teacher"><option value="pitch">Pitch</option><option value="motion">Movement</option></select></label>
+<label>Receiving stream<select id="receiver"><option value="motion">Movement</option><option value="pitch">Pitch</option></select></label>
+<label>Seed<select id="seed"></select></label><label>Contributors<select id="type"><option value="1">Two</option><option value="0">One</option></select></label>
+<label>Example<select id="sample"><option value="0">First</option><option value="1">Largest gain</option><option value="2">Largest loss</option></select></label></div>
+<div class="controls"><label>Intervention<select id="edit"><option value="0">Original readings</option><option value="1">Change a contributor</option><option value="2">Change an unused reading</option></select></label>
+<button id="switch">Switch receiver</button><button id="failure">Inspect a split failure</button></div>
+<div class="scroll"><svg id="plot" viewBox="0 0 915 286" role="img" aria-label="The six recent readings, learned weights, and actual contributions in the selected example"></svg></div>
+<p class="note">Address 1 is the current reading. Address 6 is the oldest. Teal bars show learned weights. Orange diamonds show the correct contributions, known only for scoring. A shaded row marks an edited observation. Weights may be negative and need not sum to one.</p>
+<div class="output" id="reading" aria-live="polite"></div><p id="inputs"></p>
+<div class="scroll"><table id="samples"><thead><tr><th>Method</th><th>Prediction</th><th>Squared error</th><th>Change along edit</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">Each edit is an isolated one-unit displacement with identical measurement noise. The last column projects the prediction change onto that displacement. The exploratory compressed regression is shown only for original observations. Each example is from the excluded cue combinations. First uses the same event across listeners. Extremes compare Weighted with Local within the selected case before editing.</p>
+</div></section>
+<section id="evidence"><h2>What transferred, and what failed?</h2>
+<p>The transferred reader saved <strong>93.96%</strong> of error from pitch to movement and <strong>96.18%</strong> from movement to pitch. All 20 seeds improved in each setting. The joint Tensor regression saved 96.6–96.9%. Local already had access to all six readings and learned how to combine them without the cue.</p>
+$primary
+<p class="note">For each seed, savings are one minus the method’s summed squared error divided by Local’s on 1,018 withheld origins and all response coordinates. We average the 20 seed scores equally. The last row counts individual Weighted losses against Local out of 20,360 forecasts per column. The four columns reuse the same 20 worlds.</p>
+<h3>The average conceals a reversal</h3>
+<p>When just one position mattered, the highest learned weight identified it on all 10,067 held-out single-position forecasts per setting. Hard choice was very accurate. When both mattered, choosing one discarded part of the answer. Weighting them helped, yet <strong>Local was more accurate on the split cases</strong>. It had learned a nearly constant average of the two useful positions. The cue mainly helped decide when to depart from that average.</p>
+$mse
+<p class="note">Mean squared error per coordinate, lower is better. Each column includes 10,293 held-out split forecasts. Local’s small error makes percentage savings on this subset unusually sensitive. The registered split comparison against Hard choice is preserved below.</p>
+<h3>What if the other listener follows a different rule?</h3>
+<p>We exchanged the two hidden positions for the second stream while leaving every available input unchanged. The transferred predictor then made about four times Local’s error. The original success requires a common convention about which moments matter. The unit cannot verify that convention without some evidence from the new listener.</p>
+<details><summary>Interventions, retention and the registered tests</summary>
+$edits
+<p>Target changes are 1 for a single contributor, 0.5 for one of two and 0 for an unused position. Absolute errors are taken before averaging. Hard choice can average close to 0.5 on split cases by alternating between zero and one, yet its mean absolute error is 0.5.</p>
+$controls
+<p>Seen and unseen refer to combinations of hidden cue signs. Both test sets contain new values at twice the training amplitude. The swapped rule is a hypothetical change of the response function, evaluated against the unchanged Local predictor on the same modified targets. First reader freezes the listener after its first fit. Only the sender continues to change for this comparison.</p>
+$times
+<p>Training scores are for the teaching stream. Block 2 is the first scored block. Later live scores pool blocks 8–9. We held every fit fixed for transfer.</p>
+$gaps
+<p>Weighted minus each comparison in percentage points. Intervals are paired 95% percentile intervals from 20,000 resamples of whole seeds. Every setting required at least 60% savings, 16/20 positive seeds, positive lower bounds over Direct, Recall, Displaced and Value, no more than ten points behind Tensor, at least 40% savings for the first reader and ten points of advantage over Hard choice on split cases. Mean absolute intervention errors had to stay below .15 for each contributor type and below .10 for unused positions. All criteria passed.</p></details>
+<details><summary>What the comparisons can see</summary>
+<p>Weighted learns the cue message from six products measured after each response. Hard choice selects the reading with the largest learned weight. Value trains the same projection directly on response values. A scalar teaching target yields one predictive axis. Its unused second channel is zero. Displaced shifts the six credit signals by 251 events within each completed block before fitting.</p>
+<p>Direct predicts a response with all linear and quadratic terms of the cue and the six readings. Tensor allows a richer interaction by multiplying every linear and quadratic cue term by each of the six readings. Recall searches the last four blocks for the five nearest examples of a cue and history. It averages stored responses separately for each teacher coordinate and then averages the searches. Informed applies the hidden rule to noisy readings. It has privileged information.</p>
+<p>Local fits six fixed weights. All readers share coefficients across coordinate axes. They receive no labels for the correct weights. We supply the division between cue and content, the six-entry buffer, the synchronized clock, the multiplication operations, the message size and the rule that an identical decoder can be copied across coordinates. The second listener’s contents and outcomes are absent throughout training.</p></details>
+<details><summary>Generation, fitting and checks</summary>
+<p>A seed supplies two different hidden addresses from 1–6. The product of two hidden signs chooses one of them. A second disjoint pair votes independently. Training uses all 32 combinations of six signs whose product is positive. Test alternates those with the excluded 32 combinations whose product is negative. Random orthogonal mixing, Gaussian noise of SD .10 and six-bit quantization hide the signs. No parity or vote label enters a fit.</p>
+<p>Pitch samples are independent uniform offsets between ±√3 semitones. Movement samples are independent directions on a circle of radius √2. Both amplitudes double at test. We add independent observation noise of SD .04 and response noise of SD .08. The plotted edits hold noise fixed and change a chosen source by one signed unit or a unit vector. For a split we change the first vote. The irrelevant edit uses a random position outside the two eligible addresses.</p>
+<p>The goal here is predicting a separate response to the last six observations. We supplied event timing and did not ask the system to forecast an independent random pitch or movement. Each teaching run uses ten blocks of 509 events and four test blocks. At block ends the sender fits the existing aligned predictive projection to quadratic cue features. The listener fits an affine map from two code coordinates to six weights by ridge regression. Fits use at most four complete blocks of observations and messages issued before their targets. The first block trains the sender, the next trains the first reader.</p>
+<p>The audit regenerated 80 records. It checked all hidden combinations, refitted the listener’s readouts and the Tensor regression, checked a sample of Recall searches independently, and compared changed forecasts with the analytical effects of each intervention. Removing all secondary data and changing future outcomes left fitting unchanged. Perturbing an earlier teaching block affected only later messages.</p></details>
+<section id="decision"><h2>Keep the weights. Keep the comparison too.</h2>
+<p>The compact controller needs a 12-bit cue message per event and 36 bits of teaching feedback. It stores 27 feature means, 54 projection entries and 18 reader coefficients for inference. It does not search an archive at prediction time. Recall scans 2,036 examples per teacher coordinate for each receiving coordinate. These are computation counts. The sender’s four-block fit uses 2,036 cue and credit pairs. The reader stores up to 2,036 messages, histories and outcomes. In double precision these two buffers together take about 334 KiB for pitch or 445 KiB for movement, excluding temporary arrays, alignment parameters and comparisons.</p>
+<p>Tensor uses 168 coefficients and joint training access to the cue and the teaching history. If the cue is sent to that reader, it costs 36 bits per event. Could its inference cost also fit a 12-bit channel? We tested that after seeing the main comparison.</p>
+$compact
+<p class="note">Exploratory analysis. We fitted two principal axes to Tensor’s predicted weights from the final four training blocks, then sent their standardized scores at six bits each. A synchronized reader reconstructed the weights. The last row gives the paired difference in percentage points and its 95% interval.</p>
+<p>The compressed regression still led in every setting. The experiment supports transferring a rule for weighting local history. It leaves the choice of teaching mechanism open. A private learner can send measured products instead of sharing its whole observation history, but it pays for that return traffic.</p>
+<h3>Can the operation repeat?</h3>
+<p>The cue was given a special role, and one trained reader could be copied to another stream. A stronger architectural test would require two units to make linked choices when only the final response is observed. Can the same learning rule discover what the intermediate message should mean?</p></section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><span>Pattern Machine 8 · 020</span></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const get=k=>document.getElementById(k),{names,records}=JSON.parse(get('data').textContent);
+const set=(k,v)=>get(k).value=String(v),vec=a=>a.map(n=>n.toFixed(3)).join(', ');
+Object.keys(records.pitch_motion).forEach(s=>get('seed').add(new Option(s,s)));
+const current=()=>records[get('teacher').value+'_'+get('receiver').value][get('seed').value][3*Number(get('type').value)+Number(get('sample').value)];
+function draw(){
+ const a=current(),k=Number(get('edit').value),j=[-1,a.relevant,a.unused][k];
+ const response=j<0?0:a.true[j];
+ const y=a.target.map((v,h)=>v+response*a.step[h]);
+ const x=w=>412+w*350;
+ let s='<g font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#122e38"><g font-weight="bold"><text x="15" y="22">Address</text><text x="109" y="22">Reading</text><text x="357" y="22">Weight</text><text x="817" y="22">Learned</text></g>';
+ for(const value of [0,.5,1])s+='<path d="M'+x(value)+' 34V256" stroke="#c2d3cf"/><text x="'+x(value)+'" y="278" text-anchor="middle">'+value+'</text>';
+ for(let n=0;n<6;n++){
+  const h=53+n*36,raw=a.history[n].map((v,m)=>v+(j===n?a.step[m]:0));
+  if(j===n)s+='<rect x="0" y="'+(h-16)+'" width="910" height="32" rx="4" fill="#fae9d8"/>';
+  s+='<text x="43" y="'+(h+5)+'">'+(n+1)+'</text><text x="109" y="'+(h+5)+'">'+vec(raw)+'</text>';
+  s+='<rect x="'+Math.min(x(0),x(a.weight[n]))+'" y="'+(h-7)+'" width="'+Math.abs(a.weight[n]*350)+'" height="14" fill="#006e6a"/>';
+  s+='<path d="M'+x(a.true[n])+' '+(h-7)+'l7 7-7 7-7-7Z" fill="#d16a30" stroke="white"/>';
+  s+='<text x="875" y="'+(h+5)+'" text-anchor="end">'+a.weight[n].toFixed(3)+'</text>';
+ }
+ get('plot').innerHTML=s+'</g>';
+ get('reading').textContent='Origin '+a.tick+' · Target '+vec(y)+' · '+(j<0?'Original observations':'Address '+(j+1)+' changed · Expected response '+response.toFixed(1));
+ get('inputs').textContent='Cue ('+vec(a.cue)+') · Message ('+vec(a.msg)+')'+(k?' · Displacement ('+vec(a.step)+')':'');
+ const methods=k?names:[...names,'Compressed Tensor'];
+ get('rows').innerHTML=methods.map((name,m)=>{
+   const p=m===names.length?a.alternate:a.pred[k][m];
+   const error=p.reduce((u,v,n)=>u+(v-y[n])**2,0)/p.length;
+   const effect=k?p.reduce((u,v,n)=>u+(v-a.pred[0][m][n])*a.step[n],0):0;
+   return '<tr><th>'+name+'</th><td>'+vec(p)+'</td><td>'+error.toFixed(4)+'</td><td>'+(k?effect.toFixed(3):'—')+'</td></tr>';
+ }).join('');
+}
+for(const k of ['teacher','receiver','seed','type','sample','edit'])get(k).onchange=draw;
+get('switch').onclick=()=>{set('receiver',get('receiver').value==='pitch'?'motion':'pitch');draw()};
+get('failure').onclick=()=>{set('type',1);set('sample',2);set('edit',0);draw()};
+draw();
+</script></body></html>

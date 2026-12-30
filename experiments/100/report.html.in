@@ -1,0 +1,121 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>100 · When messages meet</title><style>$css
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}.pair figure{min-width:0}
+.controls label{flex:1;min-width:136px}.focus{background:#e1f1eb}
+#truth tr.focus{color:var(--teal);font-weight:700} @media(max-width:810px){.pair{display:block}.panel{padding:12px}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a>
+<nav><a href="#unit">Unit</a><a href="#results">Evidence</a><a href="#replay">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 100 · 29 December 2026</div>
+<h1>Can one message change how a unit uses another?</h1>
+<span class="verdict partly">Yes at four links · lost at eight</span>
+<p class="lead">Three sensors spoke at once. A network with one learned reflection per site used one reading to choose between the other two. It took prolonged practice. At eight links, both candidate readings still reached the listener, but changing the cue barely moved its forecast.</p>
+<div class="pair"><figure>$thumb<figcaption>Measured error when the three signs originate together. Lower is better. The dashed reference averages both sources with perfect alignment and no cue.</figcaption></figure>
+<figure>$other<figcaption>The longer route also requires holding the cue for four more ticks. Each point averages 32 blocks within the visit, then visits within order, then orders and worlds.</figcaption></figure></div></div>
+<section id="unit"><div class="kicker">01 / A structural limit</div>
+<h2>Which reading gets to steer?</h2>
+<p>Imagine two independent signs, x and y. When a third sign c is positive, predict x. Otherwise predict y. A fixed polarity can reverse the answer, and noise flips it another 10% of the time. No site receives these instructions. Each tries to predict its own next reading and also learns from the effect of its messages on others.</p>
+<p>In <a href="../099/report.html">099</a> the cue could arrive at a sensor as the candidate signals passed through. This time all three can originate at distinct sites on the same tick. In the old unit, only a private reading could change the mixing matrix. At arrival each site sees at most one sign. With later observations and weights held fixed, every later computation is affine in the messages. Even after the paths meet, the cue can only add an offset. It cannot switch which source matters.</p>
+<figure class="arch scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 245" role="img"><title>Each site mixes nine inputs, folds one coordinate and mixes again. Four outputs return, four travel, one predicts. Corrections run backwards.</title>
+<g fill="none" stroke="#84d4c0" stroke-width="2"><rect x="170" y="76" width="140" height="78" rx="9"/><rect x="362" y="76" width="196" height="78" rx="9"/><rect x="610" y="76" width="140" height="78" rx="9"/>
+<path d="M15 115H170m-10 -6 10 6 -10 6 M310 115H362m-10 -6 10 6 -10 6M558 115H610m-10 -6 10 6 -10 6M750 115H920m-10 -6 10 6 -10 6 M680 76V35H240V76m-6 -10 6 10 6 -10 M680 154V185m-6 -10 6 10 6 -10"/>
+<path stroke="#fcb684" stroke-dasharray="6 5" d="M919 222H18m10 -6 -10 6 10 6"/></g>
+<g font-family="Arial,sans-serif" font-size="17" fill="#f8f7f2" text-anchor="middle">
+<text x="460" y="24" fill="#84d4c0">Keep four for the next tick</text><text x="85" y="86">Private reading</text><text x="85" y="106">+ four arriving</text>
+<text x="240" y="111">Mix nine</text><text x="240" y="134">learned U</text><text x="460" y="109">Fold one coordinate</text><text x="460" y="135" fill="#84d4c0">z → |z|</text>
+<text x="680" y="111">Mix again</text><text x="680" y="134">learned V</text><text x="835" y="104">Send four onward</text>
+<text x="680" y="204">Predict next reading</text><text x="242" y="208" fill="#fcb684">Return corrections along the same paths</text></g></svg>
+<figcaption>Schematic. The first mixture defines which combination to fold. A negative value becomes positive. All other coordinates pass through. Both mixing matrices learn continuously at every site.</figcaption></figure>
+<aside>Why can this work? For signs, |x + c| − 1 equals x times c. A reflection turns agreement into a signal another site can use. The <a href="DESIGN.md">derivation</a> shows how two such folds could implement the complete choice. We supplied neither the weights nor the assignment of sites. The data do not identify a unique circuit.</aside>
+<details><summary>What the learner was given and what the controls cost</summary>
+<p>Sixteen identical sites on a directed ring, one tick per link, one private reading per tick. At forecast time t, site 0 needs x from d links away or y from d−1. The cue is two links away. Together uses all three readings from t−d−2. Staggered uses x from t−d−2, y from t−d−1 and the cue from t−2. Site 6 always needs site 4 two ticks back. Remaining controlled readings are independent signs.</p>
+<p>Each run lasts 155,648 ticks. One order goes from Staggered to text to Together to handwriting and back to Staggered. The other swaps both controlled and raw orders. Each controlled visit lasts 768 blocks of 64 ticks. Each <a href="../089/report.html">raw stream</a> lasts 64 blocks. Learning crosses boundaries without signals or resets. We omit the last forecast per visit from scores.</p>
+<p>Each unit calibrates one output by a learned gain and bias. Once per block a reverse sweep carries residuals and downstream corrections along the same wires. Gradients stop at block boundaries. Both orthogonal matrices use the existing clipped rotation update. This is backpropagation through time. The clock, direction, state split, objective and exact return rule are supplied.</p>
+<p><b>Fold</b> stores two 9 × 9 maps, uses both for every forecast and returns a negative derivative on the reflected side. <b>Stop</b> uses the same forward computation and zero derivative on that side. <b>ReLU</b> replaces the absolute value with a rectifier. <b>Identity</b> passes all signals unchanged between the maps. <b>Cut</b> blocks learning signals across public connections. <b>Fixed</b> freezes both matrices. <b>Gate</b> uses the previous private sign switch with two matrices but applies only one. <b>Linear</b> ties the two Gate maps together. <b>Private</b> learns gain and bias on its own reading. Fold doubles matrix applications relative to Gate. None use the snapshot archive.</p></details></section>
+<section id="results"><div class="kicker">02 / Live performance</div><h2>More practice changed the answer</h2>
+<p>At four links the early advantage over Gate was 0.025. By the end it was 0.141. The same increase in practice at eight links produced no reliable advantage. A standard rectifier also learned the four-link task. Fold did not establish an advantage over it there and lost to it at eight.</p>
+$score
+<p class="note">Mean squared error at site 0 on Together, last 32 blocks ending at the indicated block. The target is ±1. Expected error is 0.36 with perfect noisy prediction and 0.68 for the best additive forecast under independent inputs. Sign error measures the passive decision before the next reading. Positive Gate − Fold favors Fold.</p>
+<p>The short task stayed useful at about 0.375 error. On Staggered, Fold reached 0.443 and 0.573 against Gate's 0.384 and 0.449. Fold lost to Private on text and gained slightly on handwriting. First-block return errors of 1.501 and 1.415 show why later recovery cannot establish uninterrupted use.</p>
+<div class="panel"><h3>Inspect the planned comparisons</h3><div class="controls">
+<label>Longer path<select id="range"><option>4</option><option>8</option></select></label>
+<label>Forecast<select id="case"><option>Together</option><option>Staggered</option><option>Start</option><option>Switch</option><option>Return</option><option>Short</option><option>Ring</option><option>Text</option><option value="Ink">Handwriting</option></select></label>
+<label>Window<select id="window"><option value="late">Final 32 blocks</option><option value="practice">Blocks 161–192</option><option value="first">First block</option><option value="early">Blocks 2–8</option><option value="all">Entire visit</option></select></label></div>
+<div class="scroll"><table><thead><tr><th>Unit</th><th>MSE</th><th>Private − unit [95%]</th><th>Sign error</th><th>Unit − Fold [95%]</th><th>Fold wins</th><th>Median</th><th>Worst · world</th></tr></thead><tbody id="stats"></tbody></table></div>
+<p class="note">Start, Switch and Return are the three controlled visits at site 0. Short and Ring pool the three visits. Raw scores average across all sites. Wins, median and worst refer to the paired advantage of Fold. All intervals use 20,000 percentile bootstrap draws of 12 whole worlds. Visits average within each order before orders average within a world. No multiple comparison correction.</p></div></section>
+<section id="replay"><div class="kicker">03 / Matched forecasts</div><h2>Inspect a miss</h2>
+<div class="panel"><div class="controls">
+<label>Longer path<select id="span"><option>4</option><option>8</option></select></label><label>World<select id="seed"></select></label>
+<label>First task<select id="order"><option value="0">Staggered</option><option value="1">Together</option></select></label>
+<label>Origin<select id="sample"></select></label><label>Site<select id="site"><option value="0">0 · choice</option><option value="1">6 · short</option><option value="2">5 · other</option></select></label></div>
+<p id="label" aria-live="polite"></p>
+<div class="scroll"><table><thead><tr><th>Unit</th><th>Private input</th><th>Forecast</th><th>Target</th><th>Squared error</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">The opening example shows the largest loss against Gate at site 0 in the first visit of world 0, order 0, four links. Fold forecast −1.291 for a +1 outcome. Every method also receives its own carried state except Private. Scores above include all eligible forecasts.</p></div>
+<h2>Change the cue in a saved moment</h2>
+<p>Each row below starts with the same live memory. Only the three signs change. Compare the rows with x and y opposed, then switch to Gate. Gate can shift the entire table with the cue. Fold can reverse the direction of that shift depending on which reading is positive.</p>
+<div class="panel"><div class="controls">
+<label>Links<select id="distance"><option>4</option><option>8</option></select></label>
+<label>World<select id="world"></select></label><label>Together visit<select id="which"></select></label><label>Practice<select id="stage"><option value="1">Late</option><option value="0">Earlier</option></select></label><label>Record<select id="moment"></select></label><label>Unit<select id="method"></select></label></div>
+<p id="fact"></p><div class="scroll"><table class="diagnostic"><thead><tr><th>x</th><th>y</th><th>Cue</th><th>Ideal mean</th><th>Forecast</th><th>Minus opposite cue</th><th>Observed</th></tr></thead><tbody id="truth"></tbody></table></div><p id="now" aria-live="polite"></p>
+<p class="note">Green marks the live combination. The others are replays. Ideal mean includes noise and polarity. The display samples every sixteenth intervention set. Each window contains 128 sets per visit. The learner never trains on these replays.</p></div>
+<h3>Does the change help?</h3>
+<p>Measure how much the forecast follows cue × x and cue × y, adjusting for polarity. Half the difference between those coefficients gives the interaction, ideally 0.4. Remove both components from the existing forecast. The added expected squared error over equally likely triples is their benefit, ideally 0.32. An additive response has zero of each.</p>
+$test
+<p class="note">Unadjusted 95% seed intervals. At four links, late benefit was positive in all 12 worlds after averaging orders. Longer practice increased benefit by 0.158 [0.127, 0.189]. At eight links the late benefit was 0.000019 with an interval spanning zero. Full precision is in the measurements.</p>
+<h3>Where did the difference go?</h3>
+<p>A fold preserves the length of a small correction away from the crease, yet opposite inputs can become identical. Flip just one sign. The initial squared difference is four. Every part must disappear in a fold, reach a readout, or remain in memory. At eight links, about 40% of each candidate difference reached the intended readout at the forecast time. Less than 0.01% of the cue difference did.</p>
+$path
+<p class="note">Measured in late Together replays before applying gains. The first three columns sum to 100% up to rounding. The last is a subset of all exposure. A difference can leak into an unhelpful readout. Nothing here isolates spatial distance from cue storage time.</p></section>
+<section><div class="kicker">04 / Exploratory after scoring</div><h2>Performance depended on when the task appeared</h2>
+$visit
+<p>At four links the first encounter showed a strong effect. Returning cost 0.084 [0.007, 0.166] in late error and lost 0.101 [0.024, 0.181] of interaction benefit. The middle visit belongs to the opposite order. Different random inputs, prior tasks and raw stream order prevent a causal attribution to interference. At eight links even the first encounter failed.</p></section>
+<section id="decision"><div class="kicker">05 / Decision</div><h2>Let incoming evidence affect the computation</h2>
+<p>Keep the capability. A simple local operation can learn a conditional use of messages that the old gate cannot represent in this setting. Keep reflection and the rectifier as alternatives. Neither solved the longer route. The evidence points toward a harder question. How can a population preserve a cue that has little predictive value until it meets something else?</p>
+<details><summary>Audit and reproduction</summary><p>48 histories, 432 model runs, no missing seed. All live and intervention records replayed exactly. Independent calculations checked updates, chronology, old-kernel agreement, interventions, distance accounting, forecast errors and paired intervals. The visit split was exploratory. No registered criterion changed.</p>
+<nav><a href="PROTOCOL.md">Protocol</a><a href="DESIGN.md">Design</a><a href="../../pm8/fold.cpp">Unit</a><a href="summary.json">Measurements</a><a href="visits.json">Visits</a><a href="../../README.md">Reproduce</a></nav></details></section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><a href="../../EVIDENCE.md">Cumulative evidence</a></footer>
+<script type="application/json" id="data">$data</script><script>
+const el=k=>document.getElementById(k),val=k=>el(k).value,n=k=>+val(k),fmt=(x,d=3)=>x.toFixed(d)
+const {z,s,names}=JSON.parse(el('data').textContent)
+const worlds=Array.from({length:12},(_,i)=>'World '+i)
+const opts=(k,arr)=>el(k).replaceChildren(...arr.map((v,i)=>new Option(v,i)))
+opts('world',worlds);opts('seed',worlds)
+opts('method',names)
+opts('sample',['First controlled','Raw 1','Switch','Raw 2','Return'].flatMap(v=>['Start','63','64','127','511','Last','Largest loss vs Gate','Largest gain vs Gate'].map(u=>v+' · '+u)))
+el('sample').value='6'
+
+opts('which',['First','Middle','Return'])
+opts('moment',Array.from({length:8},(_,i)=>'Example '+(i+1)))
+function choice(){
+ const k=n('world'),d=n('distance'),j=n('which'),m=n('method'),o=j===1?0:1
+ const a=s[4*k+2*(d===8)+o],r=(j===2?16:0)+8*n('stage')+n('moment'),ps=a.answer[r][m]
+ const [x,y,c]=a.source[r],real=4*(x>0)+2*(y>0)+(c>0)
+ el('fact').textContent='Origin '+a.u[r]+' · local input '+a.local[r]+' · actual target '+a.target[r]+' · polarity '+a.pol
+ el('truth').innerHTML=ps.map((p,i)=>{
+    let X=i&4?1:-1,Y=i&2?1:-1,C=i&1?1:-1,mu=.8*a.pol*(C>0?X:Y)
+    return '<tr class="'+(i===real?'focus':'')+'"><th>'+X+'</th><td>'+Y+'</td><td>'+C+'</td><td>'+fmt(mu,1)+'</td><td>'+fmt(p,4)+'</td><td>'+fmt(p-ps[i^1],4)+'</td><td>'+(i===real?a.target[r]:'—')+'</td></tr>'
+ }).join('')
+ const coeff=b=>a.pol*ps.reduce((s,p,i)=>s+p*(i&b?1:-1)*(i&1?1:-1),0)/8
+ const u=coeff(4),v=coeff(2)
+ el('now').textContent=names[m]+' · interaction '+fmt((u-v)/2,5)+' · benefit '+fmt(.8*(u-v)-u*u-v*v,5)
+}
+function scores(){
+ const raw=['Text','Ink'].includes(val('case'));el('window').options[1].disabled=raw;if(raw&&val('window')==='practice')el('window').value='all';const k=val('range')+'-'+val('case'),g=z[k][val('window')]
+ const ci=d=>fmt(d.mean)+' ['+fmt(d.lo)+', '+fmt(d.hi)+']'
+ el('stats').innerHTML=names.map((name,i)=>{
+ let v=g.diff[i]
+ return '<tr><th>'+name+'</th><td>'+fmt(g.mse[i],5)+'</td><td>'+ci(g.gain[i])+'</td><td>'+(g.error?fmt(g.error[i]*100,1)+'%':'—')+'</td><td>'+(i?ci(v):'—')+'</td><td>'+(i?v.wins+'/12':'—')+'</td><td>'+fmt(v.median)+'</td><td>'+fmt(v.worst)+' · #'+v.seed+'</td></tr>'
+ }).join('')
+}
+function replay(){
+ const k=n('seed'),o=n('order'),i=4*k+(n('span')===8?2:0)+o,u=s[i],j=n('site'),t=n('sample'),v=Math.floor(t/8)
+ const raw=v%2,both=(o^(v===2?1:0)),name=raw?((o^(v>>1))?'Handwriting':'Text'):both?'Together':'Staggered'
+ el('label').textContent=name+' · origin '+u.t[t]+' · site '+[0,6,5][j]+' · target '+fmt(u.y[t][j])
+ el('rows').innerHTML=names.map((name,m)=>{
+ const p=u.p[t][j][m],y=u.y[t][j]
+ return '<tr><th>'+name+'</th><td>'+fmt(u.x[t][j])+'</td><td>'+fmt(p,4)+'</td><td>'+fmt(y)+'</td><td>'+fmt((p-y)**2,4)+'</td></tr>'
+ }).join('')
+}
+document.querySelectorAll('select').forEach(q=>q.addEventListener('change',()=>{choice();scores();replay()}))
+choice();scores();replay()
+</script></body></html>

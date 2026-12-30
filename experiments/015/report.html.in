@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>015 · Remembering competing predictions</title><style>$css
+.chosen{background:#e7eeea}#memory{min-width:800px}.plot{max-width:610px}#sensors{white-space:pre-wrap}
+.panel label{flex-grow:1}.panel p{margin-bottom:10px}#reading{font-size:15px}.legend span:nth-child(3){color:#637480}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a>
+<nav><a href="#design">Design</a><a href="#replay">Replay</a><a href="#results">Results</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title">
+<div class="kicker">Experiment 015 · 28 December 2026</div>
+<h1>Can a unit learn a competing rule and remember the first one?</h1>
+<div class="verdict partly">Partial · useful memory, unreliable retention</div>
+<p class="lead">Two memory slots improved forecasts when familiar rules returned. Yet in 36 of 40 runs the unit discarded its stronger version of the first rule. Both old versions scored equally while the second rule was active, so list order decided which one survived.</p>
+<figure class="plot">$thumb<figcaption>Exploratory replay. Before B, we identified the better stored version on the last full block of A. After learning B, we identified the remaining A version. Both were frozen and tested on identical later A observations. Each bar averages 20 lifetimes. The earlier version was available only in the audit log if it had been discarded.</figcaption></figure>
+</div>
+<section id="design"><h2>Two places to store a complete prediction</h2>
+<p>In 014 an old reader could recover after its senders relearned their codes. Here the second rule actually needs the same senders to learn something else. We let the unit save two complete routes. Each route stores the pair of sender maps, the listener’s own forecast and the correction it learned from the messages.</p>
+<p>The sensors keep producing the same kinds of observations. Only the relationship that predicts the next outcome changes. Under rule A each sender needs one particular delay. Under rule B each needs a different one. A and B are names for the evaluator. The learner receives no change signal.</p>
+<figure class="arch" id="architecture"><div class="scroll">
+<svg viewBox="0 0 952 326" role="img" aria-label="Two sensors feed one updating route and two stored routes. A chooser uses the last 32 prediction errors to select a forecast. After each block the unit decides which two versions to keep.">
+<g fill="#214a55" stroke="#7bcac3"><rect x="14" y="94" width="156" height="83" rx="6"/>
+<rect x="237" y="12" width="221" height="61" rx="6"/><rect x="237" y="106" width="221" height="61" rx="6"/>
+<rect x="237" y="200" width="221" height="61" rx="6"/><rect x="532" y="91" width="188" height="91" rx="6"/>
+<rect x="784" y="91" width="154" height="91" rx="6"/></g>
+<g fill="none" stroke="#7bcac3" stroke-width="2"><path d="M170 136H236m-7-6 7 6-7 6M200 136V42H236m-7-6 7 6-7 6M200 136V230H236m-7-6 7 6-7 6M458 42H495V110H531m-7-6 7 6-7 6M458 136H531m-7-6 7 6-7 6M458 230H495V162H531m-7-6 7 6-7 6M720 136H783m-7-6 7 6-7 6"/></g>
+<path d="M862 183V293H345V262m-6 8 6-8 6 8" stroke="#ffc198" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
+<g font-family="Helvetica,Arial,sans-serif" font-size="17" text-anchor="middle" fill="white">
+<text x="92" y="127">Two private</text><text x="92" y="150">sensor streams</text>
+<text x="347" y="37">Updating route</text><text x="347" y="59">New fit each block</text>
+<text x="347" y="142">Stored version 1</text><text x="347" y="236">Stored version 2</text>
+<text x="626" y="118">Choose by error</text><text x="626" y="141">over the previous</text><text x="626" y="164">32 predictions</text>
+<text x="861" y="130">Predict the</text><text x="861" y="153">next reading</text>
+<text x="605" y="281" fill="#ffc198">Use completed outcomes to decide what to retain</text></g></svg></div>
+<figcaption>One route keeps learning while stored versions stay fixed. The selector can also use the unaided forecast. Every 4,096 ticks, the unit compares sets of up to two versions using forecasts already made.</figcaption></figure>
+<h3>Two different relationships</h3>
+<p>In <strong>products</strong>, the outcome depends on whether two sign streams changed over their respective delays. Neither stream alone is useful. In <strong>sums</strong>, the outcome combines two delayed continuous Gaussian signals. Each stream is useful alone. The same learner receives the joint listener’s error and its products with the partner’s code in both worlds.</p>
+<p>First the unit gets a long exposure to A, then a long exposure to B. After A returns, the two alternate every 512–2,048 ticks, often several times inside a single fitting block. The selector still has to forecast before seeing the next measurement.</p>
+</section>
+<section id="replay"><h2>Watch a version disappear</h2>
+<p>Each number below identifies the block in which that version made its forecasts. The two rows show what was stored at the start of each block. Select a return event and move through its first 512 ticks to inspect which forecast was used.</p>
+<div class="panel">
+<div class="controls"><label>World<select id="world"><option value="products">Products</option><option value="sums">Sums</option></select></label>
+<label>Seed<select id="seed"></select></label><label>Return event<select id="event"></select></label>
+<button id="miss">Weakest stored A</button></div>
+<div class="scroll"><svg id="memory" viewBox="0 0 920 186" role="img" aria-label="Versions held in the two slots over 32 blocks. Green identifies the strongest A version before competition."></svg></div>
+<div class="legend"><span>Best A before B</span><span>Replacement on a tie</span><span>Other versions</span></div>
+<div class="output" id="reading" aria-live="polite"></div>
+<label>Time from rule change <output id="tick"></output><input id="sample" type="range" min="0" max="9" value="0"></label>
+<p id="sensors"></p><p id="target"></p>
+<div class="scroll"><table id="samples"><thead><tr><th>Policy</th><th>Version</th><th>Next prediction</th><th>Tick MSE</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">“Local” means the current unaided forecast. “Live” uses the changing sender maps. The two final diagnostic rows hold the exact versions stored at the first return, even if the unit later removed them. Only events with 512 observations available are shown. A version’s rule label comes from retrospective scoring and is never supplied to the selector.</p>
+</div></section>
+<section id="results"><h2>Remembering helped, but access was uneven</h2>
+<p>During repeated returns, two slots saved 39.0% of prediction error on products (95% interval 36.7–41.4%) and 46.2% on sums (43.9–49.0%). This exceeded one slot by 11.7 and 7.7 percentage points. The informed reference knew exactly when to switch and which mature version to use. Two slots recovered only 67.8% and 69.9% of its savings, below the 80% target.</p>
+$overview
+<p class="note">Savings are 1 − policy mean squared error divided by the contemporaneous unaided error over the same ticks, calculated per lifetime then averaged. “All” includes initial learning. “A trained” and “B trained” cover blocks 8–9 and 19–20. Returns include every tick from the reappearance of A onward. The 20 seeds per world share switch schedules.</p>
+<h3>How fast did the unit recognize a return?</h3>
+$events
+<p class="note">Two-slot savings on each event window. Each world has 341 complete returns to A and 330 to B. Windows start on the first tick of the change. Single-tick ratios can be noisy. Negative values mean the selector did worse than the unaided predictor.</p>
+<p>At the first tick the unit was typically still forecasting the previous rule. It used the preceding 32 observations to choose the next 32 forecasts. A fresh decision could therefore be late and still rely on a mix of two rules. The first 128 ticks saved 21.8% and 25.2%, missing the 30% rapid-reuse threshold.</p>
+$switches
+<p class="note">“Selected by 512” counts returns where the selector used the corresponding version from the first-return bank by offset 511. Waits are medians over successful selections only. A later replacement can predict well and still count as a miss. Stored savings replay that immutable version on all later ticks of its rule. Deployed savings include all choices, even after replacement.</p>
+<h3>Why the old rule suffered</h3>
+<p>The unit filled both slots with different versions of A in 38 runs. When B became useful, the decision about which A version to retain depended entirely on recent B observations. In 36 runs the stronger A version disappeared on an exact tie. It had no opportunity to demonstrate its earlier advantage.</p>
+<p>Of the pre-competition versions identified in the audit, 18/20 on products and 20/20 on sums would still have saved at least 30% when A returned. Among those actually available at the first return, only 5/20 and 2/20 reached that standard. The corresponding B versions passed in every run.</p>
+<aside><strong>Exploratory tie audit.</strong> We replayed the same learned forecasts with the order of competing replacements reversed. The rule still favored leaving the set unchanged on a tie. This changed individual results substantially. Neither ordering provides evidence about which skill will be useful again.</aside>
+$sensitivity
+<p class="note">Return savings over the same 20 seeds per world. Per-run change is the range of reversed minus original, in percentage points. This check was added after observing the failures. The registered scores and decisions use the original order.</p>
+<details><summary>Adoption tests and paired uncertainty</summary>
+$pair
+<p class="note">Mean difference in return savings, percentage points. Parentheses give 95% percentile intervals from 20,000 paired resamples of whole lifetimes. We did not count repeated switches as independent runs.</p>
+<p>Two slots beat Latest and one slot with positive lower bounds and met the full-lifetime criterion. Both worlds missed the informed-reference fraction, rapid and immediate thresholds. We also required 16/20 lifetimes with two distinct stored versions saving at least 30% each on their returning rule and deployed savings of at least 30% on each rule at offsets 128–511. Only 5 product and 2 sum runs passed the combined test. The deployment criterion alone passed in 5 and 6 runs. No seed was removed.</p>
+</details>
+<details><summary>Methods, controls and memory cost</summary>
+<p>Each lifetime has 32 blocks. A switches to B at a random origin in block 10. B switches to A in block 21. The world supplies two independent two-coordinate input streams. Each sender has two distinct hidden delays drawn from one to four. Sign changes multiply the current and delayed signs componentwise, then multiply across senders. Sums add the delayed Gaussian vectors and divide by √2. The outcome includes two unrelated slow signs of amplitude 2.5 that flip with probability .01. All sensors have private orthogonal mixes and independent Gaussian noise of standard deviation .06.</p>
+<p>The plastic route uses five local readings per sender and the 014 quadratic projection. Each sender emits two six-bit coordinates. Teaching supplies six six-bit values per sender, the normalized unaided error and four products with the partner. Both senders update after the full block and align to their previous coordinates. The listener uses both codes for a 14-feature quadratic projection trained on the first 3,072 ticks, with a ridge head trained on the last 1,024. The unaided listener begins with persistence and refits on six taps of its own readings.</p>
+<p>At each block boundary we compare the subsets of the current versions plus the live one. A set earns the prospective savings its members and the baseline would have achieved with preceding-packet choices over the completed block, excluding its first 32 ticks. Each addition or removal costs three points of this score. A selected version copies the weights that produced the forecasts. At the start of a new block the new plastic route has no error history, so only retained versions and the baseline compete.</p>
+<p>One and zero slots use the same choice rule. Latest always uses the live route. Fixed A uses the live path through block 9 and then the frozen block 9 route. Informed uses live forecasts up to the first return and then switches between block 9 and block 20 using the true rule. The rule labels for stored versions are assigned by comparing their errors on blocks 8–9 and 19–20 after the run. Both labels picked different versions in all 40 cases. The before-B audit separately identifies the stronger block 10 entry by its block 9 performance.</p>
+<p>One stored version holds 464 numbers, or 3,712 bytes at double precision. Two slots add 7,424 bytes plus scores and identifiers. With both slots full, three sets of sender maps run every tick. Across physical links that would mean 72 upward bits per tick versus 24 for one route. The live teacher sends another 72 downward bits. The selector retains packet losses, and at most seven subsets compete at block end. The replay log is larger than the memory required by a deployed unit. No evidence here establishes scaling to many tasks.</p>
+</details>
+<details><summary>Reproduction and audit</summary>
+<p>All 40 runs replayed exactly. We reconstructed selection and retention scores, including which versions were available at each decision. An independent evaluator reconstructed frozen forecasts from stored weights, checked error sums and assessed discarded versions. Perturbing observations at three switch boundaries per world left all earlier choices and the active packet choice unchanged. The learner saw only the observations and subsequent outcomes. The 32-tick decision cadence, pair of senders, architecture, slot limit and comparison penalty were supplied.</p>
+</details></section>
+<section id="decision"><h2>Remember when a prediction earned its place</h2>
+<p>Keep a bounded set of complete predictions as an experimental option. Reject the policy of deciding what to forget from the current relationship alone. A weak version and a mature version of the old rule can look equally useless after the world changes.</p>
+<p>The next test should ask whether a unit can recognize when two stored predictions do the same job and keep evidence of which one was useful. That evidence has to help on a later return without protecting an obsolete rule indefinitely. Reversing the list order offers no such test.</p>
+</section></main><footer><a href="../../index.html#experiments">← All experiments</a><span>Pattern Machine 8 · 015</span></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const el=k=>document.getElementById(k),{runs,names,offset,worst,B}=JSON.parse(el('data').textContent);
+const vec=x=>'('+x.map(v=>v.toFixed(2)).join(', ')+')',pct=x=>(100*x).toFixed(1)+'%';
+const record=()=>runs[el('world').value][el('seed').value];
+for(const s of Object.keys(runs.products))el('seed').add(new Option(s,s));
+function refresh(){
+ const r=record();
+ el('event').replaceChildren();
+ r.events.forEach((v,i)=>el('event').add(new Option((i+1)+' · rule '+(i%2?'B':'A')+' · tick '+v,i)));
+ draw();
+}
+function draw(){
+ const r=record(),e=+el('event').value,t=+el('sample').value;
+ const pos=r.events[e]+offset[t],block=Math.floor(pos/B),rule=e%2;
+ const x=i=>80+i*25.7;
+ let svg='';
+ for(let k=0;k<2;k++){
+ const y=77+k*39;
+ svg+='<text x="6" y="'+(y+21)+'" fill="#51666a">Slot '+(k+1)+'</text>';
+ r.bank.forEach((pair,i)=>{
+ const id=pair[k],fill=id<0?'#ecf1ef':id===r.incumbent?'#006e6a':id===r.removal?'#b84425':'#647c82';
+ svg+='<rect x="'+x(i)+'" y="'+y+'" width="24" height="32" fill="'+fill+'" rx="3"/><text x="'+(x(i)+12)+'" y="'+(y+21)+'" text-anchor="middle" fill="white" font-size="13">'+(id<0?'':id)+'</text>';
+ });
+ }
+ const edges=[0,...r.changes,32*B];
+ edges.slice(1).forEach((v,i)=>svg+='<rect x="'+x(edges[i]/B)+'" y="34" width="'+((v-edges[i])*25.7/B)+'" height="14" fill="'+(i%2?'#956c52':'#598d8b')+'"/>');
+ svg+='<text x="6" y="47">Rule</text><text x="174" y="25">A</text><text x="462" y="25">B</text><text x="682" y="25">Repeated switches</text>';
+ svg+='<rect x="'+(x(block)-2)+'" y="72" width="28" height="81" fill="none" stroke="#122e38" stroke-width="2"/>';
+ for(let i of [0,5,10,15,20,25,31])svg+='<text x="'+(x(i)+12)+'" y="174" text-anchor="middle">'+i+'</text>';
+ svg+='<text x="6" y="174">Block</text>';
+ el('memory').innerHTML=svg;
+ el('reading').textContent='Best A before B · version '+r.incumbent+(r.removal>=0?' removed after block '+r.removal:' kept until return')+'. Its later A savings were '+pct(r.before)+'. At return, version '+r.current[0]+' saved '+pct(r.saved[0])+' on A and version '+r.current[1]+' saved '+pct(r.saved[1])+' on B. Reversing tie order changed overall return savings from '+pct(r.replay[0])+' to '+pct(r.replay[1])+'.';
+ el('tick').textContent='Offset '+offset[t]+' · block '+block+' · rule '+(rule?'B':'A');
+ el('sensors').textContent='Input 1 '+vec(r.inputs[0][e][t])+' · input 2 '+vec(r.inputs[1][e][t])+' · listener '+vec(r.reading[e][t]);
+ const target=r.target[e][t];
+ el('target').textContent='Next target '+vec(target)+' · hidden delays '+r.lags.map(p=>p[rule]).join(' and ');
+ const version=id=>id<0?'Local':id===block?'Live '+id:id;
+ const ids=[...r.selected.map(v=>v[e][t]),block,9,rule?20:9,-1,...r.current];
+ const values=[...r.pred,...r.current.map(id=>r.old[r.bank[21].indexOf(id)])];
+ el('rows').innerHTML=[...names,'Stored A at return','Stored B at return'].map((name,k)=>{
+ const p=values[k][e][t],loss=p.reduce((sum,v,i)=>sum+(v-target[i])**2,0)/2;
+ return '<tr class="'+(k===0?'chosen':'')+'"><th>'+name+'</th><td>'+version(ids[k])+'</td><td>'+vec(p)+'</td><td>'+loss.toFixed(3)+'</td></tr>';
+ }).join('');
+}
+el('miss').onclick=()=>{el('seed').value=worst[el('world').selectedIndex];el('sample').value=0;refresh()};
+el('world').onchange=el('seed').onchange=refresh;
+el('event').onchange=el('sample').oninput=draw;
+refresh();
+</script></body></html>

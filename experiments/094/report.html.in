@@ -1,0 +1,141 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>094 · What makes a message useful?</title>
+<style>$css
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:22px}.pair figure{min-width:0}
+.controls label{flex:1;min-width:128px}.focus{background:#e4f3ec}
+#reading,#weight,#row{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#row{font:14px/1.65 var(--mono);white-space:pre-wrap}
+@media(max-width:810px){.pair{display:block}.panel{padding:12px}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a>
+<nav><a href="#paper">Paper</a><a href="#unit">Unit</a><a href="#evidence">Results</a><a href="#sample">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 094 · 29 December 2026</div>
+<h1>Can neighbors teach a unit what to remember and send?</h1>
+<span class="verdict partly">Local credit worked · interference remained</span>
+<p class="lead">At 128 units, letting listeners judge alternative messages reduced individual forecast error by 5.69% on handwriting and 0.043% on text compared with freezing the code. Moving learned codes between units with identical sensory inputs hurt. Larger groups showed no consistent gain per unit across both streams.</p>
+<div class="pair"><figure>$thumb<figcaption>Handwriting. The ensemble gains with size, while the individual advantage stays near five to six percent.</figcaption></figure>
+<figure>$textchart<figcaption>Text. Individual advantage grows from a small loss to a small gain. Different horizontal scales. Dots are averages with paired 95% intervals.</figcaption></figure></div></div>
+
+<section id="paper"><div class="kicker">01 / Restarting from the question</div><h2>Who decides what a message should mean?</h2>
+<p>In <a href="../092/report.html">092</a>, a controller that had recovered its own skill could still mislead its partner. In <a href="../093/report.html">093</a>, the partners shared evidence only after we supplied a clock, a complete graph and a description of motor effects. Here we remove the designated helpers, the upper predictor and the motor representation. Every participant must predict its own next observation and can change what others hear.</p>
+<h3>Reading Chung and Du closely</h3>
+<p><a href="https://arxiv.org/html/2612.41475v1">Training Deep Networks as Teams of Reinforcement Learning Agents</a>, v1, separates two questions that PM8 has often bundled together. Where does a useful teaching signal come from? What keeps a unit sensitive to that signal as others change?</p>
+<div class="pair"><div><h3>Credit from a changing connection</h3>
+<p>In §2 the local reward <i>u</i>·Δ<i>u</i> estimates half the change in squared outgoing weight length, dropping the quadratic term. It uses the update before optimizer transformations. A buffered firing score links delayed credit to its originating input. The output still has a task gradient.</p>
+<p>Appendix A cancels a second-order bias with bipolar outputs under smoothness, small weights and unbiased downstream updates. That argument does not guarantee alignment in a deep recurrent population. A stable useful connection can have zero update. A large update can reflect repair after a broken code.</p></div>
+<div><h3>Exploration is its own variable</h3>
+<p>With firing probability <i>p</i>, the conditional variance of a ±1 output is 4<i>p</i>(1−<i>p</i>). Section 3 normalizes preactivation and changes temperature to track a scheduled variance. A deterministic unit that fires equally often in both directions can still have zero exploration on a given input.</p>
+<p>That distinction suggests a test for PM8. A unit can vary its message every tick yet have no evidence about whether another message would have helped. Give each listener a simultaneous alternative and let the observation choose between them. This has a measurable bandwidth cost.</p></div></div>
+<details open><summary>How strong is the result in the paper?</summary>
+<p>Table 4 reports 93.28% deterministic CIFAR-10 accuracy. Replacing local credit gives 36.02%, removing the full noise-control package gives 10%, and fixing temperature gives 90.03% deterministic but 46.01% stochastic. This distinction matters for a learner that never gets to switch off exploration.</p>
+<p>Tables 1–3 and Figures 4–5 warrant optimism about trainability. The reported averages reach 100.8% and 97.4% of backpropagation returns on two five-game suites with three seeds. The straight-through comparator reaches 107.6% on Atari. The ratio depends on a noisy reference. A 32-layer image classifier reaches 92.6%. None of these comparisons establishes that more autonomous units create more valuable abstractions.</p>
+<p>Appendix D tests delayed credit under weight drift and temporal smearing in a narrower game setting. The comparison suggests testing the timing of credit explicitly. The binary inference variant still trains latent weights. Inference speed would tell us little about the cost of continuous adaptation. Appendix F leaves broader tasks and biological implementation open.</p>
+</details>
+<aside><strong>The design choice.</strong> Use a directly observed difference in prediction losses as the local objective. There is no common task score, universal recipient or planned end to exploration. The price is a second message and four additional local forecast evaluations. This is a new PM8 hypothesis, separate from the paper’s algorithm.</aside></section>
+
+<section id="unit"><div class="kicker">02 / One repeated operation</div><h2>Try a different memory without disturbing the live prediction</h2>
+<figure class="arch scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 324" role="img" aria-label="One sender produces a live and a trial message. Each listener evaluates both with the same weights and later returns evidence for changing the sender's three coefficients. Both endpoints do both jobs.">
+<defs><marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3 0 6Z" fill="#91dfc8"/></marker></defs>
+<g fill="#e5f3ef" font-family="Arial,sans-serif" font-size="17"><text x="20" y="30" fill="#91dfc8">Each sender</text><text x="505" y="30" fill="#91dfc8">Each of its listeners</text>
+<g fill="#254953" stroke="#668c92"><rect x="20" y="57" width="182" height="127" rx="9"/><rect x="270" y="53" width="163" height="55" rx="9"/><rect x="270" y="137" width="163" height="55" rx="9"/><rect x="505" y="53" width="185" height="139" rx="9"/><rect x="743" y="53" width="137" height="139" rx="9"/><rect x="268" y="233" width="423" height="61" rx="9"/></g>
+<text x="36" y="87">Reading now</text><text x="36" y="127">Prior forecast</text><text x="36" y="167">Previous state</text>
+<text x="291" y="87">Live memory</text><text x="291" y="171">Trial memory</text>
+<text x="522" y="86">Forecast as usual</text><text x="522" y="126">Replace one</text><text x="522" y="151">message only</text><text x="522" y="177" fill="#9cddcf">Same weights</text>
+<text x="761" y="86">Observe</text><text x="761" y="110">next input</text><text x="761" y="148">Compare</text><text x="761" y="172">errors</text>
+<text x="289" y="259">Every 64 steps, combine listener preferences.</text><text x="289" y="282">Adjust the three weights of the public code.</text>
+<g stroke="#91dfc8" stroke-width="2" fill="none" marker-end="url(#tip)"><path d="M202 114L268 80"/><path d="M202 132L268 164"/><path d="M433 80H503"/><path d="M433 164H503"/><path d="M690 122H741"/><path d="M810 192V262H693"/><path d="M268 262H110V186"/></g></g></svg>
+<figcaption>Schematic. Each unit plays both roles. A prior prediction already contains earlier messages from four peers. Recirculating it can extend the reach of the next reading. There is no explicit hierarchy.</figcaption></figure>
+<p>The public state is <strong>tanh(a × reading + b × prior forecast + c × previous state)</strong>. A trial runs a perturbed version alongside it. Both see the same readings and live priors. Each receiver forecasts one tick ahead from its current and previous readings, a constant and the four live messages. It learns from that forecast alone with a normalized delta rule.</p>
+<p>For one link at a time, the receiver also scores what it would have predicted with the trial. The return is <strong>live squared error minus trial squared error</strong>. This is also the difference between their savings over a prediction omitting that link. The omission terms cancel. A positive sign favors the trial. This comparison holds the receiver fixed at each tick. It cannot tell what would have happened had the trial controlled the entire network.</p>
+<p>Over a block the sender divides the sum of these differences by the sum of their magnitudes. Agreement moves its three coefficients toward the challenger. Disagreement shrinks the change. Negative totals move away. The normalized vector keeps a fixed length. There is no evidence here that a plasticity rule emerged. We supplied the normalization, trial size, block length, local learning rate and one-step objective.</p>
+<h3>Two natural streams, the same learner throughout</h3>
+<p>We used the <a href="../089/report.html">089 archive</a>. Text bytes become eight signs. Row-major handwriting pixels become groups of eight intensities scaled to [−1, 1]. A unit sees one channel and four fixed contacts on other channels. Unlike 089, the population collectively sees every reading. At each size it makes four alternating visits in each of two orders, with 8,192 readings per visit. No resets or switch cues. Learning includes the crossings. Evaluation excludes them.</p>
+<p>At 8, 32 or 128 units each channel has 1, 4 or 16 replicas. A larger graph has more routes and more computation per input, with no increase in sensory evidence. The learner gets neither labels nor position in a digit. The scales are supplied population sizes. No task asks it to recognize letters or digits.</p></section>
+
+<section id="evidence"><div class="kicker">03 / Registered comparisons</div><h2>Most of the benefit came from memory</h2>
+<p>At 128 units the learned code beat every comparator on mean individual error in each stream, with paired lower bounds above zero. Removing the previous message cost 4.98% on handwriting. Removing the prediction cost 0.24%. These separate interventions allow the rest of the learner to adapt. Their effects need not add up.</p>
+$compare
+<p class="note">Percent error saved by Live relative to each row at 128 units. Each interval comes from 20,000 paired draws of 12 archive slices, with both starting orders averaged before the ratio. These descriptive intervals do not account for multiple comparisons or make excerpts independent domains.</p>
+<p><strong>Shuffle</strong> sends each preference to a different sender. <strong>Fixed</strong> freezes the same initial code. <strong>Raw</strong> sends the current reading. <strong>Pool</strong> uses both available numbers directly, the reading and its smoothed value. <strong>Private</strong> ignores neighbors. <strong>NoPrior</strong> and <strong>NoTrace</strong> remove the prior forecast and previous public state respectively. All update their readout.</p>
+<aside><strong>Why the frozen control matters.</strong> On text, the 0.53% gain over Shuffle falls to 0.043% over Fixed. Live beats Fixed on only seven of twelve slices. Misassigned credit can do damage even when the value of correct credit is small.</aside>
+<div class="panel">
+<div class="controls"><label>Stream<select id="domain"><option value="1">Handwriting</option><option value="0">Text</option></select></label><label>Units<select id="size"><option>128</option><option>32</option><option>8</option></select></label>
+<label>Table score<select id="mode"><option value="individual">Individual</option><option value="ensemble">Ensemble</option></select></label>
+<label>Compare with<select id="method"></select></label><label>Graph visit<select id="visit"><option value="0">First</option><option value="1">Return</option></select></label></div>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Mode</th><th>Mean MSE</th><th>Saved %</th><th>95% interval</th><th>Wins</th><th>Median %</th><th>Worst % · slice</th></tr></thead><tbody id="stats"></tbody></table></div>
+<p class="note">The table covers both visits. Ensemble averages forecasts by channel before scoring. Individual gives equal weight to each unit’s squared error.</p>
+<div class="legend"><span>Live</span><span id="legend"></span></div>
+<div id="plot" class="scroll"></div><p class="note">Graph always shows individual mean squared error by origin within the selected visit. Each point covers 256 origins, 255 in the last bin. Lower is better.</p><p id="sequence" class="note" aria-live="polite"></p>
+</div>
+<details><summary>What changed as the population grew?</summary>$scale
+<p>Growth of the individual advantage over Fixed was +0.118 percentage points for text and −0.171 for handwriting. Only text has a positive lower bound. Averaging the handwriting replicas gives a stronger result, but the text ensemble loses to Pool at 128. The design cannot distinguish a true scaling law from different contact draws or reduced variance across more replicas.</p></details>
+<h3>The cost of switching back</h3>
+$transfer
+<p class="note">Live at 128 compared with the same algorithm running continuously on each source alone. Percent error saved on the second visit. Negative means additional error.</p>
+<p>The first 128 internal forecasts after return cost 16% more on text and 42% more on handwriting. The deficit shrank with experience. This is recovery. Nothing here establishes immediate reuse or positive transfer. Isolated controls also differ in their trial histories.</p></section>
+
+<section><div class="kicker">04 / Exploratory intervention</div><h2>Two units see the same thing. Can they trade memories?</h2>
+<p>After scoring, we replayed the learned coefficients from the beginning. Each unit either received its own trajectory or a different one in a rotation of replicas observing exactly the same channel. All forecasts, priors, memories and readout updates ran again. A separate rotation of initial frozen codes measures imbalance from initialization.</p>
+$swap
+<p class="note">Extra MSE in points of original Live error at 128 units, with paired 95% intervals. The last row subtracts the frozen rotation cost. Positive means the original assignment worked better.</p>
+<p>The swap preserved what each channel saw and the full distribution of codes over time. It damaged prediction. This supports specialization within the local context. A code may fit incoming messages, outgoing listeners, or both. The swap does not establish a discrete concept or an autonomous spatial hierarchy.</p></section>
+
+<section id="sample"><div class="kicker">05 / Inspect a forecast</div><h2>Where did the simpler predictor win?</h2>
+<p>On slice 0, text first, origin 13,549, unit zero saw −0.522. The next value was +0.984. Live predicted −0.633 and Pool +0.023. The replay opens on this failure. “Worst” selects the largest excess squared error over Pool within that visit for this unit.</p>
+<div class="panel"><div class="controls"><label>Archive<select id="slice"></select></label><label>Starting stream<select id="order"><option value="0">Text first</option><option value="1">Ink first</option></select></label><label>Example<select id="when"></select></label></div>
+<p class="note">Population size follows the results panel. This example uses unit zero. The row shows all simultaneous source values for context. Only the first was the unit’s private reading. On text that bit is almost always negative.</p>
+<div id="row"></div><p id="reading" aria-live="polite"></p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Model</th><th>Input</th><th>Sent</th><th>Forecast</th><th>Target</th><th>Squared error</th></tr></thead><tbody id="examples"></tbody></table></div><p id="weight" class="note"></p>
+<p class="note">Sent shows the primary outgoing value. Pool also sends the moving average. Live and its adaptive variants also send a trial. The preference is known only after the block closes.</p></div></section>
+
+<section id="decision"><div class="kicker">06 / Architectural decision</div><h2>Keep local comparison. Challenge the objective.</h2>
+<p>The same population learned a useful recurrent code in a graph of peers. The strongest simpler account is a distributed search over small filters. The fixed graph, one-step targets, 64-step trials, synchronized updates and private linear predictors supply considerable structure. We did not test action, open-ended learning, unsupervised wiring, discovered levels or a general capacity for reasoning.</p>
+<p>Live uses seven readout and three public coefficients, a trial copy, two running message values and feedback counters. Per incoming contact it receives two real values each tick and returns two sums each block. Pool fits eleven readout coefficients and sends both numbers into the predictor. It avoids four trial comparisons per unit per tick. State and compute scale linearly in total with four incoming links per unit. Individual fan-out varies. At 128, 2.3% of units had no listeners. Accounting is in operations and values, without a wall-clock efficiency claim.</p>
+<p><strong>Next question.</strong> Can the same local outcome teach a sender whose message matters only through another learner? Predicting a neighbor’s immediate reading can reward a local shortcut and erase evidence needed farther away. Distinguish that possibility from a simple lack of capacity before adding clocks, search or dedicated memory banks.</p>
+<details><summary>Reproducibility and scope</summary><p>All 36 jobs completed with no dropped slices or protocol changes. The audit reconstructed all saved code transitions, independent forecast and trial calculations on selected prefixes including a source switch, 576 interleaved model runs in the score accounting, 72 isolated runs and 288 exploratory replays. Per-origin saved losses and samples use float32, execution uses double precision. Seeds specify graph and proposals. Earlier workers remain available separately.</p>
+<p><a href="PROTOCOL.md">Protocol and diagnostic</a> · <a href="summary.json">Scores</a> · <a href="rotation.json">Rotation</a> · <a href="../../pm8/population.cpp">Unit source</a> · <a href="../../README.md">Commands</a></p></details></section>
+</main><footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../../EVIDENCE.md">Cumulative decisions</a></footer>
+<script id="data" type="application/json">$data</script><script>
+const {s,z,names}=JSON.parse(document.getElementById('data').textContent)
+const el=k=>document.getElementById(k),pick=k=>el(k).value,fmt=(x,d=4)=>x.toFixed(d)
+const options=(id,a)=>a.forEach((t,i)=>el(id).add(new Option(t,i)))
+options('slice',Array.from({length:12},(_,i)=>'Slice '+i))
+options('method',names)
+el('method').value='2'
+const labels=['Start','Tick 63','Tick 127','Midpoint','Last internal','Worst vs Pool']
+options('when',[1,2,3,4].flatMap(j=>labels.map(t=>'Visit '+j+' · '+t)))
+el('when').value='11'
+function draw(){
+ const key=pick('size')+'-'+pick('domain'),v=z[key],i=+pick('method'),j=+pick('visit'),mode=pick('mode')
+ const rows=names.map((name,u)=>{
+ let a=v[mode][name],ms=v.mse[u][+(mode==='ensemble')]
+ return '<tr class="'+(u===i?'focus':'')+'"><th>'+name+'</th><td>'+fmt(ms,6)+'</td>'+
+ (a?'<td>'+fmt(a.mean,3)+'</td><td>['+fmt(a.lo,3)+', '+fmt(a.hi,3)+']</td><td>'+a.wins+'/12</td><td>'+fmt(a.median,3)+'</td><td>'+fmt(a.worst,3)+' · #'+a.slice+'</td>':'<td colspan="5">Reference</td>')+'</tr>'})
+ el('stats').innerHTML=rows.join('')
+ const ys=[v.curve[0][j],v.curve[i][j]],lo=Math.min(...ys.flat()),hi=Math.max(...ys.flat())
+ const y=q=>184-146*(q-lo)/(hi-lo||1)
+ let g='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 235" role="img"><title>Individual MSE by consecutive time window</title><g fill="#122e38" font-size="14" font-family="Arial,sans-serif">'
+ for(let r=0;r<4;r++){
+ const q=lo+(hi-lo)*r/3
+ g+='<path d="M65 '+y(q)+'H781" stroke="#dbe5e1"/><text x="4" y="'+(y(q)+5)+'">'+fmt(q)+'</text>'}
+ for(const k of [0,8,16,24,31])g+='<text text-anchor="middle" x="'+(68+22.6*k)+'" y="210">'+(k*256)+'</text>'
+ ys.forEach((a,r)=>{g+='<polyline fill="none" stroke="'+(r?'#b84425':'#006e6a')+'" stroke-width="2.7" '+(r?'stroke-dasharray="6 4"':'')+' points="'+a.map((q,k)=>(68+22.6*k)+','+y(q)).join(' ')+'"/>'})
+ el('plot').innerHTML=g+'</g></svg>'
+ el('legend').textContent=names[i]
+ const r=v.orders
+ el('sequence').textContent='Live individual MSE, text first '+fmt(r[0][0][j],5)+' · ink first '+fmt(r[1][0][j],5)+'. Mean code displacement at visit end '+fmt(v.end_drift,3)+'. Across-unit spread of a, b, c '+v.spread.map(q=>fmt(q,3)).join(', ')+'.'
+ show()
+}
+function show(){
+ const a=s[[pick('size'),pick('slice'),pick('order')].join('-')],r=+pick('when'),t=a.t[r],d=(Math.floor(t/8192)+Number(pick('order')))%2
+ el('reading').textContent=(d?'Handwriting':'Text')+' · origin '+t+' · input '+fmt(a.obs[r][0])+' → target '+fmt(a.y[r])+' · incoming units '+a.peer.join(', ')
+ el('row').textContent=a.obs[r].map(q=>fmt(q,2)).join('   ')
+ el('examples').innerHTML=names.map((name,i)=>{
+ let p=a.pred[r][i],m=a.msg[r][i]
+ return '<tr><th>'+name+'</th><td>'+fmt(a.obs[r][0])+'</td><td>'+(i===5?'—':fmt(m))+'</td><td>'+fmt(p)+'</td><td>'+fmt(a.y[r])+'</td><td>'+fmt((p-a.y[r])**2)+'</td></tr>'}).join('')
+ let c=a.code[r]
+ el('weight').textContent='Live code at block start · '+c.slice(0,3).map((q,i)=>'abc'[i]+' = '+fmt(q,3)).join('   ')+' · signed preference after this block '+fmt(c[3]/(c[4]+1e-12),3)
+}
+document.querySelectorAll('select').forEach(x=>x.addEventListener('change',draw))
+draw()
+</script></body></html>

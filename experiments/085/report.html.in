@@ -1,0 +1,146 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>085 · Learning from completed encounters</title><style>$css
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:18px}.plots figure{min-width:0}
+.controls label{flex:1;min-width:136px}.controls .wide{min-width:210px}
+#samples tr[aria-current=true]{background:var(--pale);font-weight:bold}
+#input,#at,#value{font:14px/1.6 var(--mono);overflow-wrap:anywhere}
+@media(max-width:850px){.plots{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a href="../../index.html#experiments" class="brand">← Pattern Machine 8</a><nav><a href="#how">Mechanism</a><a href="#results">Evidence</a><a href="#replay">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 085 · 29 December 2026</div>
+<h1>Can a unit learn what objects share by revisiting a past movement?</h1>
+<span class="verdict partly">Partly held</span>
+<p class="lead">Learning from completed encounters improved lifetime payoff in all four settings. It did little for the first decision on a new object. A learner that kept whole movement patterns often beat one built to extract a single shared direction.</p>
+<div class="plots"><figure>$thumb<figcaption>Measured effect of revising which units learn from an outcome. Both wait equally long. Positive favors revision. Rows give the starting domain and family count.</figcaption></figure>
+<figure>$alt<figcaption>Measured effect of restricting each unit to one direction. Both use completed encounters. Negative favors the whole pattern. Whiskers show paired 95% intervals.</figcaption></figure></div></div>
+<section id="how"><h2>Act now, learn from the encounter later</h2>
+<p>A worker starts handling a new object. The first few movements get mixed with the end of the previous job. It still has to decide which instrument to read and which action to take. When more evidence arrives, should it reconsider which experience just earned that payoff?</p>
+<p>In <a href="../084/report.html">084</a>, giving the learner a family name in a diagnostic helped it find the right instrument. This time we tested whether it could work out a useful grouping on its own. Objects in a family share one response to movement. Each has another response of its own.</p>
+<figure class="arch scroll"><svg viewBox="0 0 900 294" role="img" aria-label="A decision uses only recent movements. Later a completed encounter teaches the slow units with the original action and payoff.">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#9adecf"/></marker></defs>
+<g font-family="Arial,sans-serif" font-size="16" fill="#cce9e6">
+<text x="10" y="20">At decision time</text><text x="10" y="178">After a boundary becomes visible</text>
+<g stroke="#9adecf" fill="none" stroke-width="1.6" marker-end="url(#arrow)"><path d="M185 79H240"/><path d="M440 79H494"/><path d="M694 79H745"/><path d="M185 236H240"/><path d="M440 236H494"/><path d="M815 119V236H694"/><path d="M594 196V146H342V119" stroke-dasharray="6 5"/></g>
+<g fill="#204650" stroke="#73bdae"><rect x="8" y="39" width="177" height="80" rx="6"/><rect x="240" y="39" width="200" height="80" rx="6" fill="#006e6a"/><rect x="494" y="39" width="200" height="80" rx="6"/><rect x="745" y="39" width="148" height="80" rx="6"/><rect x="8" y="196" width="177" height="80" rx="6"/><rect x="240" y="196" width="200" height="80" rx="6"/><rect x="494" y="196" width="200" height="80" rx="6" fill="#006e6a"/></g>
+<g fill="white" text-anchor="middle" font-size="17">
+<text x="96" y="73">Recent movements</text><text x="96" y="96">and their effects</text>
+<text x="340" y="73">Slow units predict</text><text x="340" y="96">sensor and payoff</text>
+<text x="594" y="73">Read one instrument</text><text x="594" y="96">and act with memory</text>
+<text x="819" y="73">One observed</text><text x="819" y="96">payoff</text>
+<text x="96" y="230">Completed</text><text x="96" y="254">movement pattern</text>
+<text x="340" y="230">Recompute support</text><text x="340" y="254">for the original units</text>
+<text x="594" y="230">Teach slow units</text><text x="594" y="254">from original action</text>
+<text x="466" y="137" font-size="14" fill="#9adecf">Later choices only</text></g></g></svg>
+<figcaption>Schematic. The fast reader always learns from the original forecast. Only the slow learner can change which units receive credit. It never chooses the earlier action again.</figcaption></figure>
+<p><strong>Part</strong> lets each of 36 units represent one direction of movement that repeatedly survives the trip from command to sensation and back. <strong>Whole</strong> learns the entire response pattern. When a visit appears complete, the most similar unit moves its estimate toward that encounter. The units compete without access to identities or payoffs.</p>
+<p>At each choice the actor estimates its response pattern from the last 16 movements. A match with each unit supplies a weight. These weights predict the value of the eight actions and the sign and usefulness of four sensors. The actor opens one, combines the reading with its local cue and a retrieved visit, then acts. Only one payoff is revealed.</p>
+<details><summary>Experience, supplied structure and cost</summary>
+<p>Each life contains 6,144 decisions made every 12 work movements. Objects last 16–36 movements and can return. The six stable motor coordinates include a shared direction and a private perpendicular direction per object. The actor sees their effects through a sensor frame. Motion uses a linear response and rotating coordinate pairs for content. Tone uses a saturating response and sinusoidal content. Start, Change and Return last 2,048 decisions each. Change switches the domain and redraws the sensory frame on each visit. Return restores the starting setup.</p>
+<p>The worker varies movements while trying to keep its work output near one. It detects boundaries by comparing the prediction cost of fitting one map to that of fitting two. It checks every four movements and waits another 20 for evidence. Up to 8 or 32 recent visits are retained, with 6 or 24 hidden families respectively. Return delays also vary. The fast reader retrieves the closest stored pattern above a cosine threshold of .65 and retains the full visit content.</p>
+<p>Each action is a unit vector in eight dimensions. Payoff is its dot product with a hidden target made from half the cue, previous content or a hidden first-visit draw, a family contribution, noise and a fresh random vector. One port reports that vector with correlation +.95 or −.95. The others have indistinguishable marginal noise. In Linked the port and sign depend on the family. In Private they depend on the object. Both retain family effects on payoff. The learner chooses by predicted magnitude with 25% random exploration.</p>
+<p>Multiply a forward ridge map by an inverse ridge map, then normalize the 6 × 6 result by its Frobenius norm. Each competing unit starts with a random direction’s outer product. It keeps .95 of its old mean and adds .05 of each winning response. Part uses the leading eigenvector of its symmetric mean to form a projector. Whole normalizes the full mean. The 36 positive similarities are raised to the eighth power and normalized together. Population size, sparse weighting and the rank restriction are supplied.</p>
+<p>The fast reader combines the cue, three similarity-weighted content terms, a slow payoff forecast and a weighted sensor reading. The slow reader regresses payoff on the movement code times the action. Each port predicts the residual of the first five fast terms using the code times the chosen action’s projection on the reading. Unit ridge throughout. Updates every 64 decisions retain .8 of fast and .98 of slow moments.</p>
+<p>For a choice at movement count t, take the first inferred end at or after t if it is available by t + 96. Use up to 64 movements of that interval and the unit bank as it stood at issue time. Otherwise keep the original evidence. A complete block of extra delay lets the slow fits receive these replies. The final pending block never teaches. Fast learning has no extra delay.</p>
+<p>The original actor stores 89,046 regression moment entries. Part and Whole add 1,296 values for running means and up to 1,296 per map bank, plus a frozen copy while computing replies. A block of 64 pending slow examples needs 2,304 code values plus the original actions, outcomes, ports, readings projected on the chosen action and residuals. Movement statistics, the original event store and the worker are additional. A query or a completed interval compares 36 maps with 36 entries each. Part solves one six-dimensional eigenproblem per winning update.</p></details></section>
+<section id="results"><h2>Better teaching did not solve first use</h2>
+<p>Part earned <strong>0.032–0.048 more per decision</strong> over a lifetime than Now, which kept the first interpretation and waited just as long. All four intervals excluded zero. Even the original movement description benefited from revision, gaining 0.019–0.051 over its delayed control. Extra waiting alone had no clear lifetime benefit.</p>
+<p>At the first decision on an unseen object during Change, Part revised the winning unit in 67–74% of cases. This did not reliably improve the next new-object decisions. With six or fewer movements of current evidence, Part lost to the old actor in all four settings. Whole did better than Part on first use in three settings, and the remaining comparison was uncertain.</p>
+<aside><strong>Older skills remained visible.</strong> Muting Part’s recalled event cost 0.114–0.143 per decision on third and later visits. Letting Part choose the sensor instead of averaging over all four ports earned 0.019–0.115 over life. On first use the sensor choice helped only at six families.</aside>
+<h3>Did the units learn a grouping?</h3>
+<p>Different objects in the same family more often activated the same leading unit than objects from different families. At 24 families, over the full life, Whole matched about 19–20% of same-family pairs and about 5% of different-family pairs. On first choices those figures dropped to about 8% and 6%. A true family label would still earn roughly one extra payoff unit over the original actor on first use.</p>
+<details><summary>How often the assignment changed</summary><p>Available gives the fraction of choices with a timely inferred end. Each cell shows winner changes / mean cosine of original and teaching codes / matching winners for same-family pairs / matching winners for different-family pairs. Counts exclude pairs for the same object. The learner uses the full weighted code. Winner identity is diagnostic only.</p>$group</details>
+<h3>Does the inferred boundary matter?</h3>
+<p>In an exploratory replay we taught the slow units with the 16 movements before and 16 after the choice. At the larger load, that fixed window gave little clear advantage over keeping the original interpretation. Using completed encounters instead gained <strong>0.031–0.041</strong> over the fixed window across both representations and orders. The intervals also differed in length and timing, so the contrast cannot isolate the boundary alone.</p>
+<details><summary>Exploratory contrasts on Linked streams</summary><p>Positive means the first approach earned more. Original retains the partial description with matching delay. Centered uses the 32-movement window. Part and Whole use the inferred encounter.</p>$diagnostic</details>
+<details><summary>Planned comparisons and uncertainty</summary>
+<p>Values show payoff per decision gained by the first named method, equivalent to regret saved. Brackets are descriptive 95% intervals from 20,000 paired resamples of 12 whole seeds. Each seed has the same weight. The orders share draws. Results use Linked except where marked. Difference subtracts the Private effect from Linked.</p>
+<p>Now uses the same Part units without revision. Fixed freezes the initial directions. Raw revises the original map directly. Late keeps the original map with the same extra delay. Dual is the unchanged <a href="../084/report.html">084 actor</a>. Recall uses the closest qualifying stored visit as the slow input on a hit. Pool uses one common estimate. Family is given true family membership.</p>
+<p>Mute removes Part's episodic terms. Shift substitutes its movement code from 64 decisions ago for both slow paths. Uniform averages the four forced readings. These replays never teach. Transfer required gains on First and Life across both orders and loads. Keeping the actor also required an Updated benefit from recall and an upper cost bound below .05 against Dual on early Change, early Return, Return and Private Life. Part and Whole stayed within that allowance. See the <a href="PROTOCOL.md">planned decisions</a> for all criteria.</p>$main</details>
+<h3>Every model and window</h3>
+<p>Each setting gives regret / payoff / mean squared forecast error on the chosen option, then useful-port rates. Work and energy are squared work error and squared movement length summed over 12 movements. First is the first decision on a new object in Change. AllFirst spans the full life. Short and Long split First at six current movements. Updated covers third and later visits in Change. Early windows span 128 choices.</p>$detail</section>
+<section id="replay"><h2>Follow a decision into memory</h2>
+<p>Select an encounter and compare the code available to the actor with the one that later taught its slow predictors. The orange bars never enter the original choice. The other policies each have their own history.</p>
+<div class="panel">
+<div class="controls"><label>First domain · families<select id="setting">$settings</select></label><label>World<select id="world"><option>Linked</option><option>Private</option></select></label><label>Seed<select id="seed">$seeds</select></label>
+<label class="wide">Decision<select id="example"><option>First · largest gain</option><option selected>First · largest loss</option><option>First · median</option><option>Updated · largest gain</option><option>Early return · largest loss</option></select></label></div>
+<p class="note">Examples are ranked by Part minus Now in realized payoff, which compares two learning histories. A single example cannot show the effect of its own future lesson. Indices for movements and decisions count elapsed movements and zero-based decisions respectively. Port, option and unit numbers start at one.</p>
+<div id="input" class="output"></div>
+<div class="controls"><label>Policy or evaluation replay<select id="model"></select></label></div>
+<div id="at" aria-live="polite" class="output"></div>
+<div class="scroll" id="profile"></div>
+<label for="unit">Inspect a coordinate of the movement code</label><input id="unit" type="range" min="1" max="36" value="1">
+<div id="value" aria-live="polite"></div>
+<p class="note">Each code has unit length unless empty. Part, Whole and Fixed use 36 competing units. Raw, Late, Dual and Recall use 36 matrix entries. Pool and Family use one-hot codes. Evaluation replays show Part's original and teaching codes for reference, except Shift displays the displaced input.</p>
+<div class="scroll" id="plot"></div>
+<details><summary>Measured inputs and available actions</summary><div id="reading" style="overflow-wrap:anywhere"></div></details>
+<div class="scroll"><table class="diagnostic" id="samples"><thead><tr><th>Policy</th><th>Port</th><th>Option</th><th>Prediction</th><th>Payoff</th><th>Regret</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Force 1–4 are separate readings on Part's issued weights. Their mean payoff is Uniform. Only the evaluator sees all payoffs. Linked also includes three exploratory policies at the bottom.</p>
+</div></section>
+<section id="decision"><h2>Keep the completed encounter</h2>
+<p>Keep the option to assign credit once an encounter makes more sense. Use whole patterns as the simpler comparison until restricting the representation pays for itself. The larger load showed a return-period advantage for a single direction, but no clear lifetime gain over Whole.</p>
+<p>The learner still assumes a stable motor frame and receives a designed set of instruments. Both synthetic domains share those properties. A slow learner can now use later evidence to change how it learns. We have yet to show that an upper prediction can identify a mistaken interpretation while the decision is still open.</p>
+</section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><a href="summary.json">Planned results</a><a href="diagnosis.json">Exploratory evidence</a><a href="../../README.md">Reproduction</a></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const id=k=>document.getElementById(k),data=JSON.parse(id('data').textContent);
+const num=v=>v.toFixed(4),vec=x=>x.map(num).join('  '),best=x=>x.indexOf(Math.max(...x));
+const record=()=>data.examples[id('setting').selectedIndex][id('seed').selectedIndex][id('world').value][id('example').selectedIndex];
+const code=j=>j<10?j:j<16?0:j-6;
+const port=j=>j<12?j:j<16?0:j-4;
+function svg(title,h){
+ let body='<svg viewBox="0 0 850 '+h+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+title+'"><g font-family="Arial,sans-serif" font-size="14" fill="#122e38">';
+ return {txt:(x,y,v,a='start')=>body+='<text x="'+x+'" y="'+y+'" text-anchor="'+a+'">'+v+'</text>',
+ rect:(x,y,w,h,c)=>body+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>',
+ end:()=>body+'</g></svg>'}
+}
+function profile(){
+ const e=record(),m=id('model').selectedIndex,j=code(m),a=m===11?e.lag:e.issued[j],b=e.teach[j],n=+id('unit').value-1;
+ const g=svg('Decision code and teaching code by coordinate',224);
+ g.txt(12,18,'At choice · largest coordinate '+(best(a)+1));g.txt(12,123,'For learning · largest coordinate '+(best(b)+1));
+ g.rect(23+22*n,26,20,173,'#e2ece7');
+ for(let k=0;k<2;k++){
+  const y=78+104*k;
+  g.rect(19,y,803,1,'#9eb0b3');
+  for(let c=0;c<36;c++){
+   const v=50*(k?b:a)[c];
+   g.rect(25+22*c,y-Math.max(0,v),16,Math.abs(v),k?'#b84425':'#006e6a')
+   if(k)g.txt(33+22*c,218,c+1,'middle');
+  }
+ }
+ id('profile').innerHTML=g.end();
+ id('value').textContent='Coordinate '+(n+1)+' · At choice '+num(a[n])+' · For learning '+num(b[n]);
+}
+function plot(e,m){
+ const g=svg('Action predictions compared with true payoffs',224),a=e.pred[m],b=e.pay,max=Math.max(...a.map(Math.abs),...b.map(Math.abs),.001);
+ g.txt(8,18,'Action');g.txt(240,18,'Predicted','middle');g.txt(607,18,'Received if selected','middle');
+ for(let j=0;j<8;j++){
+   const y=44+j*24;
+   if(j===e.choice[m])g.rect(0,y-16,844,22,'#e7eeea');
+   g.txt(8,y,'Option '+(j+1));
+   for(let k=0;k<2;k++){
+     const x=240+367*k,v=k?b[j]:a[j],w=v/max*120;
+     g.rect(x+Math.min(w,0),y-11,Math.abs(w),12,k?'#b84425':'#006e6a');g.rect(x,y-14,1,18,'#122e38');g.txt(x+218,y,num(v),'end')
+   }
+ }
+ id('plot').innerHTML=g.end()
+}
+function show(){
+ const e=record(),l=id('model');
+ if(l.length!==e.choice.length){
+  const idx=Math.max(0,l.selectedIndex);l.replaceChildren(...data.names.slice(0,e.choice.length).map((n,j)=>new Option(n,String(j))));
+  l.selectedIndex=idx<l.length?idx:0;
+ }
+ const m=l.selectedIndex,p=j=>j>=12&&j<16?j-12:e.port[port(j)],u=p(m),hit=e.truth.findIndex(x=>x!==0);
+ id('input').textContent='Decision '+e.t+' · Visit '+e.visit+' · Movement '+(12*(e.t+1))+' · '+(e.end===null?'No timely reply':'Inferred end '+e.end+' · Available at '+(e.end+20))+' · Useful port '+(hit+1);
+ id('at').textContent=data.names[m]+' · Port '+(u+1)+' · Option '+(1+e.choice[m])+' · Received '+num(e.pay[e.choice[m]])+' · Best '+num(Math.max(...e.pay))+' · '+(m>=10&&m<16?'Evaluation only':m>=16?'Exploratory':'Planned');
+ id('unit').value=best(m===11?e.lag:e.issued[code(m)])+1;profile();plot(e,m);
+ id('reading').textContent='Original movement map   '+vec(e.q)+' | Cue   '+vec(e.cue)+' | Recalled content   '+vec(e.mem)+' | Similarity   '+num(e.sim)+' | Option vectors   '+e.opt.map((a,j)=>(j+1)+'. '+vec(a)).join(' / ')+' | Measurement   '+vec(e.reading[u])+' | Port predictions   '+vec(e.beta[port(m)])+' | True signed weights   '+vec(e.truth);
+ id('samples').tBodies[0].innerHTML=e.choice.map((i,j)=>{
+    const v=e.pay[i];
+    return '<tr aria-current="'+(j===m)+'"><th scope="row">'+data.names[j]+'</th>'+[p(j)+1,i+1,num(e.pred[j][i]),num(v),num(Math.max(...e.pay)-v)].map(a=>'<td>'+a+'</td>').join('')+'</tr>'
+ }).join('')
+}
+for(const k of ['setting','world','seed','example','model'])id(k).addEventListener('change',show);
+id('unit').addEventListener('input',profile);show()
+</script></body></html>

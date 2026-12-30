@@ -1,0 +1,30 @@
+# 048 · Can yesterday’s errors in one world predict how to read another?
+
+29 December 2026. Choose whether to build a slower predictive level from local forecast corrections. Test a common mechanism in both directions between distinct physical populations. Evidence must concern future fluctuations. No triggers, labels or shared fast contacts.
+
+## Experience
+
+Seeds 84800–84819. Each seed has two independent systems, A and B. Each contains a spring ring and traffic loop with a common hidden continuous driver within the system. A is scored. B supplies independent matched negative controls. Draw initial phase uniformly. For 384 blocks of 64 ticks use z = sin(phase), advancing phase by an independent uniform 0.45–1.15 radians per block. No other shared randomness. Start from the 039 simulator with 512 preparatory ticks at z=0. For springs set coupling .16 + .09z, retaining .975 velocity, .03 ground stiffness, .027 drive and .02 observation noise. For the traffic exclusion process set move probability .66 + .28z, except one fixed random bottleneck at .22. Retain 19 cars in 48 cells, observe 12 disjoint four-cell counts as (count − 2)/2. The 12 sensors per ring have private random address order. Preserve physical state.
+
+Keep the 047 Direct fast learner within each ring with three contacts, eight raw previews of length 32, two-block trials, unit ridge and .8 moment retention. At q=0…56 observe q through q+3 to predict q+7. All methods share this uninterrupted path, including the fast forecast F, with no feedback into its weights or search. Train all levels from the first block. No test cues or modifications to the simulator based on outcome.
+
+## Slow level
+
+At block end fit by unit ridge the error y−F on the four readings of that sensor, centering inputs and response by their respective means over the 57 examples. Save four slopes P and mean residual b per sensor. Likewise fit y itself for observation slopes R. A population message is the unweighted mean of P across senders. A slower copy of the same ridge operation predicts the next four local P coefficients from a constant and the last two block messages, using .98 retention of block statistics. Each receiver trains this prediction independently, once the block ends. Missing histories and initial fits are zero. No settling or gradients through another unit.
+
+Before seeing the block, issue four predicted slopes. Correct F at every issue by the dot product of these slopes and the four current readings minus the previous block's mean input vector. Include a common causal offset, the discounted mean of past b with unit denominator prior and .98 retention. A receiver never uses current-block means or outcomes for inference. Scoring within-block variance later does not alter predictions.
+
+* Fast is F. Bias adds only that offset. Mean predicts slopes from the constant alone. Self uses two previous local P vectors. Home uses the average of all twelve local P vectors including self. Across uses the other domain’s twelve P vectors in the same system. One uses only the other domain's address zero. Broken uses the other domain from B. Raw uses the same other twelve sensors’ R vectors instead of P. Joint concatenates Home and Across. Driver uses the privileged current and previous z plus the constant. Old copies Across's slope mapping and bias after block 127 and uses the live messages thereafter. Old is scored only from block 128 onward.
+* No domain or simulator parameters enter the unprivileged learner. Observer grouping, the cross-population route, clocks, two-block history, averaging and the correction basis are supplied. Compare different numbers of senders separately from elapsed experience. Count both fast and slow storage and messages.
+
+## Decision
+
+For each method and seed, sum squared error after subtracting each sensor's mean signed error separately in each block. Primary savings are 100 × (1 − centered sum / Fast centered sum) in blocks 256–383. Also report total error savings, the contribution of block offsets, first 8 and remaining 49 predictions per block, whole available life, 0–63, 64–127, 128–255, final 128 blocks. Use whole-seed paired percentile intervals (20,000 resamples, RNG 848), means, medians, positives, worst and seed. Do not treat sensors, blocks, or the two directions as independent replications. Compare late minus 64–127 for Across relative to One. No exact recall or per-seed pass requirement.
+
+Retain cross-domain predictive modulation if in both receiving domains Across beats Fast, Mean and Broken with positive lower bounds on late centered savings differences and has positive mean late total savings against Fast. Prefer the error message over the raw summary only if Across beats Raw by positive lower bounds in both. Require Joint over Home by positive lower bounds in both to claim incremental information for a receiver already pooling local evidence. Assess Old vs Fast and Broken separately for retention. Treat Driver as a diagnostic of the interface, not an optimal bound. If evidence is partial, retain only the supported claim. Report effect sizes even for inconclusive comparisons. No sweeps.
+
+Preserve raw readings, layouts, driver, forecast contacts, local fits, causal slope predictions, matched examples, signed and squared error sums, code and configuration. Check causality, routing, freeze point, contact and fit reconstruction, physical consistency, sample counts, all savings and registered intervals. Label further diagnosis separately.
+
+## Exploratory attribution after observing the total loss
+
+Across reduced variance around block means but increased total traffic loss. Decompose its offset contribution algebraically into the Bias effect, the alignment term between its induced mean shift and the residual after Bias, and the cost of the squared shift itself. Use realized block means for accounting only. Do not train or rescore any counterfactual forecast with those means. Include both domains and verify the decomposition per seed.

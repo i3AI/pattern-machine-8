@@ -1,0 +1,115 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>054 · Joint goals on the first try</title>
+<style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.controls label{flex:1;min-width:125px}
+tr[aria-current=true]{background:#e0f0ed;color:var(--teal)}
+#reading{font-weight:600}.key{display:flex;gap:22px;flex-wrap:wrap;font-weight:600;font-size:15px}
+#map{min-width:680px}#forecast{font-size:15px}
+@media(max-width:800px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#design">Design</a><a href="#results">Results</a><a href="#inspect">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 054 · 29 December 2026</div>
+<h1>Can a population meet several goals together on the first try?</h1>
+<div class="verdict partly">Partly · joint control held, feedback slipped at scale</div>
+<p class="lead">After working toward one goal at a time, the learner combined requests immediately in both worlds. At 16 levels a predictor given every motor connection did better. In the larger queue, using slow forecasts to correct fast ones raised prediction error by 0.20%.</p>
+<div class="pair"><figure>$thumb<figcaption>Combining requests helped at both sizes. Each row averages a set of first requests tried from the same state before any joint learning.</figcaption></figure>
+<figure>$alternative<figcaption>At four levels the difference was uncertain. At sixteen, the fully connected fit had lower cost in both worlds.</figcaption></figure></div>
+<p class="note">Horizontal axis shows the comparison’s squared target error minus the local rule’s error. Positive favors the local rule. Whiskers are descriptive 95% intervals over 20 independent seeds per setting. All costs are in squared level units.</p></div>
+<section id="design"><div class="kicker">01 / The architectural choice</div><h2>Send a request back along a predictive connection</h2>
+<p>In <a href="../053/report.html">053</a>, one sensor tried nine commands in its predictor. Sixteen motors that can each push, pull or idle offer 43,046,721 combinations. Here each sensor estimates how its reading would change if a connected motor moved. It sends that information to the motor along with how far its idle forecast is from the requested level.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 940 300" role="img" aria-label="Two sensors each send a request to a motor. The motor combines them once, acts and changes later observations. The forecast also corrects the fast predictor.">
+<defs><marker id="arrow" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#81e2d3"/></marker></defs>
+<g stroke="#81e2d3" stroke-width="2" fill="none" marker-end="url(#arrow)">
+<path d="M240 48H278L351 119"/><path d="M240 174H278L351 136"/><path d="M585 127H681"/><path d="M799 172V260H128V222"/><path d="M799 82V48H585"/></g>
+<g stroke="#81e2d3" fill="#204551">
+<rect x="10" y="9" width="230" height="80" rx="6"/><rect x="10" y="134" width="230" height="87" rx="6"/><rect x="355" y="87" width="230" height="82" rx="6" fill="#006e6a"/><rect x="685" y="84" width="235" height="87" rx="6" fill="#784933"/><rect x="355" y="9" width="229" height="55" rx="6"/></g>
+<g fill="white" font-family="Helvetica,Arial,sans-serif" text-anchor="middle" font-size="18">
+<text x="125" y="41">Level A wants more<tspan x="125" dy="26">Local forecast → vote</tspan></text>
+<text x="125" y="168">Level B wants less<tspan x="125" dy="26">Local forecast → vote</tspan></text>
+<text x="470" y="119">One motor<tspan x="470" dy="26">Push, pull or idle</tspan></text>
+<text x="802" y="118">Hold for eight ticks<tspan x="802" dy="26">Effect starts on tick 4</tspan></text>
+<text x="469" y="31">Chosen forecast helps<tspan x="469" dy="21">predict each tick</tspan></text>
+<text x="470" y="246" fill="#81e2d3">Actual readings teach the local predictors</text></g></svg></div>
+<figcaption>Schematic of one shared motor. Both sensors have a second motor. Each motor receives only the requests that reach it through learned contacts. Whether two requests agree depends on the signs of the connections.</figcaption></figure>
+<p>Each level is either a leaky store or a queue with 12 places. There are as many motors as levels. Every motor affects two levels with hidden strength and direction. A sensor keeps two useful contacts and tries a third among all the other sensors and motors. An action has no effect until tick four. At the end of eight ticks, the sensor learns from its actual mean reading. It has observed simultaneous actions from the beginning.</p>
+<p>For 3,072 decisions only one randomly chosen level has a target, either +0.7 or −0.7. For the next 512, every level gets a target. The final 512 return to single requests. The learner gets no signal that a new period has started. Targets, addresses of requested sensors, action choices, exploration and the eight-tick clock are supplied. This tests new combinations of goals under familiar physics.</p>
+<details><summary>What one motor computes and what it costs</summary>
+<p>A level has an idle forecast b, target g and learned slope J on a connected motor. It sends J(g − b) and J². The motor sums these into v and h. It follows the sign of v if 2|v| exceeds h, otherwise it idles. This is the predicted benefit of moving that motor alone. Moving several motors together can produce interactions the rule ignores. The slopes come from the same coefficients used to predict the next mean. There is no reward fit or second round of negotiation.</p>
+<p>Each unit uses four observations per address, regularized least squares, 32-example updates and 0.8 retention per update. It tries a contact every 64 arrivals. The three contacts, private fit and reader use 352 moment entries per level at each speed. Reverse messages need at most three pairs per requested level. Incoming work at an individual motor can grow. The Dense control uses (n + 6)² entries per slow level, 100 at four and 484 at sixteen, and reads every motor. Neither method enumerates joint actions. The simulator stores full trajectories for auditing. Those records are outside learner memory.</p>
+<p>A Store retains 84% of its level each tick, adds 0.19 times the effective input and noise of standard deviation 0.13. A Queue increments or decrements by one with mean reversion, then clips to 0–12. Levels report centered count divided by six. Each motor has one connection of magnitude 1 and one of 0.75. The <a href="PROTOCOL.md">protocol</a> gives the equations.</p></details></section>
+<section id="results"><div class="kicker">02 / Evidence</div><h2>Reuse before the first joint outcome</h2>
+<p>At the first joint request, we branched from the unchanged state into all 16 target patterns at four levels or 128 distinct patterns at sixteen. Each used the same disturbances. Only the real decision continued. Every setting favored combining requests over acting on the single largest discrepancy, rotating the same motor vector by one address, idling or acting randomly. All four comparisons also held across the 512 joint decisions.</p>
+<p>Across the probes, Combine beat One on every seed in every setting. Individual decisions still failed. On the actual first request in the larger queue, Combine beat One in 16 of 20 seeds. Its mean saving there was 0.0467 [0.0181, 0.0735].</p>
+<details><summary>First-use comparisons and uncertainty</summary>$contrast</details>
+<details><summary>First actual request and the full joint period</summary>$periods</details>
+<p class="note">Score each decision by averaging squared distance to target across requested levels. Compare means within the same seed. Intervals use 20,000 whole-seed resamples. Wins count strictly positive paired savings. The registered criterion requires positive lower limits against One, Rotate, Idle and Random. Dense is a separate comparison. No trial or target pattern counts as a new seed.</p>
+<h3>Shared motors make some requests harder</h3>
+<p>A level counts as contested when at least one motor would have to turn in opposite directions to match the two requested signs it serves. The evaluator knows these links. Savings over One were smaller for contested levels in every setting. Combine moves more motors than One. Rotate matches that activity exactly and loses, so correctly addressing the commands matters.</p>
+$levels
+<p class="note">First probes. Motor counts average nonzero commands per decision. The contested split uses the true wiring and requested signs, without conditioning on the starting level.</p>
+<h3>How well did the original skill survive?</h3>
+<figure><div class="key"><span style="color:#006e6a">Combine</span><span style="color:#b84425">Actual with exploration</span><span style="color:#56758b">Dense · dashed</span><span style="color:#617168">Idle</span></div><div class="scroll">$timeline</div>
+<figcaption>Horizontal axis is decision number. Each point averages 128 decisions across all seeds. Vertical axis is mean squared target error, lower is better. The shaded interval contains joint requests. All comparisons start from the actual path’s state each time.</figcaption></figure>
+<p>On all signed single requests tested just before and just after the joint period, Combine beat Idle and Random in every setting. These probes establish continued usefulness. States and disturbances changed between boundaries, so a difference in raw cost cannot establish forgetting. Random exploration used roughly a quarter of decisions, excluding the first joint request and first return.</p>
+<details><summary>Single requests at both boundaries and actual first return</summary>$single</details>
+<details><summary>Mean costs for all methods</summary><p>Solo and back cover each single-goal period. Before and after are the single-goal probes. Joint denotes the frozen first probes and jointRun the continuous period. First and firstBack are actual boundary decisions. Actual includes exploration on the continuous path. In probe rows it repeats the rule without exploration.</p>$costs</details>
+<h3>Did slow predictions still help fast ones?</h3>
+$quality
+<p>The chosen mean forecast was passed back to a fast unit with the same local rule on the factual stream. It learned to correct its next reading from earlier errors. In the larger queue, feedback made the forecast slightly worse in all 20 runs. Only 34% of real connections were present at first joint use in that setting. This association cannot identify why feedback failed.</p>
+<p class="note">Links found measures the fraction of the 2n real influences among current contacts at the two boundaries. Fast and Corrected are mean squared next-tick errors over all levels and all periods. Saved is the percentage reduction relative to Fast within seed. The registered forecasting claim requires positive lower bounds everywhere.</p></section>
+<section id="inspect"><div class="kicker">03 / Interactive replay</div><h2>What did each motor actually do?</h2>
+<p>Inspect the transition into joint control and the return to a single request. Every row of the first table uses the same starting state, goals and disturbances. The learner saw only Actual. Combine uses all requests, One selects the largest idle discrepancy, Rotate moves each command to the next motor and Dense fits all motor inputs together.</p>
+<aside>Try the failure in Queue 16, seed 85404. On the first joint request Combine cost 0.6455 against 0.5384 for One and 0.5538 for doing nothing. <button type="button" id="fail">Show failure</button></aside>
+<div class="panel"><div class="controls">
+<label>World<select id="world"><option value="Store4">Store · 4</option><option value="Store16">Store · 16</option><option value="Queue4">Queue · 4</option><option value="Queue16">Queue · 16</option></select></label>
+<label>Seed<select id="seed"></select></label>
+<label>Decision<select id="moment"><option value="0">Last solo</option><option value="1" selected>First joint</option><option value="2">Last joint</option><option value="3">First return</option></select></label>
+<label>Method<select id="method"></select></label></div>
+<p id="reading" aria-live="polite"></p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Method</th><th>Motor commands in order</th><th>Active</th><th>Cost</th></tr></thead><tbody id="methods"></tbody></table></div>
+<p class="note">+ pushes, − pulls and · idles. The plot below shows each level’s predicted and realized mean under the selected command. A black tick marks a requested target. Blank targets are unscored.</p>
+<div class="scroll"><svg id="map" role="img" aria-label="Predicted and realized eight-tick averages by level"></svg></div>
+<div class="key"><span style="color:#006e6a">● Forecast</span><span style="color:#b84425">◆ Observed mean</span><span>│ Goal</span></div>
+<p class="note">The forecast uses the contact model for every motor vector except Dense, which uses its own fit. Idle, Rotate and Random have no separate learner. The final two columns show the sparse learner’s contacted motor addresses and the true signed motor influences. Numbers start at one.</p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Level</th><th>Start</th><th>Goal</th><th>Prediction</th><th>Outcome</th><th>Contacted motors</th><th>True wiring</th></tr></thead><tbody id="rows"></tbody></table></div>
+<details><summary>Next tick under the executed action</summary><p>These predictions follow the factual command even if another method is selected above.</p><div class="scroll"><table class="diagnostic"><thead><tr><th>Level</th><th>Fast</th><th>Corrected</th><th>Observed tick 1</th></tr></thead><tbody id="fast"></tbody></table></div></details></div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep the reverse messages. Leave connectivity open.</h2>
+<p>One simultaneous pass through the fitted contacts was enough to combine new requests before receiving joint feedback. The direct alternative was stronger at sixteen levels. Finding useful inputs and maintaining a reliable fast correction are still open. The next architectural question is whether the learner can discover which outcomes belong together when no one supplies a separate target for each sensor.</p>
+<p>Only one trajectory continued per seed and setting. These are matched one-step comparisons on that trajectory. They cannot tell us how the other controllers would have learned on their own paths, or whether the approximate decision is globally optimal. We supplied the motor interface, level targets and combination rule. Physical dynamics and wiring remained fixed.</p>
+<details><summary>Audit and reproducibility</summary><p>All 80 runs retained. Replay reconstructed the physical paths, contact choices, regression weights, actions and outcomes, checked the actual boundary decisions against the corresponding probes, and checked the correction with separate regressions. The first audit implementation omitted score decay and used an in-place queue operation that could not expand over alternatives. Both were fixed in the verifier. The simulations and criteria stayed unchanged. Independent rescoring checked paired intervals and plotted values.</p>
+<p><a href="PROTOCOL.md">Protocol</a> · <a href="summary.json">Measurements</a> · <a href="../../README.md">Reproduction</a> · <a href="../../EVIDENCE.md">Cumulative evidence</a></p></details></section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><a href="#inspect">Replay a decision ↑</a></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const el=k=>document.getElementById(k), data=JSON.parse(el('data').textContent);
+const options=(id,list)=>list.forEach(s=>el(id).add(new Option(s,s)));
+options('seed',Object.keys(data.records.Store4));options('method',data.names);
+const fmt=v=>v.toFixed(4), row=(name,vals,active=false)=>'<tr aria-current="'+active+'"><th scope="row">'+name+'</th>'+vals.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+function show(){
+ const record=data.records[el('world').value][el('seed').value],a=record.moments[el('moment').value],k=el('method').selectedIndex;
+ const N=a.goal.length, count=a.goal.filter(Boolean).length;
+ const cost=i=>a.mean[i].reduce((s,v,j)=>s+(a.goal[j]?(v-a.goal[j])**2:0),0)/count;
+ el('reading').textContent='Decision '+a.time+' · '+data.names[k]+' · '+count+' requested · cost '+fmt(cost(k));
+ el('methods').innerHTML=data.names.map((name,i)=>row(name,['<code>'+a.act[i].map(z=>z===0?'·':z>0?'+':'−').join(' ')+'</code>',a.act[i].filter(Boolean).length,fmt(cost(i))],i===k)).join('');
+ const limit=Math.max(1,Math.ceil(Math.max(...a.mean[k].map(Math.abs),...a.pred[k].map(Math.abs))*2)/2);
+ const xx=x=>364+x*299/limit, height=29*N+44;
+ el('map').setAttribute('viewBox','0 0 700 '+height);
+ let svg='<g fill="#122e38" font-size="14" font-family="Helvetica,Arial,sans-serif">';
+ for(const v of [-limit,-limit/2,0,limit/2,limit])svg+='<path d="M'+xx(v)+' 23V'+(height-12)+'" stroke="'+(v?'#e0e6e1':'#a4b4ae')+'"/><text x="'+xx(v)+'" y="16" text-anchor="middle">'+v+'</text>';
+ el('rows').innerHTML=a.goal.map((g,i)=>{
+  const y=39+i*29,p=xx(a.pred[k][i]),z=xx(a.mean[k][i]);
+  svg+='<text x="8" y="'+(y+5)+'">L'+(i+1)+'</text><path d="M'+p+' '+y+'H'+z+'" stroke="#adbcb8" stroke-width="3"/>';
+  if(g)svg+='<path d="M'+xx(g)+' '+(y-10)+'v20" stroke="#122e38" stroke-width="2"/>';
+  svg+='<circle cx="'+p+'" cy="'+y+'" r="6" fill="#006e6a"/><path d="M'+z+' '+(y-5)+'l5 5 -5 5 -5 -5Z" stroke="white" fill="#b84425"/>';
+  const links=a.link[i].filter(u=>u>=N).map(u=>u-N+1).join(', ')||'—';
+  const truth=record.W[i].map((w,j)=>w?(j+1)+' ('+(w>0?'+':'')+w+')':'').filter(Boolean).join(', ');
+  return row(i+1,[fmt(a.state[i]),g||'—',fmt(a.pred[k][i]),fmt(a.mean[k][i]),links,truth]);
+ }).join('');
+ el('map').innerHTML=svg+'</g>';
+ el('fast').innerHTML=a.fast.map((v,i)=>row(i+1,[...v,a.tick[i]].map(fmt))).join('');
+}
+document.querySelectorAll('select').forEach(x=>x.addEventListener('change',show));
+el('fail').onclick=()=>{el('world').value='Queue16';el('seed').value='85404';el('moment').value=1;el('method').value='Combine';show()};
+show();
+</script></body></html>

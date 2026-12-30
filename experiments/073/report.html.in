@@ -1,0 +1,130 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>073 · Remembering for a future request</title>
+<style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.controls label{flex:1;min-width:120px}.controls select{width:100%;padding-inline:6px}
+.controls .wide{min-width:176px}#request,#input{font:14px/1.7 var(--mono);overflow-wrap:anywhere}
+#examples tr[aria-current=true]{background:var(--pale);font-weight:600}
+#map,#chart{min-width:365px}
+.inside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:18px}
+.inside figure{min-width:0;margin:0}
+@media(max-width:880px){.pair,.inside{grid-template-columns:1fr;gap:0}}
+</style></head><body><header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#loop">Mechanism</a><a href="#findings">Results</a><a href="#inspect">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title">
+<div class="kicker">Experiment 073 · 29 December 2026</div>
+<h1>Can a slower unit teach a faster one what to remember before it asks?</h1>
+<div class="verdict held">Held · with predictable context</div>
+<p class="lead">A forecast from the slower unit helped the faster one keep about 63–64% of the useful items later requested, with room for only a quarter of each scan. Learning from prediction gains beat counting requests in both streams and at both sizes. Shuffling the same scans erased almost all of the advantage over random storage.</p>
+<div class="pair"><figure>$thumb<figcaption>Measured over the full stream. Higher is better. Value learned from the benefit of using a memory. Count learned from access alone. Whiskers show paired 95% intervals across seeds.</figcaption></figure>
+<figure>$alt<figcaption>Percent of Zero’s error saved in bins of 256 scans, computed from pooled squared errors. The useful observations switched sides twice. Each time the old prediction briefly became harmful.</figcaption></figure></div>
+<p class="note">Sixteen paired seeds per setting. Tables give means of per-seed ratios and descriptive 95% percentile intervals from 20,000 resamples of whole seeds. Streams and sizes share some random factors. They are analyzed separately.</p></div>
+<section id="loop"><div class="kicker">01 / Mechanism</div><h2>One request, two kinds of memory</h2>
+<p>Imagine a sensor that sees 16 objects in quick succession. It can keep four. Later a neighbor asks about one object using an imperfect description. Sometimes that object predicts the neighbor’s next reading. Other times the reading is independent. Both cases come up equally often on average.</p>
+<p>In <a href="../072/report.html">072</a> a motor memory that would have helped later had already been discarded. Here the question is whether a prediction about a neighbor’s future needs can influence storage <em>before</em> the request is known. The test isolates that question in two synthetic streams.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 930 296" role="img" aria-label="Slow context prediction influences what survives fast competition. A noisy request retrieves one memory. The realized outcome teaches the reader and storage policy.">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#8ce4d5"/></marker></defs>
+<g fill="#204754" stroke="#8ce4d5"><rect x="10" y="70" width="184" height="80" rx="9"/><rect x="247" y="70" width="203" height="80" rx="9" fill="#006e6a"/><rect x="500" y="70" width="174" height="80" rx="9"/><rect x="729" y="70" width="188" height="80" rx="9" fill="#78482e"/></g>
+<g fill="white" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="17">
+<text x="102" y="103">Forecast the next</text><text x="102" y="126">slow context</text>
+<text x="348" y="103">Predict usefulness</text><text x="348" y="126">Keep one quarter</text>
+<text x="587" y="103">Match a stored</text><text x="587" y="126">address</text>
+<text x="823" y="103">Predict the next</text><text x="823" y="126">reading</text>
+<g fill="#8ce4d5" font-size="16"><text x="102" y="25">Two past contexts</text><text x="348" y="25">Fast arrivals</text><text x="587" y="25">Later request</text>
+<text x="580" y="199">Benefit of the returned item at unit gain</text><text x="319" y="255">New context observed after prediction</text><text x="823" y="267">Actual reading</text></g></g>
+<g stroke="#8ce4d5" stroke-width="2" fill="none" marker-end="url(#arrow)">
+<path d="M102 35V70"/><path d="M348 35V70"/><path d="M587 35V70"/><path d="M194 110H247"/><path d="M450 110H500"/><path d="M674 110H729"/><path d="M823 243V150"/><path d="M823 211H348V150"/><path d="M165 250H102V150"/></g></svg></div>
+<figcaption>Schematic. The same regression rule learns the slow context forecast, the value of retaining an item and the gain for reading it. The fast memory empties after each scan. The learned weights persist.</figcaption></figure>
+<p>Each item carries a noisy direction tag, an eight-number address and eight content values. Motion gives four planar positions. Tone gives eight samples of a sinusoid. At a larger scale 64 items compete for 16 slots. The slow context rotates, sometimes reversing direction. Requests favor two opposite directions around this context. Only one side predicts the outcome. Which side matters reverses at scans 2,048 and 4,096 without warning.</p>
+<p>The slow unit forecasts its next direction from its last two readings. The fast unit combines that forecast with each tag to predict usefulness. A quarter of the slots go to random exploration. The rest go to the largest predictions. The later request is a noisy address. The closest retained address must reach cosine similarity .65, otherwise the reader forecasts zero.</p>
+<p>After the outcome y arrives, the fast unit learns from the difference between the squared error of zero and that of the retrieved content x, averaged over coordinates. This can be negative. Other retained items get zero credit. The reader separately learns how strongly to use x. The teaching score always uses x at unit strength, even when the actual reader downweighted it.</p>
+<details><summary>What was supplied and what it costs</summary>
+<p>All three fits start at zero and use ridge penalty one, retaining .8 of prior moments every 64 scans. Storage and reading get a bias and the four products of a two-number tag with a two-number forecast. These two fits have five coefficients each. The slow forecast uses eight. The two slower observations, pairwise interaction family, scan boundaries, roles, separate input fields, common tag frame, noisy address matching, exploration budget and return route are supplied. Only the evaluator sees the true identity and reliability.</p>
+<p>A streaming implementation stores 18 numbers per retained item plus priority and tie order, the two earlier contexts, weights and fixed-size moment matrices. At the boundary the fits can use old and accumulating moments separately. The implementation batches scans and sorts arrivals for verification. A heap can maintain the same winners in O(N log K) time for N arrivals and K slots, followed by K address comparisons. The slow unit sends two numbers before the scan and an eight-number request later. A match returns eight content and two tag values. Feedback requires the winning slot and one number, with an agreed miss convention. Local also observes the next scan’s first content. No method learns from discarded items’ outcomes individually.</p></details></section>
+<section id="findings"><div class="kicker">02 / Evidence</div><h2>Which comparison explains the gain?</h2>
+<p>Value saved 16.2–22.9% of squared error over Zero across the four settings. It beat Count by 7.1–11.9 percentage points and Random by 11.9–15.9. In each setting all 16 seeds favored Value over both. Full storage still saved another 11–12 points with four times as many slots.</p>
+$scores
+<p class="note">Positive values mean lower error than predicting zero. Count scores retrieval. Local compares with the next scan’s first content. Recent and Late store using the last context or previous forecast. Random retains a random quarter. Given knows the reliable direction. Full retains everything. Dense adds all address–content outer products into 64 numbers and learns a single gain. Across uses a live donor trained on the other content type.</p>
+<h3>More room, more lookalikes</h3>
+$traffic
+<p>For the first two and last two rows, the denominator is all requests with an informative outcome. Incorrect matches use all requests, including independent outcomes. A rejection counts as a miss. Keeping a useful item remained common at both widths. The rate of fetching a wrong item more than tripled as more addresses competed. The test changed the number of arrivals and slots together while leaving address length fixed.</p>
+<h3>Same observations, different order</h3>
+$checks
+<p>Each shuffled run preserved all fast items, exploration ranks, requests and outcomes together, permuting scans within each third. Value’s advantage over random storage shrank to between −.02 and .21 points. Every shuffled interval includes zero. The predictable order gave the downward message its usefulness in this design.</p>
+<h3>What survived transfer?</h3>
+<p>Across used a donor’s storage and reader weights. The recipient learned from its own context readings but never from its own answers. It beat Random in each required window. It also inherited a major convenience. Both streams changed on the same scans, and the donor kept learning.</p>
+$withdraw
+<p class="note">Exploratory withdrawal after scoring. Percent saved against Zero in the last 1,024 reversed scans, with the final row measured after the original rule returned. We held the donor’s indicated weights fixed after its first 2,048 observations.</p>
+<p>During the reversal, freezing either fit alone lost most of the advantage. Freezing both increased error by 18.8–24.6% relative to zero. Once the original rule returned, those same frozen fits worked again. This distinguishes transfer of a familiar rule from learning a new one without a teacher.</p>
+<details><summary>Decision criteria, paired comparisons and timing</summary>
+$details
+<p>Life covers all 6,144 scans. Start, Swap and Return are consecutive thirds. Early covers the first 256 and Late the last 1,024 of a third. Useful and Independent split all requests by the actual generating rule. Old froze the original reader after the first third and used the live storage rule. Percentage point differences use per-seed savings relative to Zero.</p>
+<p>All planned tests passed. Given and Full had positive lower bounds over Zero. Value needed positive lower bounds against Count, Local, Recent, Late, Random and Dense for the full ordered run, against Random late in all three periods and for the ordered minus shuffled advantage over Random. Old had to beat Zero and retain half of live mean savings on late return. Across had to beat Random over the lifetime and late in the swapped and restored periods.</p></details>
+<p class="note">All 128 histories retained. The audit reconstructed fits, retained sets, matches, forecast values, transfer and withdrawal from saved records and deterministic input generation. See the <a href="PROTOCOL.md">protocol</a>, <a href="summary.json">measurements</a> and <a href="withdraw.json">withdrawal results</a>.</p></section>
+<section id="inspect"><div class="kicker">03 / Replay</div><h2>Did it keep the right observation?</h2>
+<p>Start with Motion, 16 arrivals and seed 87300. On scan 1509 Value kept and retrieved item 9. Choose Early error. On scan 2084 it fetched the requested item, but that item’s content was now unrelated to the outcome. Try Missed useful item to see a storage failure.</p>
+<div class="panel">
+<div class="controls">
+<label>Stream · arrivals<select id="world"></select></label><label>Seed<select id="seed"></select></label>
+<label>Sequence<select id="order"><option value="0">Ordered</option><option value="1">Shuffled</option></select></label>
+<label class="wide">Example<select id="tick"></select></label>
+<label>Method<select id="model"></select></label><label>Inspect item<select id="item"></select></label></div>
+<p id="focus" class="output" aria-live="polite"></p>
+<div class="inside"><figure><div class="scroll"><div id="map"></div></div><figcaption>Measured tags in the fast unit’s private coordinates. The circle has radius one. Teal dots survived. Orange rings mark the requested item and solid squares show the retrieved item. The dotted box follows the item selector. Dense sums all items. Zero uses none.</figcaption></figure>
+<figure><div class="scroll"><div id="chart"></div></div><figcaption>Predicted values in teal circles and actual values in orange diamonds. Positions 1–8 alternate horizontal and vertical motion coordinates or show consecutive tone samples. The vertical axis rescales for each example.</figcaption></figure></div>
+<h3>Inputs on this scan</h3><p id="request"></p><p id="input"></p>
+<div class="scroll"><table id="examples" class="diagnostic"><thead><tr><th>Method</th><th>Kept request</th><th>Fetched</th><th>Forecast 1</th><th>Actual 1</th><th>Mean squared error</th></tr></thead><tbody></tbody></table></div>
+<p class="note">The first coordinate is shown for comparison. Error uses all eight. Old is available only from scan 2048. Examples are chosen using Value. Early error is the largest error of the first 256 reversed scans. Largest Value loss spans the whole run. Other examples are first qualifying scans after fixed offsets. The request identity and relevance labels come from the evaluator.</p></div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep forecasts in the storage decision</h2>
+<p>A slower prediction can give a faster learner a reason to keep one observation over another. Here the useful signal was the measured consequence of using a memory. The benefit survived a fourfold increase in arrivals and the original reader recovered on return.</p>
+<p>It took known scan boundaries, a shared meaning for directional tags and a supplied matching rule. Both generators share the same address and demand process. The evidence covers different contents inside that common structure. Independently changing consumers, learned addresses and keeping older skills available during a reversal remain open.</p></section>
+</main><footer><a href="../../index.html#experiments">← All experiments</a><a href="../../README.md">Reproduction</a><a href="../../EVIDENCE.md">Decision record</a></footer>
+<script id="data" type="application/json">$data</script><script>
+const D=JSON.parse(document.getElementById('data').textContent),el=k=>document.getElementById(k),val=k=>+el(k).value;
+const worlds=Object.keys(D.cases),rows=()=>D.cases[worlds[val('world')]][val('seed')][val('order')],row=()=>rows()[val('tick')];
+function set(k,items){el(k).replaceChildren(...items.map((s,j)=>new Option(s,j)))}
+set('world',worlds.map(k=>k.replace(/(\d+)/,' · $$1')));set('seed',Array.from({length:16},(_,i)=>87300+i));set('model',D.models);
+function reset(){
+ const i=val('tick');set('tick',rows().map(r=>r.label+' · '+r.t));el('tick').value=i;pick();
+}
+function pick(){
+ const r=row();set('item',r.tag.map((_,i)=>i+1));el('item').value=r.which-1;
+ el('model').options[10].disabled=r.t<2048;
+ if(val('model')===10&&r.t<2048)el('model').value=0;
+}
+const fmt=x=>x.toFixed(4),vec=x=>x.map(fmt).join('  '),teal='#006e6a',red='#b84425';
+const start=title=>'<svg viewBox="0 0 420 264" role="img" aria-label="'+title+'"><g font-size="13" text-anchor="middle" fill="#122e38">';
+function draw(){
+ const r=row(),m=val('model'),a=val('item'),w=r.win[m],chosen=r.kept[m],y=r.target,p=r.pred[m];
+ const mse=i=>r.pred[i].reduce((s,v,j)=>s+(v-y[j])**2,0)/8;
+ el('focus').textContent=D.models[m]+' · scan '+r.t+' · requested '+r.which+' · '+(r.useful?'informative':'independent')+' · '+(m===8?'dense sum':m===9?'no memory':w?'retrieved '+w:'no match')+' · MSE '+fmt(mse(m));
+ el('request').textContent='Context forecast  '+vec(r.f)+'  /  Noisy request  '+vec(r.request);
+ el('input').textContent='Item '+(a+1)+'  /  Tag  '+vec(r.tag[a])+'  /  Address  '+vec(r.key[a])+'  /  Content  '+vec(r.x[a]);
+ let s=start('Stored observations by tag direction')+'<path d="M70 125H350M210 8V242" stroke="#c6d4d2"/><circle cx="210" cy="125" r="86" stroke="#c6d4d2" fill="none"/><text x="210" y="259">Tag 1 across · tag 2 up</text>';
+ for(const i of r.tag.map((_,i)=>i).sort((a,b)=>Number(chosen.includes(a+1))-Number(chosen.includes(b+1)))){
+   let x=210+86*r.tag[i][0],z=125-86*r.tag[i][1],keep=chosen.includes(i+1);
+   s+='<circle cx="'+x+'" cy="'+z+'" r="5" fill="'+(keep?teal:'#b6c6c4')+'"><title>Item '+(i+1)+'</title></circle>';
+ }
+ for(let i of [r.which-1,w-1,a])if(i>=0){
+   const x=210+86*r.tag[i][0],z=125-86*r.tag[i][1];
+   if(i===r.which-1)s+='<circle cx="'+x+'" cy="'+z+'" r="12" stroke="'+red+'" stroke-width="2.5" fill="none"/>';
+   if(i===w-1)s+='<rect x="'+(x-6)+'" y="'+(z-6)+'" width="12" height="12" fill="#122e38"/>';
+   if(i===a)s+='<rect x="'+(x-16)+'" y="'+(z-16)+'" width="32" height="32" stroke="#122e38" stroke-dasharray="4 3" fill="none"/>';
+ }
+ el('map').innerHTML=s+'</g></svg>';
+ const scale=Math.max(1,Math.ceil(Math.max(...p.concat(y).map(Math.abs)))),cy=v=>124-98*v/scale;
+ s=start('Prediction and observed outcome across eight coordinates');
+ for(let q of [-scale,0,scale])s+='<path d="M34 '+cy(q)+'H410" stroke="#c6d4d2"/><text x="18" y="'+(cy(q)+5)+'">'+q+'</text>';
+ p.forEach((v,i)=>{
+  const x=60+i*47;
+  s+='<path d="M'+x+' '+cy(v)+'V'+cy(y[i])+'" stroke="#122e38"/><circle cx="'+x+'" cy="'+cy(v)+'" r="7" fill="'+teal+'"/><path transform="translate('+x+' '+cy(y[i])+')" d="M0 -5L5 0L0 5L-5 0Z" fill="'+red+'"/><text x="'+x+'" y="249">'+(i+1)+'</text>';
+ });
+ el('chart').innerHTML=s+'</g></svg>';
+ el('examples').tBodies[0].innerHTML=D.models.map((name,i)=>{
+   if(i===10&&r.t<2048)return '';
+   return '<tr aria-current="'+(i===m)+'"><th scope="row">'+name+'</th>'+[i===8?'summed':i===9?'—':r.kept[i].includes(r.which)?'yes':'no',r.win[i]||'—',fmt(r.pred[i][0]),fmt(y[0]),fmt(mse(i))].map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+ }).join('');
+}
+for(const k of ['world','seed','order'])el(k).addEventListener('change',reset);
+el('tick').addEventListener('change',pick);
+document.querySelectorAll('select').forEach(e=>e.addEventListener('change',draw));reset();draw();
+</script></body></html>

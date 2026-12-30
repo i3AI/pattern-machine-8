@@ -1,0 +1,27 @@
+# 043 · Can learning peers help each other find useful connections?
+
+28 December 2026. Decide whether to add a message about a learned connection to the raw sensory channel, and whether local learning can replace a table indexed by every peer. A useful source may itself listen to another useful source. It could also send the receiver back to itself, return redundant information or trap exploration in a bad group.
+
+## Matched populations
+
+20 new seeds 84300–84319 for each of Springs and Traffic. Use the first 160 stable blocks of 042’s generator, first one or six rings of twelve sites. Every address now learns. Within a seed and domain the smaller world is embedded in the larger. Hide the site order by a random address assignment. At block 96 permute the twelve sensors within each ring independently and restore at 128. Random permutations may include fixed points. No change in underlying physics or membership. No explicit reset or notification. Report 0–31 acquisition, 64–95 stable, 96 first changed block, 96–103 early change, 104–127 later change, 96–127 all changed (primary), 128 first return, 128–135 early return, 136–159 later return and 0–159 overall. Score all receivers. No claims about larger physical rings or arbitrary topology.
+
+Reuse 040–042's private ridge and three contact corrections, and 041 Rank with retention .8, unit ridge and a constant on private history. Each block has 128 ticks. At each q=0…120 use private and three peer readings q through q+3 and forecast the reading at q+7. Fit after the block, using the 121 matured private outcomes. Learn Rank on the issued corrections against the private residual. Preserve private prediction as the common denominator. Record fit gains for each correction alone (private MSE minus corrected MSE). The same ranking score as before uses .95 decay then the mean of that result and current gain.
+
+## Alternatives
+
+In four bounded populations each receiver starts with two uniformly chosen distinct peers. Keep the best two of three after each pair of blocks, in descending score order, ties stable. Reset only the discarded slot to zero moments and score, even if the same contact is later sampled. Give the new trial two blocks because its first correction with empty memory is zero. Hold slot order through both blocks. No external directory of scores. Draw uniformly by skipping the two retained addresses and self. Use common random integers across conditions.
+
+* Draw uses independent uniform trials every pair.
+* Ask alternates uniform and referral trials starting with uniform. On referral trials the leading retained contact sends its own two retained addresses in order, from completed blocks. Try the first admissible one and fall back to the matched uniform draw if neither is usable. No current outcome or correlation score is sent.
+* Shuffle uses the same schedule and a random permutation of the source of those lists within the whole population at that time. This intervention preserves the population of senders before lookup, while breaking the relation to the trusted peer. It runs its own closed loop.
+* Group is a specialist with known ring membership. Sample uniformly inside that ring, including initialization. At twelve sites it must equal Draw.
+* Full uses the 042 two best plus least recently sampled third contact with a random priority order and per-address statistics for every other address. No two-block commitment. This compares complete policies. It cannot identify the effect of memory alone.
+
+A uniform address sampler, pair clock, raw scalar wires, block boundaries, ranking convention and learning schedules are supplied. Shuffle is a diagnostic intervention. Costs include 384 peer scalar deliveries per receiver per block, two extra address tokens every fourth block for Ask and Shuffle, three edge matrices versus N−1 for Full. Count memory for sufficient statistics separately from routing identifiers and private storage. No unlimited proposal lists for bounded learners.
+
+## Statistical decision
+
+Use one ratio of total squared errors per seed, domain, size and phase, expressed as percent of private error saved. Show paired differences in percentage points with descriptive 95% percentile intervals over 20,000 whole-seed bootstrap replicates using RNG 843. Report positive count, median and worst seed. Primary contrasts are Ask minus Draw and Ask minus Shuffle in the 72-unit changed phase. Positive lower bounds against both in both worlds support general adoption of referrals if stable and return results show no clear cost above five points. One-domain gains support a conditional result. Negative upper bounds favor the simpler competitor there. Otherwise quantify uncertainty. Also report the change in these contrasts from 12 to 72, gaps to Group and Full and performance over time. Regard five points of lost saving versus Full as a practical tolerance for replacing it given the memory reduction. Assess each domain and phase separately. Do not require exact neighbor identity. Count referral acceptance, fraction of trials from the same physical ring and distinct immediate neighbors heard for interpretation. Keep failure cases.
+
+Preserve raw observations, mappings, choices, gains, losses and matched example forecasts. Verify all seed counts, timing of offers and fits, routing from past gains, shared private predictions, sample predictions, statistics and restoration. Distinguish any exploratory breakdowns from these tests. No retuning.

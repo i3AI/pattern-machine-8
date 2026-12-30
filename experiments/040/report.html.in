@@ -1,0 +1,108 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>040 · Learning predictive connections</title>
+<style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.controls label{flex:1;min-width:130px} #rows td,#inputs td{font:14px var(--mono)}
+tr[aria-current=true]{background:#e0f0ed;color:var(--teal)}
+#readout{font-weight:600;margin:18px 0 4px}
+#mute button[aria-pressed=true]{background:var(--teal);color:white}
+@media(max-width:800px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#design">Design</a><a href="#inspect">Replay</a><a href="#evidence">Evidence</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 040 · 28 December 2026</div>
+<h1>Can a sensor discover which neighbors predict its future?</h1>
+<div class="verdict partly">Partly held · useful on springs</div>
+<p class="lead">Learning whom to hear saved 52.7% of prediction error on simulated springs, compared with 19.1% for fixed contacts. On traffic, sensors found more physical neighbors but saved only 16.3%, against 17.5% for fixed contacts. Every sensor could always see its own readings.</p>
+<div class="pair"><figure>$thumb<figcaption>Four ticks ahead, averaged over 20 runs per domain. Whiskers show descriptive 95% bootstrap intervals. Dense hears every other sensor.</figcaption></figure>
+<figure>$trace<figcaption>Mean fraction of the two neighbors heard across 128 blocks. Dashed lines mark the exchange of two sensors and its reversal. Fixed averaged 25.9% in both simulations.</figcaption></figure></div></div>
+<section id="design"><div class="kicker">01 / Design</div><h2>Three open connections, including the search</h2>
+<p>In <a href="../039/report.html">039</a> we chose the reference sensors for the whole network. Here each receiver can pick three of eleven peers. This costs three incoming numbers every tick. Its only clue to the hidden arrangement is how much a peer helps predict its own later readings.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 900 290" role="img" aria-label="Each receiver uses a private forecast and three independently fitted corrections. Later measurements teach both the fits and contact selection.">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#81e2d3"/></marker></defs>
+<g fill="#214751" stroke="#81e2d3"><rect x="14" y="18" width="222" height="70" rx="9"/><rect x="14" y="120" width="222" height="82" rx="9"/>
+<rect x="320" y="18" width="244" height="70" rx="9"/><rect x="320" y="120" width="244" height="82" rx="9" fill="#006e6a"/>
+<rect x="649" y="63" width="232" height="84" rx="9" fill="#724230"/></g>
+<g stroke="#81e2d3" stroke-width="2" fill="none" marker-end="url(#arrow)"><path d="M236 53H314"/><path d="M236 161H314"/><path d="M564 53H605V83H642"/><path d="M564 161H605V130H642"/><path d="M766 147V225H125V208"/></g>
+<g fill="white" font-family="Helvetica,Arial,sans-serif" text-anchor="middle" font-size="18">
+<text x="125" y="49">My last four readings</text><text x="125" y="71">One local history</text><text x="125" y="153">Two strongest peers</text><text x="125" y="177">+ one exploratory peer</text>
+<text x="442" y="49">Private forecast</text><text x="442" y="71">Four ticks ahead</text><text x="442" y="153">Three corrections</text><text x="442" y="177">One per peer history</text>
+<text x="765" y="99">Add the four terms</text><text x="765" y="123">Predict before observing</text>
+<text x="448" y="258" fill="#81e2d3">The later reading scores each peer separately and trains the next block’s fits.</text></g></svg></div>
+<figcaption>Schematic of one receiver. Identical copies run at twelve addresses. A block has 128 readings and 121 forecasts with complete input and target windows.</figcaption></figure>
+<p>Springs measures displacement along a ring of twelve coupled masses. Traffic counts cars in twelve segments of a 48-cell circular road. The learner receives a random arrangement of sensor addresses. After 4,096 ticks, two opposite sensors trade places. The springs also weaken or the road bottleneck moves. At tick 12,288 both changes reverse. The test measures adaptation to the combined change. It cannot distinguish its two causes.</p>
+<details><summary>Learning, controls and cost</summary>
+<p>Local fits a ridge regression on four consecutive private readings and a constant. Each correction compares two forecasts fitted on the same visits, one including a peer’s four readings and one using the private history alone. The receiver adds all three differences to Local. The penalty is 1, including on the intercept. A visit keeps 80% of previous sufficient statistics. All first forecasts start at zero except Copy.</p>
+<p>Learn ranks peers by the squared error saved when adding just their correction. Every block, scores decay by 5%. Visited peers then average that score equally with the latest observed benefit. Keep the top two and try the least recently visited remaining peer. Initial ties use random priorities. No outcomes from the current block enter those decisions.</p>
+<p>Fixed always takes the first three random priorities. Geometry gets both actual neighbors and a third fixed by priority. Lock keeps the three chosen at the first change while learning new weights. Old freezes those weights too. Both match Learn up to that change. Dense fits one joint predictor from every history, and Copy repeats the latest private reading. Shuffle retrains each model on whole rows scrambled within each quarter.</p>
+<p>A Learn receiver gets 49,152 peer scalars over its life, including 16,384 exploratory ones, versus 180,224 for Dense. This counts deliveries per receiver, ignoring potential broadcast savings and address traffic. Each block it ranks 11 candidates and solves one private and three paired regressions. The implementation stores twelve 10 × 10 moment arrays including an unused self slot, one 6 × 6 private array, priorities, visit times and scores. Storage and search grow with candidate count. The archive and batched simulator are separate from the receiver’s memory.</p></details></section>
+<section id="inspect"><div class="kicker">02 / Replay</div><h2>Follow a single forecast</h2>
+<p>Choose a saved forecast. The ring reveals the true layout for inspection. Each learner sees just the indicated histories. Select a different method to compare its connections and error on the same measurement.</p>
+<div class="panel"><div class="controls"><label>Stream<select id="case"><option>Springs</option><option>Traffic</option></select></label>
+<label>Time order<select id="order"><option value="0">Ordered</option><option value="1">Shuffled</option></select></label>
+<label>Seed<select id="seed"></select></label><label>Example<select id="sample"><option>Before change</option><option>First change</option><option>Late change</option><option>First return</option><option>Late return</option><option>Stable at change</option><option>Largest harm</option><option>Largest help</option></select></label>
+<label>Forecast<select id="method"></select></label></div>
+<p id="readout" aria-live="polite"></p>
+<div class="scroll"><svg viewBox="0 0 880 300" id="plot" role="img" aria-label="Physical arrangement and measured forecast comparison"></svg></div>
+<p class="note">Rust marks the receiving sensor. Teal shows its peers. The right panel shows the last four private readings and the outcome four ticks later. The diamond is the selected prediction. Extreme examples maximize or minimize Learn’s excess squared error over Local within a run.</p>
+<div id="mute" class="controls"><button>All three</button><button>Mute first</button><button>Mute second</button><button>Mute explorer</button></div>
+<p id="effect" class="note"></p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Method</th><th>Peers</th><th>Forecast</th><th>Target</th><th>Squared error</th></tr></thead><tbody id="rows"></tbody></table></div>
+<details><summary>Inspect the input to every model</summary><div class="scroll"><table class="diagnostic"><thead><tr><th>Sensor</th><th>t − 3</th><th>t − 2</th><th>t − 1</th><th>t</th></tr></thead><tbody id="inputs"></tbody></table></div>
+<p>Shaded rows feed the selected model. Copy takes just the final private value. Spring units are noisy positions. Traffic values are (car count − 2) / 2.</p></details></div></section>
+<section id="evidence"><div class="kicker">03 / Evidence</div><h2>Rewiring paid off in one world</h2>
+<p>Each percentage is one minus total squared error divided by Local’s error on the same targets, averaged over seeds. Negative values mean extra error. Each run contributed 185,856 forecasts per method. Brackets are descriptive 95% intervals from 20,000 paired whole-seed bootstrap samples. They describe variation among these simulations.</p>
+$life
+<p>On springs, learning the contacts recovered 67% of the benefit of using every sensor. On traffic it recovered 33%. The informed geometry control saved 44.1% on traffic with the same three connections. There is useful evidence within the budget. The learning rule leaves much of it unused.</p>
+<h3>What failed at the switches?</h3>
+<p>Six addresses exchanged sensors or had an immediate neighbor exchanged. The other six kept their neighbors. First-block figures pool squared errors across seeds. Late change refers to blocks 80–95, before restoration. Each quarter contains 32 blocks, numbered from zero.</p>
+$phase
+<p>Keeping the learned wiring while adapting its weights was costly on the affected sensors late in the change. Continued search gained 41.2 points on springs and 8.9 points on traffic. The old wiring and old weights worked again when the original world returned. Frozen weights added 243% error over the traffic lifetime. A successful return can hide long periods of failure.</p>
+<details><summary>Every registered decision criterion</summary>
+$tests
+<p>Differences are percentage points. Fluctuation savings measure the drop in residual variance around each block and sensor’s mean error divided by lifetime Local error. The joint test requires improvement over Local for a seed’s lifetime, late affected receivers, both first stable blocks combined and final Old forecast. All thirteen checks passed on springs. Traffic missed the comparison with Fixed, share of Dense, shuffled loss limit and joint count.</p></details>
+<h3>Exploratory replay · who should be heard?</h3>
+<p>After scoring, we silenced one correction at a time. The receiver still paid for every connection and trained every fit. Contact scores depend on each correction in isolation, so the contact sequence remains identical. The switch rows cover the first four blocks after each change.</p>
+$mute
+<p>On traffic, silencing the explorer added 8.08 points [7.39, 8.79]. Silencing the second-ranked peer alone added even more. The same second peer was valuable on springs. A useful peer in isolation may repeat another peer’s evidence or rely on stale observations. This replay does not separate those explanations. It cannot establish a general policy for deciding whom to trust.</p></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep search as a candidate</h2>
+<p>Reject always summing all three corrections. Neighborhood discovery worked on springs. On traffic, learning contacts failed to outperform a fixed random set over a lifetime. The comparison with <a href="../039/report.html">039</a> also changed private access, timing and the predictor. No improvement can be assigned to rewiring alone across experiments.</p>
+<p>The next architectural question is whether a learner can discover which evidence is already explained by other inputs. Any answer still needs to preserve early readers, cope with surprise and justify the cost of searching. These separate populations have yet to transfer learned knowledge across domains or interact with a slower predictive unit.</p>
+<aside>All 40 paired records were independently replayed. The largest absolute prediction difference was below 0.00000012. No seed was dropped. The protocol distinguishes the registered tests and the later silencing analysis.</aside>
+<p><a href="PROTOCOL.md">Protocol</a> · <a href="summary.json">Results</a> · <a href="diagnostic.json">Exploration</a> · <a href="../../README.md">Reproduction</a></p></section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><a href="../039/report.html">Previous report · 039</a></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const el=id=>document.getElementById(id),d=JSON.parse(el('data').textContent),f=v=>v.toFixed(4),name=i=>'S'+(i+1);
+const menus=['case','seed','sample','order','method'];
+Object.keys(d.records.Springs).forEach(s=>el('seed').add(new Option(s,s)));
+d.names.forEach((s,i)=>el('method').add(new Option(s,i)));
+const buttons=[...el('mute').children];
+let off=0;
+function draw(){
+ const a=d.records[el('case').value][el('seed').value][+el('order').value][el('sample').selectedIndex];
+ const m=+el('method').value,t=a.t*128+3+a.q;
+ const peers=i=>i<5?a.links[Math.min(i,3)]:i===5?a.perm.map((_,j)=>j).filter(j=>j!==a.u):[];
+ const p=peers(m),v=a.pred[m]-(off?a.correction[off-1]:0);
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===off)));
+ el('readout').textContent=name(a.u)+' · block '+a.t+' · issue at tick '+t+' · target at '+(t+4);
+ el('effect').textContent='Learn corrections in rank order and explorer order · '+a.correction.map(f).join(' / ')+'. '+(off?'Exploratory forecast '+f(v)+' · squared error '+f((v-a.y)**2)+'. The table retains the original forecasts.':'Choose a mute button to inspect Learn with one correction suppressed.');
+ const xy=i=>[160+112*Math.sin(a.perm[i]*Math.PI/6),150-112*Math.cos(a.perm[i]*Math.PI/6)];
+ const [x,y]=xy(a.u);
+ let svg='<g font-family="Helvetica,Arial,sans-serif" font-size="15" text-anchor="middle" fill="#122e38"><circle cx="160" cy="150" r="112" stroke="#bbcfca" stroke-width="2" fill="none"/>';
+ p.forEach((j,h)=>{const [xx,yy]=xy(j);svg+='<path d="M'+x+' '+y+'L'+xx+' '+yy+'" stroke="'+(h+1===off?'#b84425':'#006e6a')+'" stroke-width="2" '+(h+1===off?'stroke-dasharray="5 5"':'')+'/>'});
+ a.perm.forEach((_,j)=>{const [xx,yy]=xy(j),on=j===a.u||p.includes(j);
+ svg+='<circle cx="'+xx+'" cy="'+yy+'" r="20" fill="'+(j===a.u?'#b84425':on?'#006e6a':'#e7eeea')+'"/><text x="'+xx+'" y="'+(yy+5)+'" fill="'+(on?'white':'#122e38')+'">'+name(j)+'</text>'});
+ const b=Math.max(1,...a.x[a.u].map(Math.abs),Math.abs(v),Math.abs(a.y))*1.15,V=z=>150-96*z/b;
+ svg+='<text x="603" y="24" font-size="18">'+d.names[m]+(off?' · one muted':'')+' '+f(v)+'    /    target '+f(a.y)+'</text>';
+ for(const z of [-b,0,b])svg+='<path d="M400 '+V(z)+'H850" stroke="#ced6d1"/><text x="388" y="'+(V(z)+5)+'" text-anchor="end">'+z.toFixed(2)+'</text>';
+ svg+='<polyline points="'+a.x[a.u].map((z,j)=>(420+58*j)+','+V(z)).join(' ')+'" stroke="#51666a" stroke-width="2" fill="none"/>';
+ a.x[a.u].forEach((z,j)=>{svg+='<circle cx="'+(420+58*j)+'" cy="'+V(z)+'" r="6"/><text x="'+(420+58*j)+'" y="276">'+(t-3+j)+'</text>'});
+ svg+='<path d="M594 '+V(a.x[a.u][3])+'L826 '+V(v)+'" fill="none" stroke="#b84425" stroke-dasharray="5 4"/><circle cx="826" cy="'+V(a.y)+'" r="10" fill="#006e6a"/><path d="M826 '+(V(v)-7)+'l7 7 -7 7 -7 -7Z" fill="#b84425" stroke="white"/><text x="826" y="276">'+(t+4)+'</text></g>';
+ el('plot').innerHTML=svg;
+ el('rows').innerHTML=a.pred.map((z,j)=>'<tr aria-current="'+(j===m)+'"><th>'+d.names[j]+'</th><td>'+(j===5?'All 11':peers(j).map(name).join(', ')||'None')+'</td><td>'+f(z)+'</td><td>'+f(a.y)+'</td><td>'+f((z-a.y)**2)+'</td></tr>').join('');
+ el('inputs').innerHTML=a.x.map((z,j)=>'<tr aria-current="'+(j===a.u||p.includes(j))+'"><th>'+name(j)+'</th>'+z.map(v=>'<td>'+f(v)+'</td>').join('')+'</tr>').join('');
+}
+buttons.forEach((b,i)=>b.onclick=()=>{off=i;el('method').value=0;draw()});
+menus.forEach(k=>el(k).onchange=()=>{off=0;draw()});
+el('sample').selectedIndex=1;draw();
+</script></body></html>

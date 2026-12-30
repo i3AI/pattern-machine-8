@@ -1,0 +1,119 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>084 · Choosing what to observe</title><style>$css
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:18px}.plots figure{min-width:0}
+.controls label{flex:1;min-width:136px}.controls .wide{min-width:210px}
+#samples tr[aria-current=true]{background:var(--pale);font-weight:bold}
+#input,#at,#value{font:14px/1.6 var(--mono);overflow-wrap:anywhere}
+@media(max-width:850px){.plots{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a href="../../index.html#experiments" class="brand">← Pattern Machine 8</a><nav><a href="#how">Mechanism</a><a href="#results">Evidence</a><a href="#replay">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 084 · 29 December 2026</div>
+<h1>Can the same prediction choose a sensor and interpret its reading?</h1>
+<span class="verdict partly">Partly held</span>
+<p class="lead">With six object families, choosing a sensor helped on a new object even before its first payoff. With 24 families that advantage disappeared. The learner still benefited from remembering past visits at both loads.</p>
+<div class="plots"><figure>$thumb<figcaption>Measured in Linked lives. Positive means Dual earned more than a separately trained actor with random access. Whiskers show paired 95% intervals. The name gives the starting domain and the number of families.</figcaption></figure>
+<figure>$alt<figcaption>Exploratory replay of the same first decisions. Supplying a family identity helped much more than supplying all the answers during learning. The vertical line marks 25% chance.</figcaption></figure></div>
+</div>
+<section id="how"><h2>Where would you look?</h2>
+<p>Imagine four instruments that look equally noisy. Just one measures the missing part of a decision. It may even report the opposite sign. Which instrument works depends on the object you are handling. You can read one instrument, choose one of eight actions and see just its payoff.</p>
+<p>The actor from <a href="../078/report.html">078</a> already uses its movements to recognize past visits and forecast what a new object might do. Here it predicts four signed weights from those same movements. The strongest weight in either direction chooses where to look. Its sign and size guide how the reading changes the action forecast. We call this dual use of a prediction <strong>Dual</strong>.</p>
+<figure class="arch scroll"><svg viewBox="0 0 900 268" role="img" aria-label="Movement informs four predicted weights. A single sensor opens. Local evidence and its weighted reading guide an action. The payoff teaches both scales.">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#9adecf"/></marker></defs>
+<g stroke="#9adecf" fill="none" stroke-width="1.8" marker-end="url(#arrow)"><path d="M172 65H225"/><path d="M425 65H480"/><path d="M644 65H700"/><path d="M425 90L460 131H791V105"/><path d="M172 88V180H225"/><path d="M644 180H730V105"/><path d="M878 65H891V244H319V105" stroke-dasharray="6 6"/><path d="M843 244V105" stroke-dasharray="6 6"/></g>
+<g stroke="#70bbaa" fill="#204650"><rect x="6" y="25" width="166" height="80" rx="7"/><rect x="225" y="25" width="200" height="80" rx="7" fill="#006e6a"/><rect x="480" y="25" width="164" height="80" rx="7"/><rect x="700" y="25" width="178" height="80" rx="7" fill="#006e6a"/><rect x="225" y="152" width="419" height="56" rx="7"/></g>
+<g font-family="Arial,sans-serif" font-size="17" text-anchor="middle" fill="white">
+<text x="89" y="58">Recent movements</text><text x="89" y="82">and responses</text>
+<text x="325" y="58">Predict four signed</text><text x="325" y="82">sensor weights</text>
+<text x="562" y="58">Open one port</text><text x="562" y="82">by magnitude</text>
+<text x="789" y="58">Predict payoffs</text><text x="789" y="82">and act once</text>
+<text x="435" y="186">Cue, retrieved visit and slow payoff prediction</text>
+<g font-size="15" fill="#9adecf"><text x="581" y="123">Use the selected weight again</text><text x="588" y="235">Learn from the chosen payoff after the decision</text></g></g></svg>
+<figcaption>Schematic of Dual. The slow fit predicts a weight before seeing the reading. A fast fit learns how strongly to use the resulting evidence. One quarter of choices explore at random in expectation.</figcaption></figure>
+<p><strong>Linked</strong> objects in the same family share a movement direction, a payoff contribution and the useful sensor and sign. In <strong>Private</strong> the instrument and sign are independently assigned per object. Both worlds keep the other shared properties. Neither announces identities, families, boundaries or switches.</p>
+<details><summary>What the actor sees and learns</summary>
+<p>Each life has 73,728 work movements and 6,144 decisions. Objects stay for 16–36 movements. Many return. Every 12 movements, the actor uses up to 16 recent movements and their sensory effects to fit a forward and reverse linear map. It multiplies them and normalizes the resulting 36 numbers. Movement commands use a learned work predictor and explore directions predicted to leave the work unchanged. One motor axis is shared per family, another is private. The motor frame is stable.</p>
+<p>Start, Change and Return have 2,048 decisions each. Motion uses a linear response and rotating coordinate pairs. Tone uses a saturating response and sinusoidal content. During Change the domain flips and a new sensory frame is drawn per visit. Return restores the starting setup. The learner detects changes in movement effects, admitting a completed memory after 20 more movements. It retrieves the most similar of 8 or 32 recent events within an age limit of 104 times that capacity, with a cosine cutoff of .65.</p>
+<p>Each option is a random unit vector in eight dimensions. The payoff is its dot product with a hidden target. That target adds half a visible cue, family effects, the preceding visit’s content or a fresh hidden value on a first visit, small noise and a fresh Gaussian vector. The useful port reports that last vector with correlation +.95 or −.95. The others produce independent noise. All four have the same marginal distribution. Each action determines what the learner sees and which scalar trains it. Future object draws and work movements remain external.</p>
+<p>The slow payoff fit combines movement and option coordinates. The fast fit sees the option projected on the cue, recalled content weighted by three powers of similarity, the slow forecast and the weighted reading. The port fit predicts payoff left unexplained by the first five terms on the chosen option, using movement coordinates multiplied by the reading’s projection on that option. Each unit uses ridge penalty one and updates after every 64 decisions, retaining .98 of slow or .8 of fast moments. No additional outcome is revealed.</p>
+<p>Dual stores 83,521 moment entries for the payoff fit, 5,476 for four sensor fits and 49 for the fast reader. It solves systems of size 288, four of size 36 and one of size 6 per block. Flat stores 190,969 entries for a single 436-input solve. Reward adds four more 36-input fits to Dual. These counts exclude the shared worker, cue history, event detector and episodic bank. A decision compares four sensor predictions and eight action forecasts. Comparable marginal variances, available actions, exploration, magnitude ranking, two learning rates and a common motor frame are supplied.</p></details></section>
+<section id="results"><h2>Choosing well and reading well</h2>
+<p>The cleanest comparison holds the same actor fixed. Allow it to choose one sensor, then replay that decision once for each of the four ports and average. With six families the chosen port earned <strong>0.036 and 0.039</strong> more on a new object's first decision in Change. Reversing its interpretation cost 0.265 and 0.277. At 24 families both comparisons were uncertain.</p>
+<p>Against a separately trained random policy the smaller setting gained 0.046 in Motion first and 0.025 in Tone first. The second interval crosses zero. Using earlier movement to choose also left one uncertain comparison. The full transfer claim failed, even though steering acquisition helped under controlled replay.</p>
+<aside><strong>The older ability survived.</strong> On third and later visits, silencing the recalled event cost 0.113–0.163 per choice across the four settings. On first encounters the same memory tended to hurt. The actor has no label telling it which kind of encounter this is.</aside>
+<h3>What changed with load?</h3>
+<p>Dual beat direct payoff bidding over the whole life in all four settings. Flat was competitive at six families and much worse at 24. At the larger load Dual's lifetime gain over going without the instrument was only 0.010–0.012, and first-choice gains were absent. In Private the small lifetime costs stayed below the prespecified 0.05 allowance. The larger lives have more families, more slots and potentially longer returns, with the same training time. Their differences cannot isolate any one cause.</p>
+<details open><summary>Measured payoff savings and paired bounds</summary>
+<p>Positive values favor the first named policy. Differences are in payoff units per choice, equivalent to reductions in regret. Brackets give descriptive 95% intervals from 20,000 paired resamples of 12 entire lives. Orders reuse draws. Difference subtracts the Private effect from Linked. Unless marked, results use Linked.</p>
+$main</details>
+<details><summary>Policies, windows and decision criteria</summary>
+<p>Random learns the same weights with uniformly random access. Reward chooses sensors by predicting realized payoff directly. Bare has no extra sensor. Forget removes episodic evidence. Told has the true signed slopes and always opens the right sensor. Flat fits all input interactions in one regression. They all choose their own actions. A 25% exploration draw applies to Dual, Reward, Forget and Flat.</p>
+<p>Evaluation replays leave learning unchanged. Delay chooses a sensor using movement from 64 decisions earlier and reads it with current weights. Reverse flips Dual's sensor term. Silence drops only its episodic terms. Uniform averages the four forced-port outcomes. Every policy faces the same eight options.</p>
+<p>First covers the first decision of a new object's first visit in Change. AllFirst covers the full life. Short and Long split First into at most six or more movements of the new object. Updated covers third and later visits in Change. Early windows cover the first 128 decisions after each switch.</p>
+<p>Transfer requires positive lower bounds in every setting against Bare, Random, Uniform, Delay and Reverse on First, larger gains over Random in Linked than Private, and lifetime gains over Random and Bare. Told must show opportunity. Joint use also requires benefits over Forget and Silence on Updated and Bare on Return and both early windows. Preference over Reward and Flat requires beating both on First and Life. See the <a href="PROTOCOL.md">protocol</a> for all tests.</p></details>
+<h3>Could better teaching alone repair the gap?</h3>
+<p>In a follow-up on the larger lives, a fit given all four true sensor weights after every decision still chose the useful sensor only 30–31% of the time on First. Even a constant fit reached 29% because families do not use all ports equally. Replacing the movement description with the true family and keeping the actor’s actual training examples reached 75–77%.</p>
+<p>That gap makes learning which experiences belong together a priority. These probes used privileged information. They did not guide the original actions, and the result does not establish that no other reader could use the movement evidence.</p>
+<details><summary>Exploratory probes on Linked histories</summary><p>Cells give useful port rate / useful port with correct sign / mean squared error of the four weights. Family uses factual residuals with supplied identity of the family. All labels uses movement. Constant fits the population average using the same full labels. Exploration is held fixed.</p>$diagnostic</details>
+<h3>Full records</h3><p>Each setting lists regret / earned payoff / chosen forecast mean squared error, then useful sensor rates. Work is summed squared miss over 12 movements. Energy is their summed squared command length. Counts cover all seeds. Both orders use the same visit schedules.</p>$detail</section>
+<section id="replay"><h2>Replay a single choice</h2>
+<p>Compare each policy with what would have happened if the learner had opened a particular port. The four forced choices share Dual’s weights and history. Only the actual choice taught it.</p>
+<div class="panel">
+<div class="controls"><label>First domain · families<select id="setting">$settings</select></label><label>World<select id="world"><option>Linked</option><option>Private</option></select></label><label>Seed<select id="seed">$seeds</select></label>
+<label class="wide">Decision<select id="example"><option>First · largest gain</option><option selected>First · largest loss</option><option>First · median</option><option>Updated · largest gain</option><option>Early return · largest loss</option></select></label></div>
+<p class="note">Examples are selected by Dual's payoff minus the four-port average. The typical example is closest to the median. Times start at zero. Ports and options start at one.</p>
+<div id="input" class="output"></div>
+<div class="controls"><label>Inspect policy or replay<select id="model">$models</select></label></div>
+<div id="at" aria-live="polite" class="output"></div>
+<div class="scroll" id="profile"></div>
+<p class="note">Signed weights are predicted before sensing. Told receives the true weights. Only the evaluator sees the payoffs for other options. Reverse shows Dual’s original weights and flips the reading’s contribution to the action forecasts. The highlighted option maximizes the policy’s action forecast. Columns share a zero line within each plot. Options show payoff units.</p>
+<details><summary>Read the actual inputs</summary><div id="value"></div></details>
+<div class="scroll"><table class="diagnostic" id="samples"><thead><tr><th>Policy</th><th>Port</th><th>Option</th><th>Predicted</th><th>Received</th><th>Regret</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Force 1–4 are four separate evaluations of Dual. Their average payoff is Uniform. The full table keeps the inputs and available outcomes matched across policies.</p>
+</div></section>
+<section id="decision"><h2>Keep the question of identity open</h2>
+<p>Use the two-stage actor as a working comparison. It can exploit signed predictions while retaining a useful event memory. The evidence falls short of a general sensing policy. Strengthening the same training signal seems unlikely to close the gap on its own. The harder question is how the learner can infer what two encounters have in common while keeping their individual histories separate.</p>
+<p>The instruments here were designed, both domains share motor structure and the learner cannot change the next object. Evidence for first-use transfer is limited to particular comparisons. This test does not resolve long-range planning or independent discovery of object families.</p></section>
+</main><footer><a href="../../index.html#experiments">← All experiments</a><a href="summary.json">Planned results</a><a href="diagnosis.json">Exploratory probes</a><a href="../../README.md">Reproduction</a></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const id=k=>document.getElementById(k),data=JSON.parse(id('data').textContent);
+const num=v=>v.toFixed(4),vec=x=>x.map(num).join('  ');
+function plot(e,m,port){
+ const z=m<8?m:0,weight=e.beta[z],forecast=e.pred[m],answer=e.pay;
+ let svg='<svg viewBox="0 0 850 350" role="img" aria-label="Selected weights and action forecasts compared with the true values" xmlns="http://www.w3.org/2000/svg"><g font-family="Arial,sans-serif" font-size="14" fill="#122e38">';
+ const text=(x,y,v,anchor='start')=>svg+='<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'">'+v+'</text>';
+ const rect=(x,y,w,h,c)=>svg+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>';
+ const row=(y,n,a,b,max)=>{text(8,y,n);[a,b].forEach((v,k)=>{
+  const x=240+367*k,w=v/max*118;
+  rect(x+Math.min(w,0),y-11,Math.abs(w),12,k?'#b84425':'#006e6a');rect(x,y-14,1,18,'#122e38');text(x+218,y,num(v),'end');
+ })};
+ text(8,18,'Sensor');text(240,18,'Predicted weight','middle');text(607,18,'True weight','middle');
+ const size=Math.max(1,...weight.map(Math.abs));
+ for(let j=0;j<4;j++){
+  if(j===port)rect(0,26+j*24,844,23,'#e7eeea');
+  row(43+j*24,'Port '+(1+j),weight[j],e.truth[j],size)
+ }
+ text(8,152,'Action');text(240,152,'Predicted payoff','middle');text(607,152,'True payoff','middle');
+ const max=Math.max(...forecast.map(Math.abs),...answer.map(Math.abs),.001);
+ for(let j=0;j<8;j++){
+  if(j===e.choice[m])rect(0,160+j*23,844,22,'#e7eeea');
+  row(176+j*23,'Option '+(j+1),forecast[j],answer[j],max)
+ }
+ id('profile').innerHTML=svg+'</g></svg>'
+}
+function show(){
+ const e=data.examples[id('setting').selectedIndex][id('seed').selectedIndex][id('world').value][id('example').selectedIndex];
+ const m=id('model').selectedIndex,port=j=>j<8?e.port[j]:j<10?e.port[0]:j-10;
+ const p=port(m),hit=e.truth.findIndex(x=>x!==0),avg=e.choice.slice(10).reduce((v,j)=>v+e.pay[j]/4,0);
+ id('input').textContent='Decision '+e.t+' · Visit '+e.visit+' · Recall similarity '+num(e.sim)+' · Useful port '+(hit+1)+' · Dual '+(e.explore?'explored':'used its prediction')+' · Uniform payoff '+num(avg);
+ id('at').textContent=data.names[m]+' · '+(p<0?'No extra input':'Port '+(p+1))+' · Option '+(1+e.choice[m])+' · Received '+num(e.pay[e.choice[m]])+' · Best available '+num(Math.max(...e.pay));
+ plot(e,m,p);
+ id('value').textContent='Cue   '+vec(e.cue)+' | Movement description   '+vec(e.q)+' | Recalled content   '+vec(e.mem)+' | Option vectors   '+e.opt.map((a,j)=>(j+1)+'. '+vec(a)).join(' / ')+' | Reading   '+(p<0?'none':vec(e.reading[p]))+' | Selection scores   '+(m===3||m>=10||m===1?'not used':vec(e.bid[m<8?m:0]));
+ id('samples').tBodies[0].innerHTML=data.names.map((name,j)=>{
+   const i=e.choice[j],v=e.pay[i];
+   return '<tr aria-current="'+(j===m)+'"><th scope="row">'+name+'</th>'+[port(j)<0?'—':port(j)+1,i+1,num(e.pred[j][i]),num(v),num(Math.max(...e.pay)-v)].map(a=>'<td>'+a+'</td>').join('')+'</tr>'
+ }).join('')
+}
+for(const k of ['setting','world','seed','example','model'])id(k).addEventListener('change',show);
+show()
+</script></body></html>

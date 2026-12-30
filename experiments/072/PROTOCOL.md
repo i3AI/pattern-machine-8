@@ -1,0 +1,40 @@
+# 072 · Can a controller combine memories before it experiences a whole situation?
+
+Registered 29 December 2026 before simulation. Should the unit choose one remembered response or learn how several predictions jointly explain the actual movement? Compare to averaging, direct adaptation and whole-response memory. Separate the effect of combining memories from the effect of how they were acquired.
+
+## Worlds and timing
+
+Sixteen paired seeds 87200–87215 at (motors, active directions, display) = (18,6,8) and (36,12,16), Drift and Ring. Use 071's noisy linear dynamics, random orthogonal mixing, learned effect projection, initial reader, frozen action-free model f, 2,304 practice ticks on the base response only, random goals renewed every eight ticks, movement rule and cost. Use 072 draws. Never show panel labels from tick 1536 onward. There is no clamp or increase in noise.
+
+Divide active dimensions into three equal groups in a hidden random orthogonal basis. Each switch rotates its own planes through independent random angles of 100–160 degrees with random signs. Apply active rotations together. Thus the departure from base is the sum of individual departures. No switch information, ranks, boundaries or group labels supplied to the learner. Three single changes are called B, C, D and base A. X is an independent random orthogonal transformation of all active directions.
+
+Use 14 periods averaging 384 steps (5,376 controlled transitions). Jitter internal boundaries by independent uniform integers from −48 through 48 except the eighth period starts exactly at 2,688. Order A B C D B C A BC BD CD BCD X D A. Do not tell the learner when the tests start. Each policy learns and acts on its own trajectory without resets. At any step only Known can see the current effect.
+
+## Operating policies
+
+Retain 071 Earn's admission test for Compose, Convex and Whole. Start with one response, limit six, admit the 128-step recent ridge candidate if it beats each saved response by the 071 margin on the subsequent 32 steps. After the initial block the candidate is fit on all controlled transitions up to 128. Count use for replacement by the most probable single response under the same 071 likelihood selector on the actual outcomes, even when a combination controls action. This keeps a separate memory policy. Replace the least selected after capacity. All three run on their own evidence. Whole uses the selector directly. Compose and Convex also keep their initial response as an immutable reference even if it leaves memory.
+
+For each of the last eight completed controlled actions v, form e = next code minus f and let each stored response W provide the contrast v(W − F) to the original map F. Fit one scalar per slot by ridge with unit penalty and no intercept, using these contrasts to predict e − vF across all eight actions and code coordinates. Use shorter history at startup. Recompute with the currently available maps including any recent insertion. The feedback is the shared sensory error. No updates to a forecast after issue. Each step Compose clips individual coefficients to [−1,1] and uses F plus the weighted contrasts. Convex projects the same unconstrained coefficients onto the nonnegative simplex of sum at most one (remaining weight on F). Empty slots contribute zero. Neither operation uses a search over actions or settings. An eight-transition buffer, a common clock, a linear combination family and a common outcome are supplied.
+
+Recent uses the last candidate fit, Pool uses 071 cumulative learning, First uses F, Known uses the true projected response and Idle does nothing with a zero panel forecast. Use 071 cost, next-panel forecast MSE and normalized command energy.
+
+## Matched test before exposure to any combination
+
+At the beginning of step 2688 copy Compose's actual state, two sensed codes, last eight actions and corresponding residuals, six memory slots, probabilities and initial reference. Make eight independent 32-step branches with fresh exogenous noise and goals, four on BC, BD, CD, BCD and four replacing those transformations by independent orthogonal maps of the entire active space. Pair noise and requests across these two kinds within each combination. Use the same starting state and learned maps for every method. Only local evidence from each branch can update inference. Hold all stored maps fixed throughout. No candidate training, no commitment to the live trajectory.
+
+* Compose, Convex and Whole use this same memory and the rules above. Whole continues updating probabilities. Direct fits a ridge correction to F from the same eight actions v directly to e − vF, with unit ridge and no intercept. This tests rapid learning without remembered alternatives.
+* Parts uses the true projected base and three single-change effects as the only maps for Compose, without current switch labels. Known gets the true joint effect. Idle acts as in the lifetime. The two controls are privileged. No library contains any joint response from this lifetime.
+
+## Decision rules
+
+Within each law and width average each seed's four matched probes per kind, separately. Report first step, steps 2–8, steps 9–32 and whole windows. For the live run report lifetime, singles before any joint exposure, first 32, first 128 and last 128 of all four new combinations, truly new X, D return and final A. Separate X and D starts and settled costs. Report admissions, chosen coefficients and resources. Use 20,000 paired whole-seed bootstrap resamples (RNG 872), descriptive 95% limits, strict wins, median and worst seed. No exact state recovery criterion.
+
+1. Require positive lower bounds for Known and Parts beating Idle on structured 32-step probes as an opportunity. Retain composition as a demonstrated capability only if matched Compose beats Whole, Convex, Direct and Idle on that window, beats Whole in panel MSE there, and has larger cost savings versus Whole on structured than on unrelated probes, at both sizes and laws. Report unrelated harms. A short probe allows evidence from actions, so test the first decision separately and never call this zero-shot identification.
+2. For adoption additionally require positive lower bounds for live Compose beating Whole, Recent, Pool and Idle on the first 32 steps of new combinations, beating Idle on settled D and A returns, lower bound above zero for 1.05 × First minus Compose on settled A, and Compose beating Whole and Idle on lifetime cost. Require no more than 5% mean lifetime cost increase against Convex. Report X costs even if these criteria pass. Failure does not establish a lack of compositionality in the environment.
+3. Preserve runs, independent checks of timing, probes, maps, selection, fits, forecasts and paired scores. Replay without unavailable labels. Keep any additional diagnostics separate. Do not adjust the method against the results.
+
+## Exploratory choice substitution after primary scoring
+
+The short matched probes favored composition versus selection. The full lifetime favored selection in all four cells. Separate the immediate effect of reading memory from differences in memory content and trajectory. At each real step on both Compose and Whole histories, substitute the other retrieval rule using exactly the same bank, selector probabilities, initial reference, eight previous transitions, current goal, state and innovations. Score only that single alternative action. Also compare predictions for the identical factual command using the two maps, including on the history of Whole. A smaller prediction error on that command need not imply that the model would choose a better movement. No branch affects learning.
+
+Report Whole minus Compose cost and same-command forecast MSE on both histories in the planned lifetime windows. Positive values favor combination. Use the same intervals and compare early versus settled joint periods. Inspect the high-cost Ring 18 probe seed 87212 explicitly, retaining it in all summaries. This is diagnostic. It cannot establish a learned rule for switching retrieval or the long-term value of the hypothetical actions.

@@ -1,0 +1,137 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>090 · Who gets to change a memory?</title><style>$css
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}.pair figure{min-width:0}
+.verdict.not{color:var(--red)}.controls label{flex:1;min-width:142px}.controls .wide{min-width:216px}
+#rows .focus{background:var(--pale);color:var(--teal);font-weight:bold}
+#traces svg{min-width:590px}.controls button{font-size:14px}
+#math,#msg{font-variant-numeric:tabular-nums}
+@media(max-width:820px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#how">Mechanism</a><a href="#results">Evidence</a><a href="#replay">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 090 · 29 December 2026</div>
+<h1>Should a neighbor's forecast change which memory learns?</h1>
+<span class="verdict not">No general benefit</span>
+<p class="lead">When a familiar change reached a unit after its neighbors, their advice helped it pick a memory. A single predictor that ignored the distinction still did better on those returns. Letting advice change what the unit learned yielded a clear gain on identical readings in only one of four settings.</p>
+<div class="pair"><figure>$thumb<figcaption>At sites that follow a shared signal one block late, compare Joint with a private memory selector and one pooled fit. Positive values favor Joint. Each setting pairs a source with the number of units.</figcaption></figure>
+<figure>$second<figcaption>Over the whole stream, Joint versus a learner using neighbors for recall alone. MatchRead uses Joint's exact readings. Both plots show mean squared error saved on withheld targets in Linked, with paired 95% intervals.</figcaption></figure></div></div>
+<section id="how"><h2>Who should receive the next four examples?</h2>
+<p>A unit has two memories. It can look at one of six sensor channels and predict two other values. In each block of 16 ticks it receives just four answers. If today's evidence conflicts with a neighbor's warning, should the warning influence where those four examples are stored?</p>
+<figure class="arch scroll"><svg viewBox="0 0 910 295" role="img" aria-label="Prior error differences from neighbors predict a local memory advantage. It chooses which memory to consult. New observations score both memories. Joint combines prediction and evidence to choose where to write.">
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#9adecf"/></marker></defs>
+<g font-family="Arial,sans-serif" font-size="16" fill="#cce9e6"><text x="10" y="24">Before the block</text><text x="471" y="24">For 16 ticks</text><text x="10" y="166">After four answers</text>
+<g stroke="#9adecf" fill="none" stroke-width="1.7" marker-end="url(#a)"><path d="M192 80H237"/><path d="M420 80H470"/><path d="M653 80H707"/><path d="M800 117V184"/><path d="M707 222H653"/><path d="M470 222H420"/><path d="M237 222H192"/><path d="M330 117V184"/><path d="M563 260V280H218V134H100V117" stroke-dasharray="5 4"/></g>
+<g stroke="#73bdae" fill="#204650"><rect x="9" y="43" width="183" height="74" rx="6"/><rect x="237" y="43" width="183" height="74" rx="6" fill="#006e6a"/><rect x="470" y="43" width="183" height="74" rx="6"/><rect x="707" y="43" width="184" height="74" rx="6"/>
+<rect x="9" y="184" width="183" height="76" rx="6"/><rect x="237" y="184" width="183" height="76" rx="6" fill="#006e6a"/><rect x="470" y="184" width="183" height="76" rx="6"/><rect x="707" y="184" width="184" height="76" rx="6"/></g>
+<g fill="white" text-anchor="middle">
+<text x="100" y="73">Previous errors</text><text x="100" y="95">Self and peers</text>
+<text x="329" y="73">Predict advantage</text><text x="329" y="95">P</text>
+<text x="562" y="73">Choose memory</text><text x="562" y="95">by sign of P</text>
+<text x="799" y="73">Look once</text><text x="799" y="95">Predict two values</text>
+<text x="799" y="215">Score both maps</text><text x="799" y="237">on seen answers</text>
+<text x="562" y="215">Actual advantage</text><text x="562" y="237">D</text>
+<text x="329" y="215">Choose memory</text><text x="329" y="237">by sign of P + D</text>
+<text x="100" y="215">Teach one map</text><text x="100" y="237">with four samples</text></g>
+<text x="352" y="155">Joint only</text><text x="576" y="285">D goes to the next block</text></g></svg>
+<figcaption>Schematic of Joint. The crucial path is the vertical arrow between green boxes. Read cuts that path. Both learn to predict the next advantage from the population's last reports.</figcaption></figure>
+<p>Each private map stores one slope for each sensor and target pair. A positive <strong>D</strong> means map 1 made less error than map 0 on the four answers. A slower copy of the regression rule learns to predict D from the previous reports of every unit. Its forecast <strong>P</strong> chooses the map to read. Joint uses P + D to choose the map to update. Read uses D alone. Ties favor map 0.</p>
+<p>Half the units receive bits of technical text, half receive pixels of handwritten digits. Each sees a private arrangement of the channels. Randomly reversing the sign of an entire eight-value sample preserves its internal relationships. A separate hidden switch reverses only the targets. The same sensor values can now require opposite predictions. The input alone gives no direct evidence of that switch.</p>
+<details><summary>What changes together and what stays private?</summary>
+<p>In Linked, each group of four has two units per source. A hidden switch changes with probability 1/16 each block. One unit per source responds immediately and one a block later. At 12 units there are three groups. In Independent, every unit has a separate switch. In both cases an independent disturbance starts with probability 1/48 per unit and block. It reverses that site's targets for four blocks. A new start extends the disturbance. Coincident changes can cancel.</p>
+<p>A return is the first block of a change back to a previously experienced local polarity. Lag includes all such returns at delayed sites, including private changes. Private denotes a disturbance onset. These sets can overlap. Novel is the first occurrence of a population pattern whose local parts have all appeared before. This asks whether the same units can recombine their learning.</p></details>
+<details><summary>Learning rule, access and resource cost</summary>
+<p>The two maps learn from actual sensor and target products using unit ridge regression without an intercept or decay. The selected map requests the channel with largest sum of squared slopes, except for a random quarter of ticks. It predicts two values scaled to [−1,1]. One answer arrives at a random tick in each group of four. Updates wait for the end of the block. On each tick, including the other 12, the evaluator scores one uniformly designated target that is never taught.</p>
+<p>The slower ridge fit retains 99.5% of earlier moments per block. Each Joint unit uses 48 fast sums and an (N+1)² matrix of sums for N units, or 73 numbers at four and 217 at twelve, plus weights and temporary buffers. Each receives N−1 reports per block. Dense slow solves grow cubically in the number of inputs per unit. One pass selects and predicts. No repeated exchange is used in inference.</p>
+<p>The experiment supplies two slots, full connectivity, the 16-tick clock, four answers, the equal weight of forecast and evidence, and a binary reversal. The learner receives no source, membership, onset or delay labels. The data are real. The changes are engineered. This is a test of managing predictions across changes, without a claim about reading language or recognizing digits.</p></details></section>
+<section id="results"><h2>What survives identical measurements?</h2>
+<p>At twelve units Joint saved 0.0973 on text and 0.0603 on handwriting compared with Read. Each had been choosing its own inputs. Forcing Read to use Joint's choices reduced the gaps to 0.0182 and 0.0065. Only the text interval excluded zero. Over time, a write changes both a map and the data that map seeks.</p>
+<p>One pooled fit made less lifetime error than Joint on text at both sizes. Joint did better than pooling on handwriting at both sizes. The unit given the correct polarity did better than pooling everywhere, so the distinction had real predictive value.</p>
+<details open><summary>Whole-stream comparisons in Linked</summary><p>Comparison error less Joint error on the withheld target, except the final two explicit comparisons. Positive values favor Joint or the first named method in a pair.</p>$primary</details>
+<details><summary>What each method sees and does</summary>
+<p>Joint and Read differ in the write rule. Local and Solo follow those same rules using only the unit's own reports. Raw forecasts D from each unit's last mean product of sensor and answer. Late delays peer reports by 32 additional blocks. Shared reads by the last population mean D and writes by the sum of previous and current means, giving every unit the same slot index. Pool uses one map. Told knows the true local polarity. MatchRead and MatchLocal have their own predictions and learning but use Joint's sensor choices.</p>
+<h3>Hidden error · Linked</h3>$linked<h3>Hidden error · Independent</h3>$independent<h3>Both targets · Linked</h3>$full</details>
+<h3>Advice can arrive at the wrong time</h3>
+<p>In Linked the first block back at a delayed site favored Joint over Local by 0.10–0.39. Yet pooling beat Joint by 0.32–0.77 on those same blocks. A warning was useful relative to private recall, while both selectors still made costly mistakes. The private-onset tolerance failed in every setting.</p>
+<details><summary>Tests of dependence, return and recombination</summary><p>Positive is a saving for Joint relative to the method named. The interaction subtracts that saving in Independent from the saving in Linked. The allowed increase over Local was 0.02 at private onsets and over Independent life. The evidence did not clear all predeclared comparisons.</p>$condition
+<h3>Window means in Linked</h3>$windows</details>
+<details><summary>Actions, counts and uncertainty</summary><p>Changes are frequencies for Joint in Linked. The first channel is counted as unchanged. Initial write and read comparisons use map 0.</p>$changes
+<p>Counts are site-blocks over twelve random schedules. Life covers all 512 blocks, First the first 32, Late the last 128, Following the next three blocks in an uninterrupted return, Stable at least four blocks since a change or start.</p>$counts
+<p>Within a schedule each qualifying site-block has equal weight. We resampled the twelve paired schedules 20,000 times for descriptive 95% percentile intervals. Each schedule reuses material from experiment 089. The sources and individual ticks are not independent replicates. The larger population has more independent groups as well as more potential connections.</p></details>
+<h3>Changing just one decision</h3>
+<p><strong>Exploratory replay.</strong> Hold the readings and histories fixed. Replace Joint's current choice of memory by a prediction from its own reports alone. Population advice saved error at delayed returns in all four settings. At private onsets the same advice made the mean worse in all four, with three intervals excluding zero.</p>
+<p>Now change only the preceding write, keeping the next choice and sensors fixed. The direct effect averaged less than 0.0004 in magnitude over the full linked stream in each setting. The difference from lifelong policies includes subsequent changes in measurements, predictions and learning.</p>
+<details><summary>One-block interventions</summary><p>Alternative error minus Joint. Advice uses a self-only fit trained on Joint's own history. Previous write assigns the last four examples by D alone. Best map uses withheld outcomes to pick the lower error of the two maps after the fact. That comparison is unreachable online.</p>$diag</details></section>
+<section id="replay"><h2>Inspect a block</h2>
+<p>Each example is the middle qualifying site-block in time order for the chosen condition, schedule and source. The two shortcuts show the largest benefit on a delayed return and the largest harm at a private onset among these examples in Linked.</p>
+<div class="panel">
+<div class="controls"><button id="help">Advice helped</button><button id="harm">Advice hurt</button></div>
+<div class="controls">
+<label>Units<select id="size"><option>4</option><option>12</option></select></label>
+<label>Changes<select id="condition"><option>Linked</option><option>Independent</option></select></label>
+<label>Source<select id="src"><option>Text</option><option>Ink</option></select></label>
+<label>Schedule<select id="seed"></select></label>
+<label class="wide">Event<select id="event"><option value="Lag">Delayed site return</option><option value="Private">Private onset</option><option value="Stable">Stable</option><option value="Novel">New combination</option></select></label>
+<label>Model<select id="method"></select></label></div>
+<p class="output" id="title" aria-live="polite"></p>
+<figure><div class="scroll" id="traces"></div><figcaption>The rust line is the target never revealed on each tick. The teal line is its prediction. Dots along the bottom mark when the other target teaches the unit. The vertical line follows the slider. The identity of the hidden target can change each tick.</figcaption></figure>
+<label>Tick within block<input type="range" min="1" max="16" value="1" id="tick"></label>
+<p id="msg" aria-live="polite"></p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Model</th><th>Read</th><th>Sensor</th><th>Input</th><th>Forecast</th><th>Hidden</th><th>Squared error</th><th>Write</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="math"></p><p id="fork" class="note"></p>
+<details><summary>Inspect both targets and the messages</summary><p id="both"></p><p id="meta"></p><div class="scroll"><table class="diagnostic"><thead><tr><th>Sender</th><th>Previous D</th><th>Contribution to Joint P</th></tr></thead><tbody id="parts"></tbody></table></div>
+<p>Read and write are private slot numbers. These need not mean the same thing to different units. Unit and tick numbers start at one. The experiment uses slot numbers 0 and 1.</p></details>
+</div></section>
+<section id="decision"><h2>Keep the warning, withhold automatic writes</h2>
+<p>Advice can carry an early warning across domains. These data do not support letting it automatically steer learning. Selecting the wrong memory can cost more than making a cautious pooled prediction. That leaves a broader question. Can a unit recognize when it lacks enough evidence to commit to any one remembered interpretation?</p>
+<p>The <a href="../089/report.html">089</a> learner passed a separate replay. Here each unit stays with one source and experiences changes in polarity. The new population has no demonstrated ability to detect an arbitrary change in meaning, grow its own memory or keep the earlier worker's behavioral skills.</p>
+<details><summary>Audit and reproduction</summary><p>All schedules completed. Replacing every unobserved target left every recorded action, prediction and state digest unchanged. Independent reconstruction checked local fits, slow forecasts, choices, writes, event masks, error summaries and intervals. In a near tie, summing the errors in another order changed an exploratory replay assignment. The audit now also repeats the issued order and checks every recorded D exactly at stored precision.</p>
+<p><a href="PROTOCOL.md">Protocol</a> · <a href="summary.json">Planned results</a> · <a href="diagnosis.json">Interventions</a> · <a href="../../README.md">Reproduction</a></p></details>
+</section></main><footer><a href="../../index.html#experiments">All experiments</a><a href="#replay">Back to examples</a></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const {names,samples}=JSON.parse(document.getElementById('data').textContent);
+const id=k=>document.getElementById(k),ix=k=>id(k).selectedIndex,f=x=>x.toFixed(4);
+for(let k=0;k<12;k++)id('seed').add(new Option(String(89000+k)));
+for(const name of names)id('method').add(new Option(name));
+function trace(e,m,t){
+ const xx=a=>50+44*a,yy=a=>103-81*a;
+ let g='<svg viewBox="0 0 749 245" role="img" aria-label="Forecast and hidden value over sixteen ticks"><g font-family="Arial,sans-serif" font-size="14" text-anchor="middle" fill="#122e38">';
+ for(let v of [-1,0,1])g+='<path d="M40 '+yy(v)+'H724" stroke="#ccd9d4"/><text x="21" y="'+(yy(v)+5)+'">'+v+'</text>';
+ g+='<path d="M'+xx(t)+' 10V215" stroke="#bb8127" stroke-width="2" stroke-dasharray="5 3"/>';
+ for(let k=0;k<16;k++){
+  if(e.teach.includes(k))g+='<circle cx="'+xx(k)+'" cy="205" r="4" fill="#596b97"/>';
+  g+='<text x="'+xx(k)+'" y="232">'+(k+1)+'</text>';
+ }
+ for(let q=0;q<2;q++){
+  const pts=(q?e.forecast[m]:e.target).map((v,k)=>[xx(k),yy(v[1-e.h[k]])]),c=q?'#006e6a':'#b84425';
+  g+='<polyline points="'+pts.map(a=>a.join(',')).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="2.6"'+(q?'':' stroke-dasharray="5 3"')+'/>';
+  for(let [x,y] of pts)g+='<circle cx="'+x+'" cy="'+y+'" r="'+(q?3.2:4.1)+'" fill="'+c+'"/>';
+ }
+ id('traces').innerHTML=g+'</g></svg>';
+}
+function draw(){
+ const key=[2*ix('size')+ix('condition'),ix('seed'),ix('src'),id('event').value].join('-');
+ const e=samples[key],m=ix('method'),t=+id('tick').value-1,j=e.choice[m][t],h=e.h[t],a=1-h,b=e.target[t][a];
+ id('title').textContent=names[m]+' · Unit '+(e.site+1)+' · Block '+(e.b+1)+' · Read '+e.rd[m]+' · Write '+e.wr[m];
+ trace(e,m,t);
+ id('msg').textContent='Tick '+(t+1)+' · Sensor '+(j+1)+' reads '+f(e.input[t][j])+'. Hidden target '+(a+1)+' is '+f(b)+'. '+(e.teach.includes(t)?'Target '+(h+1)+' teaches '+f(e.target[t][h])+' after prediction.':'No answer reaches the learner.');
+ id('rows').innerHTML=names.map((name,k)=>{
+   const q=e.choice[k][t],p=e.forecast[k][t][a];
+   return '<tr'+(m===k?' class="focus" aria-current="true"':'')+'><th scope="row">'+name+'</th>'+[e.rd[k],q+1,f(e.input[t][q]),f(p),f(b),f((b-p)**2),e.wr[k]].map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+ }).join('');
+ const rule=m===6?'Population mean evidence chooses a shared slot.':m===7?'Pool always uses slot 0.':m===8?'Told receives the true polarity.':([1,3,9].includes(m)?'Only D controls its write.':'The sign of P + D controls its write.');
+ id('math').textContent=names[m]+' predicted advantage P = '+f(e.p[m])+'. On the four answers, map 0 scored '+f(e.errors[m][0])+' and map 1 scored '+f(e.errors[m][1])+', giving D = '+f(e.d[m])+'. '+rule;
+ id('fork').textContent='Exploratory replay of Joint for this block. With only its own messages it would read '+e.selfRead+' instead of the deployed choice '+e.rd[0]+'. Error saved by advice '+f(e.adv)+'. Error saved by the preceding write '+e.effect.toFixed(6)+'. Positive favors Joint.';
+ id('both').textContent='Forecast ['+e.forecast[m][t].map(f).join(', ')+']. Actual ['+e.target[t].map(f).join(', ')+'].';
+ id('meta').textContent='Evaluation only. The hidden polarity is '+e.mode+'. The entries below sum to Joint’s P of '+f(e.p[0])+'.';
+ id('parts').innerHTML=e.parts.map((v,k)=>'<tr><th scope="row">'+(k+1)+(k===e.site?' · self':'')+'</th><td>'+f(e.prev[k])+'</td><td>'+f(v)+'</td></tr>').join('');
+}
+function jump(help){
+ const xs=Object.values(samples).filter(e=>e.job%2===0&&e.event===(help?'Lag':'Private')).sort((a,b)=>a.adv-b.adv);
+ const e=xs[help?xs.length-1:0];
+ for(const [k,v] of Object.entries({size:e.job/2,condition:0,seed:e.seed,src:e.site%2,method:0}))id(k).selectedIndex=v;
+ id('event').value=e.event;id('tick').value=1;draw();
+}
+id('help').onclick=()=>jump(true);id('harm').onclick=()=>jump(false);
+for(let q of document.querySelectorAll('select'))q.addEventListener('change',draw);
+id('tick').addEventListener('input',draw);jump(false);
+</script></body></html>

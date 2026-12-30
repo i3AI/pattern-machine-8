@@ -1,0 +1,94 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>081 · Recalling different episodes together</title><style>$css
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:18px}.plots figure{min-width:0}
+.controls label{flex:1;min-width:132px}.controls .wide{min-width:225px}
+#samples tr[aria-current=true]{background:var(--pale);font-weight:bold}
+#input,#at{font:14px/1.6 var(--mono);overflow-wrap:anywhere}
+@media(max-width:850px){.plots{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a href="../../index.html#experiments" class="brand">← Pattern Machine 8</a><nav><a href="#how">Mechanism</a><a href="#results">Results</a><a href="#replay">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 081 · 29 December 2026</div>
+<h1>Can neighbors combine old predictions in a new arrangement?</h1>
+<span class="verdict partly">Partly held</span>
+<p class="lead">Neighbors that recalled different episodes predicted unfamiliar combinations more accurately. When a familiar arrangement returned intact, sharing one choice worked better. The units needed several observations to recognize the change.</p>
+<div class="plots"><figure>$thumb<figcaption>First 32 predictions after each short-interval change. Right of zero favors independent recall. Left favors choosing one past episode for everyone.</figcaption></figure>
+<figure>$other<figcaption>First 32 predictions on never-seen triples in Apart. Bars compare Local with three alternatives. Whiskers in both plots show paired 95% bootstrap intervals across 12 seeds.</figcaption></figure></div></div>
+<section id="how"><div class="kicker">01 / Mechanism</div><h2>One prediction travels one more step</h2>
+<p>Imagine three sensors on a ring. Each learns to predict its next reading from itself and its neighbors. Today the middle sensor might respond to its left neighbor the way it did on Monday, while that neighbor now behaves as it did on Friday. Can they put those two memories together?</p>
+<figure class="arch"><div class="scroll">
+<svg viewBox="0 0 900 280" role="img" aria-label="Three sites select past predictors and send forecasts to a second application at the center"><defs><marker id="arrow" orient="auto" markerWidth="7" markerHeight="7" refX="6" refY="3"><path d="M0 0L6 3L0 6Z" fill="#87ded0"/></marker></defs>
+<g fill="#204652" stroke="#66bdb4"><rect x="24" y="12" width="254" height="82" rx="7"/><rect x="323" y="12" width="254" height="82" rx="7"/><rect x="622" y="12" width="254" height="82" rx="7"/><rect x="296" y="178" width="308" height="80" rx="7" fill="#006e6a"/></g>
+<g stroke="#87ded0" stroke-width="2" marker-end="url(#arrow)" fill="none"><path d="M151 94V153H350V178"/><path d="M450 94V178"/><path d="M749 94V153H550V178"/></g>
+<g fill="#fff" text-anchor="middle" font-family="Arial,sans-serif" font-size="17"><text x="151" y="42">Left site</text><text x="151" y="71">Retrieve block 4</text><text x="450" y="42">Center site</text><text x="450" y="71">Retrieve block 2</text><text x="749" y="42">Right site</text><text x="749" y="71">Retrieve block 8</text><text x="450" y="209">Apply center block 2 again</text><text x="450" y="236">Forecast two steps ahead</text></g>
+<g fill="#99e1d6" font-family="Arial,sans-serif" font-size="15"><text x="165" y="128">Left forecast</text><text x="465" y="128">Own forecast</text><text x="763" y="128">Right forecast</text></g></svg></div>
+<figcaption>Schematic with illustrative block numbers. Each site runs the same rule. Only the center’s second application is drawn. All predictions precede the next observation.</figcaption></figure>
+<p>Every 64 transitions, each site fits three weights by ridge regression with unit penalty and no intercept. It keeps the latest 24 eligible fits. Every four ticks it tests each on the last 12 observed outcomes. The training targets for these maps all precede the test window. The lowest squared error wins, with older blocks winning ties. Before a map is eligible it uses Recent.</p>
+<p><strong>Local</strong> decides independently. <strong>Shared</strong> chooses the block with the smallest total error across the ring. <strong>Nearby</strong> sums only three sites’ errors. <strong>Average</strong> averages the available weights. <strong>Recent</strong> and <strong>Fast</strong> refit on the last 64 and 12 available transitions respectively.</p>
+<p><strong>Cut</strong> keeps the center’s Local map and first forecast but supplies its two neighbors’ Recent forecasts on the second application. <strong>Direct</strong> learns the two-step outcome from five readings with the same retrieval procedure and a two-step teaching delay. <strong>Known</strong> uses the true current rules twice. <strong>Zero</strong> always predicts zero.</p>
+<details><summary>Worlds, exposures and costs</summary>
+<p>Each site has its own shuffled correspondence from four hidden modes to left, right, negative left or negative right. Call the resulting signed value v. In Flow the next reading is .72v plus .18 times the current reading and Gaussian noise of standard deviation .55. In Votes the site copies v with probability .70, retains its sign with probability .16 or draws a fair sign otherwise. Both have linear conditional means.</p>
+<p>A, B and C each run jointly for about 256 ticks. Six shorter intervals follow. A fourth mode D then runs jointly for about 256 ticks, followed by six more short intervals. Short intervals last about 96 ticks. Internal boundaries move by up to 15 ticks. In Together every site changes to the same different mode. In Apart each site picks its own different mode at the same instant. The two schedules share random inputs. No signal announces a change.</p>
+<p>At full capacity each Local bank stores 72 coefficients and evaluates 288 three-input predictions per refresh. A rolling buffer of 65 triples suffices for one-step fits and tests, plus the current accumulation and scratch space. Each tick requires two three-input forecasts and two incoming first forecasts per site in addition to the observed neighbors. Nearby also needs two sets of 24 scores per refresh. Shared has access to a global sum. Direct stores 120 coefficients and sees two hops at once. Fixed wiring, block duration, test length and exposures are supplied. Only evaluation logs retain expired fits.</p></details></section>
+<section id="results"><div class="kicker">02 / Evidence</div><h2>The best memory depends on what changed</h2>
+<p>Each number below is a reduction in mean squared error two ticks ahead. Positive values favor Local unless the row names Known. Intervals resample 12 paired lifetimes 20,000 times per setting. The same seeds recur across settings. All 96 runs completed. Each life contributes 2,175 scored origins per site. We average within seed before averaging seeds.</p>
+<h3>Unfamiliar combinations</h3>
+<p>New counts the first 32 origins of a short interval when this ordered triple of modes has never occurred at these three sites. Local beat all seven alternatives below. Replacing just the two incoming forecasts with Recent raised error by .148–.162. The advantage over fitting the last 12 observations was smaller at .019–.022.</p>$new
+<h3>What happened over the whole life?</h3>
+<p>Early includes every short interval's first 32 origins. The preference reversed across schedules in every world and size. The allowed lifetime cost of Local relative to Shared on Together was .02. Votes exceeded it at both sizes. Local beat Recent over life on both schedules and beat Zero in the last 64 origins of the unfamiliar D interval. This acquisition check is weak. Recent did better during those 64 origins.</p>$life
+<aside><strong>The first choice was costly.</strong> On the first origin after each short-interval switch, Local lost to predicting zero in every setting. The 32-origin advantage includes recovery. It cannot establish immediate preservation.</aside>
+<details><summary>All windows and models</summary><p>Counts are site-origins summed across seeds. Entries give one-step / two-step mean squared error. Direct has no separate one-step output. First is the first short-interval origin, Late the last 32, Before and After split Early around D. The last global origin has no two-step target and is omitted.</p>$detail</details>
+<h3>Exploratory check on the actual path</h3>
+<p>Some new triples could contain familiar pairs. We kept only cases where the focal mode and its truly influential neighbor’s mode had never co-occurred at those addresses. On 496,384 such origins, Local still beat all four controls. The simulator identifies these pairs only for scoring.</p>$extra</section>
+<section id="replay"><div class="kicker">03 / Replay</div><h2>When did earlier experience start to help?</h2>
+<div class="panel"><div class="controls"><label class="wide">World · sites · schedule<select id="setting">$settings</select></label><label>Compare with<select id="compare">$models</select></label></div>
+<div class="legend"><span>Local</span> <span id="legend">Shared</span></div><div id="curve" class="scroll"></div>
+<label>Four-origin window<input type="range" min="0" max="7" value="3" id="block"></label>
+<div class="output" id="at" aria-live="polite"></div>
+<p class="note">Exploratory averages for New in Apart and Early in Together. “Different blocks” means at least two distinct memories among the three. “All modes match” requires all three maps to have trained entirely in the corresponding active modes. Even in Together, different blocks may describe the same dynamics.</p>
+</div>
+<h3>Reconstruct an individual forecast</h3>
+<div class="panel"><div class="controls">
+<label>Seed<select id="seed">$seeds</select></label>
+<label class="wide">Example<select id="example"><option>First eligible</option><option>Largest Local gain</option><option>Largest Local loss</option><option>Near median gain</option></select></label>
+<label>Highlight<select id="model">$models</select></label></div>
+<p class="note">Gain is the difference from Shared on this site. Extremes show possible outcomes. They do not represent average behavior. Ticks, sites and blocks begin at zero.</p>
+<div class="output" id="input"></div>
+<div class="scroll"><table id="samples" class="diagnostic"><thead><tr><th>Model</th><th>Left +1</th><th>Self +1</th><th>Right +1</th><th>Self +2</th><th>Error² at +2</th></tr></thead><tbody></tbody></table></div>
+<p id="focus" aria-live="polite"></p>
+<p class="note">The first three columns are the values used for the second application. Cut replaces the two incoming values only. Direct reads the five inputs at once. Its block IDs use the two-step target clock. The active modes shown above are evaluator information.</p></div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep independent recall available</h2>
+<p>The units could reuse parts of previous experience across a new two-hop path. The effect held at six times the population size. A shared decision remained useful when the same arrangement returned, especially for noisy binary observations. Neither strategy was sufficient everywhere.</p>
+<p>The next architectural question is how to discover which neighbors share a change without giving the learner those groups. The present experiment supplies the wiring and common switch times. It tests forecasting in two related signal families. It leaves long absences, action, ambiguous sensors and autonomous learning across time scales open.</p></section>
+</main><footer><a href="../../index.html#experiments">← All experiments</a><a href="PROTOCOL.md">Protocol</a><a href="summary.json">Planned scores</a><a href="diagnosis.json">Recovery</a><a href="paths.json">Unseen paths</a></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const el=s=>document.getElementById(s),D=JSON.parse(el('data').textContent),idx=s=>el(s).selectedIndex,world=()=>D.cases[idx('setting')],f=x=>x.toFixed(4),pct=x=>(100*x).toFixed(1)+'%';
+function curve(){
+ const rows=world().trace,m=idx('compare'),b=+el('block').value,r=rows[b],x=j=>89+j*93,y=v=>232-v*147;
+ const title=(idx('setting')%2?'New':'Early')+' · two-step mean squared error';
+ let svg='<svg viewBox="0 0 800 284" role="img"><title>'+title+'</title><g fill="#122e38" font-size="14" font-family="Arial,sans-serif"><text x="52" y="18">'+title+'</text><rect x="'+(x(b)-34)+'" y="28" width="68" height="204" fill="#edf3ef"/>';
+ for(const v of [0,.3,.6,.9,1.2])svg+='<text x="40" y="'+(y(v)+5)+'" text-anchor="end">'+v.toFixed(1)+'</text><path d="M52 '+y(v)+'H784" stroke="#c2d5d1"/>';
+ rows.forEach((_,j)=>svg+='<text x="'+x(j)+'" y="253" text-anchor="middle">'+(j*4)+'–'+(j*4+3)+'</text>');
+ [0,m].forEach((k,i)=>{
+ const c=i?'#b84425':'#006e6a';
+ svg+='<polyline points="'+rows.map((a,j)=>x(j)+','+y(a[k])).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="3" stroke-dasharray="'+(i?'8 4':'none')+'"/><circle cx="'+x(b)+'" cy="'+y(r[k])+'" fill="'+c+'" r="5"/>';
+ });
+ el('curve').innerHTML=svg+'<text x="400" y="280" text-anchor="middle">Origins since the switch</text></g></svg>';
+ el('legend').textContent=D.names[m];
+ el('at').textContent='Origins '+(b*4)+'–'+(b*4+3)+' · Local '+f(r[0])+' · '+D.names[m]+' '+f(r[m])+' · Different blocks '+pct(r[10])+' · All modes match '+pct(r[11]);
+}
+function draw(){
+ const e=world().examples[idx('seed')][idx('example')],m=idx('model'),target=e.truth[1];
+ el('input').textContent='Tick '+e.t+' · Site '+e.i+' · Five readings from left to right ['+e.x.map(f).join(', ')+'] · Modes '+e.modes.map(v=>'ABCD'[v]).join(' / ')+' · Local blocks '+e.choice[0].join(' / ')+' · Shared block '+e.choice[1][1]+' · Nearby blocks '+e.choice[2].join(' / ')+' · Direct block '+e.direct+' · True center at +1 and +2 ['+e.truth.map(f).join(', ')+']';
+ el('samples').tBodies[0].innerHTML=D.names.map((s,i)=>{
+ let values=i===7?['—','—','—']:i===6?[e.peers[3][0],e.peers[0][1],e.peers[3][2]].map(f):e.peers[i].map(f);
+ values.push(f(e.pred[1][i]),f((target-e.pred[1][i])**2));
+ return '<tr aria-current="'+(m===i)+'"><th scope="row">'+s+'</th><td>'+values.join('</td><td>')+'</td></tr>';
+ }).join('');
+ el('focus').textContent=D.names[m]+' predicts '+f(e.pred[1][m])+' against '+f(target)+'. Local’s center weights are ['+e.weights[1].map(f).join(', ')+'].';
+}
+el('setting').selectedIndex=1;el('compare').selectedIndex=1;el('example').selectedIndex=3;
+el('setting').onchange=()=>{curve();draw()};el('compare').onchange=curve;el('block').oninput=curve;
+for(const s of ['seed','model','example'])el(s).onchange=draw;
+curve();draw();
+</script></body></html>

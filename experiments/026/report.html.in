@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>026 · The cost of keeping an old rule</title><style>$css
+.partly{color:#924619;background:#fff1d4}
+.duo{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:30px}
+#map{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));max-width:405px;align-items:center;gap:3px;margin:auto}
+#map>*{font:550 13px var(--mono);text-align:center}
+#map button,#map .train{display:grid;place-items:center;width:100%;aspect-ratio:1;min-height:0;border-radius:4px;padding:0}
+#map button{border:1px solid var(--teal);color:var(--teal)}
+#map .later{color:var(--red);border-color:var(--red)}
+#map .train{background:var(--pale);color:#536e67}
+#map [aria-pressed=true]{background:var(--ink);color:white;outline:2px solid var(--ink)}
+#rows tr:first-child{font-weight:normal;color:inherit}
+#rows tr[aria-current=true]{background:#def0ec;color:#003c39}
+#reading{font-variant-numeric:tabular-nums}
+#values{font:13px/1.7 var(--mono);overflow-wrap:anywhere}
+.controls{margin-bottom:18px}
+@media(max-width:820px){.duo{grid-template-columns:1fr;gap:10px}.controls label{flex:1}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#mechanism">Mechanism</a><a href="#explore">Pair explorer</a><a href="#evidence">Results</a><a href="#retention">Failure</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 026 · 28 December 2026</div>
+<h1>Can a learner combine familiar cues in a way it has never seen?</h1>
+<div class="verdict partly">New combinations worked · learning the second rule fell short</div>
+<p class="lead">After a competing rule, a learned two-number summary cut error on unseen combinations by 54.2% for tones and 71.6% for paths. On paths the learner had barely learned the competing rule. It saved only 8.0% there, below the 30% requirement.</p>
+<div class="duo"><figure>$thumb<figcaption>Mean ending error saved against repeating the last reading. Thin lines show 95% intervals across 20 seeds. The dashed line marks the 30% target.</figcaption></figure>
+<div><h3>A good return can hide poor learning</h3>
+<p>Suppose a familiar opening and a familiar question appear together for the first time. To predict the answer the learner has to carry information about the opening across a variable delay.</p>
+<p>The summary helped on both sides of the interruption. The harder question is whether the learner also acquired the intervening rule. All 20 path runs fell below the target on that rule.</p></div></div></div>
+<section id="mechanism"><div class="kicker">01 / Mechanism</div><h2>What can a distant cue tell a local reader?</h2>
+<p>In <a href="../025/report.html">025</a> a memory of four observed changes was enough. Here the opening ends six, eight or ten events before the query ends. Each noisy reading is a pitch or a position. The learner sees no sequence boundaries or names for the rules.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 950 310" role="img" aria-label="Earlier active cells contribute two numbers to a summary. The current key reads a correction. A later observation updates the current reader and the participating earlier cells.">
+<defs><marker id="teal" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="#81e2d3"/></marker><marker id="peach" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="#ffbf93"/></marker></defs>
+<g fill="#234b54" stroke="#81e2d3"><rect x="20" y="40" width="210" height="72" rx="8"/><rect x="306" y="40" width="198" height="72" rx="8" fill="#006a65"/><rect x="20" y="181" width="210" height="72" rx="8"/><rect x="306" y="181" width="198" height="72" rx="8"/><rect x="580" y="110" width="176" height="80" rx="8"/></g>
+<g fill="none" stroke="#81e2d3" stroke-width="2.3" marker-end="url(#teal)"><path d="M232 76H301"/><path d="M505 76H668V106"/><path d="M232 217H301"/><path d="M506 217H668V194"/><path d="M757 150H928"/></g>
+<g fill="white" font-size="18" text-anchor="middle">
+<text x="125" y="69">Earlier matches</text><text x="125" y="94" fill="#81e2d3">5–10 arrivals ago</text>
+<text x="405" y="69">Pool learned vectors</text><text x="405" y="94" fill="#81e2d3">Two numbers</text>
+<text x="125" y="210">Current observation</text><text x="125" y="235" fill="#81e2d3">Last four changes</text>
+<text x="405" y="210">Local prediction</text><text x="405" y="235">and reader choice</text>
+<text x="668" y="143">Read summary</text><text x="668" y="168">Add correction</text>
+<text x="844" y="115">Next event</text><text x="844" y="138">prediction</text>
+<text x="676" y="270" fill="#ffbf93">Error after the next arrival</text></g>
+<g fill="none" stroke="#ffbf93" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#peach)"><path d="M896 170V286H405V257"/><path d="M896 101V17H125V36"/></g></svg></div>
+<figcaption>Schematic. The same event memory supplies past and present addresses. The orange paths show learning after the outcome. The trace and its two-number bottleneck are supplied.</figcaption></figure>
+<p>Each address contributes a learned vector whenever it appears in a short list of earlier matches. Their sum is the message. The current address selects a matrix that translates the message into a correction to the local forecast. An error adjusts the matrix and travels back through its previous weights to the contributing vectors. Learning runs at every eligible event, including irrelevant ones.</p>
+<h3>How to make a new combination</h3>
+<p>Choose one of eight openings and one of eight queries. Between them, a small loop repeats one to three times. In rule A the answer depends on both choices. In B a visible part of the opening flips and the correct answer reverses. Every held reading lasts an independently drawn four to eight ticks. Predicting the answer’s content and scheduling it for the next tick are separate tests.</p>
+<p><strong>Tones.</strong> Each opening and query has a hidden sign. Matching signs produce +4 under A, different signs produce −4. <strong>Paths.</strong> Each has a hidden angle. Their sum determines a point on a circle. B negates the answer in either world.</p>
+<details><summary>Exact geometry and split</summary>
+<p>The stream visits 0, c, 0, 3m, 0, then one to three loops through −6 and 0, followed by q, 0, 6, 0 and the answer. The sign m is positive in A and negative in B. Tones c and q range over ±1 through ±4 with independently shuffled balanced sign tables. Path c and q are on a radius-three octagon. Two random permutations assign angles in steps of π/4. The final radius is four and all scalar constants lie on the horizontal axis. Noise has standard deviation .008 in each coordinate.</p>
+<p>In each world and seed two disjoint sets of eight pairs cover all rows and columns once each. The remaining 48 pairs appear in shuffled rounds. Present 24 rounds of A, the first eight withheld pairs once under A, 24 rounds of B, the other eight withheld pairs once under A and four further A rounds. This makes 2,512 consecutive sequences. Test outcomes enter learning normally. Only the first returning answer precedes all new A outcomes.</p>
+<p>Both worlds favor a low-dimensional solution and share the same delay structure. Each run learns from scratch. A learner could exploit the missing pairs to bias its local mean. Local itself saves about 23% after B, so the gains over Local are important.</p></details>
+<details><summary>Update equations and supplied assumptions</summary>
+<p>An event is a step exceeding four times the preceding 64-step median. The bank from 025 addresses the latest four event differences on a .25 grid clipped to [−8, 7.75]. A match within 1.25 returns L, the rounded running mean of the next difference. Counts saturate at 16. When full, evict the least supported entry, oldest first on ties. Reset displaced weights and remove stale references.</p>
+<p>Let z be the sum of the vectors at k distinct matched addresses from 5–10 arrivals back, divided by √k. Predict the change L + 4Wz at a matched address with reader W. Empty traces and unmatched keys give no correction. On the next arrival, e is the grid-rounded change minus this prediction, divided by four and clipped to [−1,1] per coordinate. Add .12 e zᵀ / max(1, ‖z‖²) to W and .12 Wᵀe / (√k max(1, ‖W‖²<sub>F</sub>)) to each contributing vector. Use pre-update weights. Initialize with Gaussian standard deviation .1, clip parameters to ±2.</p>
+<p>The timing estimate repeats the previous detected interval once, canceled by an earlier arrival. Predict the current sample plus a learned gain times the proposed change on that tick. Else repeat the reading. Refit each gain by ridge regression every 128 ticks on the last 1,024 resolved changes, penalty .001 per coordinate example. Start at zero. Old shares the live Shared timing gain.</p></details></section>
+<section id="explore"><div class="kicker">02 / Pair explorer</div><h2>Inspect a first encounter</h2>
+<div class="panel"><div class="controls"><label>World<select id="world"><option value="tone">Tones</option><option value="path">Paths</option></select></label><label>Seed<select id="seed"></select></label><label>Example<select id="sample"></select></label><label>Method<select id="model"></select></label></div>
+<div class="duo"><div id="map" role="group" aria-label="Held-out combinations. Rows are openings, columns are queries."></div>
+<div><h3>Opening ↓ &nbsp; Query →</h3>
+<p>Pick a numbered cell. Teal 1 marks the first set of new combinations, rust 2 the set after B. Dots mark familiar pairs. The digits identify the test, not the answer.</p>
+<div class="controls"><button type="button" id="first">First return</button><button type="button" id="failure">Worst late B</button></div>
+<p class="note" id="reading" aria-live="polite"></p><p id="trace"></p></div></div>
+<div class="scroll"><svg id="plot" role="img" aria-label="Observed noisy readings over ticks with the selected content prediction and measured next reading."></svg></div>
+<p class="note">Slate shows the readings by tick. The shaded opening ends at the fourth change. The rust diamond shows the selected content forecast. The teal circle marks the target. The rightmost step is enlarged for legibility. Generated boundaries are used only to select and annotate examples.</p>
+<p id="timed"></p>
+<div class="scroll"><table><thead><tr><th>Method</th><th>Forecast</th><th>Target</th><th>Squared error</th></tr></thead><tbody id="rows"></tbody></table></div>
+<details><summary>Inspect the local computation and raw readings</summary><div id="values"></div></details>
+<p class="note">Cells are indexed 1–8 for display. Sequence numbers start at one and ticks at zero. The two worst examples maximize Shared content error in the last 192 B endings and the first 48 familiar returning A endings for this run. *Recency was an exploratory replay.</p></div></section>
+<section id="evidence"><div class="kicker">03 / Registered evidence</div><h2>Where sharing helped</h2>
+<div class="score"><div><span class="tag">Tones · new pairs after B</span><strong>+37.7 points</strong>over a separate weight for each pair of addresses. Paired interval +20.4 to +52.5.</div><div><span class="tag">Paths · new pairs after B</span><strong>+47.3 points</strong>over the same comparison. Paired interval +39.5 to +54.2.</div></div>
+<p>Independent pair weights did well on familiar A paths, saving 87.3% late in training. They saved 24.3% on new pairs after B. Sharing a small message across queries helped on those unseen pairs, even with substantially less storage. Delaying its correction by one event removed most of the advantage over Local.</p>
+<p>Freezing the message reader partway through the first A stretch still saved 65.2% and 69.7% on new pairs after B. For tones this exceeded the live reader by 10.9 points. The current answer depends on both what is remembered and how it is interpreted.</p>
+<p><strong>Timing still dominates.</strong> On new pairs after B, the delivery tick coincided with 38 of 160 tone endings and 30 of 160 path endings. Timed savings were 9.0% and 6.9%. Over more than four million ticks per world, the extra gain over Local averaged just 0.21 and 0.13 percentage points.</p>
+<details open><summary>Mean error saved against Copy</summary>
+<p>Content uses the latest detected change forecast available before the ending, added to the last observation. This measures what was available at the correct time, selected in hindsight. Timed and all-tick windows charge actual delivery. Negative savings mean more error than Copy.</p>
+$scores
+<p class="note">Late A and B cover their last 192 training sequences. New before and after are eight unseen pairs each. Immediate is the first of the latter eight. Familiar return is the next 48 known pairs. Recovery is the last 144. The all-tick window includes startup, before Old exists.</p></details>
+<details><summary>Comparison methods</summary>
+<p>Shared uses the two-number message. Local uses only the four-change bank. Broken delays the correction by one event. Old fixes the reader after 12,000 resolved events, while the bank and message vectors keep changing. Pairs fits each earlier and current address combination independently. Additive fits only the earlier address. Both pool the same trace with the same normalized learning rate and error clipping.</p>
+<p>Long matches 16 changes under a comparable learned storage budget and uses the nearest key even on a miss. Strict withholds that forecast on a miss. Both still allocate on misses. Copy repeats the observation. These comparisons test specific simpler mechanisms. They leave open whether a different flat predictor could do as well.</p></details>
+<details><summary>Counts, errors and paired uncertainty</summary>
+<p>Within each seed savings are one minus the ratio of total squared error to Copy error on identical samples. Average the 20 seeds equally. MSE is mean squared error per coordinate. Intervals are descriptive whole-seed percentile bounds at 95%, using 20,000 paired resamples without multiplicity correction.</p>
+$raw
+<p>Gains in percentage points on new pairs after B. The final row for each world compares Shared with Local across every tick.</p>$changes</details>
+<details><summary>Thresholds, audit and costs</summary>
+<p>Require at least 30% mean savings in late A, new before B, late B, new after B and familiar return. Require a positive mean on immediate return. For new pairs after B also require 16 positive seeds, 20% Old savings and positive paired lower bounds against Local, Broken, Pairs, Additive, Long and Strict. Allow at most one point lost to Local on all ticks. Both worlds must pass. Late B paths was the only missed criterion. On new pairs after B, 19/20 tone and 20/20 path seeds beat Copy. Tone seed 82608 missed.</p>
+<p>We regenerated all 40 lifetimes, checked the absence of each withheld pair before its first presentation, reconstructed event and delivery times, sampled trace membership, checked reader outputs, independently recomputed window scores and replayed all 40 recency controls. Changing the target and following readings on seed 82600 left preceding forecasts unchanged in both worlds. An audit found an unused startup index could select the final message before the first detection. It now returns zero. No scored window changed.</p>
+$cost
+<p class="note">Counts are means per lifetime. Key columns count individual comparisons. Trace reads count contributing addresses. Due / 8 counts correctly scheduled new endings after B. Freeze tick dates Old.</p>
+<p>At d coordinates the 128 entries store 16d + 16 bytes each for short keys, means and counters, plus 16(d + 1) bytes per entry for two message weights and a two-column reader. This gives 8 or 12 KiB. Long fits 146 or 128 entries with 40d + 16 bytes apiece. Pairs alone adds 128 or 256 KiB of weights to the local bank. These are logical learned-state budgets. They exclude reset templates, the ten-address history, 64-step detector, 1,024 timing examples, evaluation copies and full audit logs. The implementation passes two real numbers and returns a correction per coordinate, with no quantization of that path.</p></details></section>
+<section id="retention"><div class="kicker">04 / Exploratory replay</div><h2>Was the competing rule even reaching the reader?</h2>
+<p>We traced the address active at the end of the opening to see whether it was present when the answer was requested. On paths it was present on <strong>100% of late A endings, 8.1% of late B endings and 100% of new A endings after B</strong>. This diagnostic only tracks that one address. Other entries might also carry the clue.</p>
+<p>We then evicted the least recently used address regardless of support. In tones, late B improved from 58.5% to 83.2% but new A pairs after B fell to 3.2%. In paths, late B coverage rose to 84.8% while savings fell to −25.4%. Coverage by itself says little about whether the reader has learned the meaning of a frequently replaced address.</p>
+<details><summary>Cue availability and forecast costs</summary>
+<p>Cue kept and Cue recent are the fractions with the opening address in the trace under the original and recency rules. The final column gives the change in savings with recency and its paired 95% interval. The intervention changes the whole history of assignments and learning.</p>$diag</details>
+<aside>The two-number summary earned a role in predicting unseen combinations within a supplied family. We have yet to demonstrate that the same learner can acquire both rules reliably. Keeping the old rule can make a system look stable even while it fails to learn.</aside>
+</section>
+<section><div class="kicker">05 / Next decision</div><h2>What should a message be attached to?</h2>
+<p>Today the meaning of a message is tied to a single replaceable memory address. Test whether a pattern can instead be represented by overlapping, reusable parts. Require a new rule to become useful while earlier readers keep working, and test novel combinations in both rules. Keep a direct comparison with stable addresses, charge the storage and count interference. The two-coordinate width, delay range and one shared task structure still need independent tests.</p></section></main>
+<footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../../index.html#goal">Progress toward the goal</a><span>Pattern Machine 8 · 026</span></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const el=k=>document.getElementById(k),data=JSON.parse(el('data').textContent);
+const fmt=x=>x.map(v=>v.toFixed(3)).join(', ');
+Object.keys(data.records.tone).forEach(s=>el('seed').add(new Option(s,s)));
+data.names.forEach((s,i)=>el('model').add(new Option(s,i)));
+for(let i=0;i<16;i++)el('sample').add(new Option((i<8?'Before B · ':'After B · ')+(i%8+1),i));
+el('sample').add(new Option('Worst late B',16));el('sample').add(new Option('Worst familiar return',17));
+function matrix(run){
+ const map=el('map');
+ map.innerHTML='<span>↘</span>'+Array.from({length:8},(_,i)=>'<span>'+(i+1)+'</span>').join('');
+ for(let i=0;i<8;i++){
+  map.insertAdjacentHTML('beforeend','<span>'+(i+1)+'</span>');
+  for(let j=0;j<8;j++){
+   const k=run.slice(0,16).findIndex(a=>a.pair[0]===i&&a.pair[1]===j);
+   if(k<0){map.insertAdjacentHTML('beforeend','<span class="train">·</span>');continue}
+   const b=document.createElement('button');
+   b.type='button';b.dataset.idx=k;b.textContent=k<8?'1':'2';b.className=k<8?'':'later';
+   b.setAttribute('aria-label','Opening '+(i+1)+', query '+(j+1)+(k<8?', before B':', after B'));
+   b.onclick=()=>{el('sample').value=k;draw()};map.append(b);
+  }
+ }
+}
+function plot(r,k){
+ const dims=r.target.length,n=r.x.length,svg=el('plot');
+ svg.setAttribute('viewBox','0 0 850 '+(dims*190+40));
+ let u='<g font-size="15" fill="#122e38">';
+ const X=i=>65+680*i/(n-1);
+ for(let j=0;j<dims;j++){
+  const a=100+190*j;
+  const h=Math.max(7,Math.ceil(Math.abs(r.pred[k][j]))+1);
+  const Y=v=>a-v[j]*78/h;
+  u+='<g><rect x="65" y="'+(a-80)+'" width="'+(X(r.cue)-65)+'" height="160" fill="#e6efeb"/>';
+  for(const y of [-h,0,h]){
+   const b=a-y*78/h;
+   u+='<path d="M65 '+b+'H815" stroke="#cbd8d3"/><text x="49" y="'+(b+5)+'" text-anchor="end">'+y+'</text>'
+  }
+  u+='<text x="77" y="'+(a-56)+'" font-weight="bold">'+(dims===1?'Pitch':j?'Y':'X')+'</text>';
+  u+='<polyline points="'+r.x.map((v,i)=>X(i)+','+Y(v)).join(' ')+'" fill="none" stroke="#415e6b" stroke-width="2.5"/>';
+  const last='M745 '+Y(r.x[n-1])+'L806 ';
+  u+='<path d="'+last+Y(r.target)+'" stroke="#006e6a" stroke-width="2" stroke-dasharray="5 4"/><circle cx="806" cy="'+Y(r.target)+'" r="8" fill="#006e6a"/>';
+  u+='<path d="'+last+Y(r.pred[k])+'" stroke="#b84425" stroke-width="2"/><path d="M-6 0L0 -6L6 0L0 6Z" transform="translate(806 '+Y(r.pred[k])+')" fill="#b84425" stroke="white"/></g>';
+ }
+ const bottom=dims*190+23;
+ svg.innerHTML=u+'<text x="65" y="'+bottom+'">Tick '+r.begin+'</text><text x="815" text-anchor="end" y="'+bottom+'">Next reading · '+(r.end+1)+'</text></g>';
+}
+function draw(reset=false){
+ const run=data.records[el('world').value][el('seed').value],k=+el('model').value,i=+el('sample').value,r=run[i];
+ if(reset)matrix(run);
+ el('map').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.idx===i)));
+ plot(r,k);
+ el('reading').textContent='Sequence '+r.seq+' · Opening '+(r.pair[0]+1)+' · Query '+(r.pair[1]+1)+' · Target '+fmt(r.target);
+ el('trace').textContent='Opening address in the trace? Shared '+(r.hit?'yes':'no')+', recency '+(r.other?'yes':'no')+'. The message was ('+fmt(r.z)+').';
+ el('timed').textContent='Shared '+(r.due?'scheduled a change':'did not schedule a change')+' at this boundary. Its actual next-tick forecast was '+fmt(r.timed)+'.';
+ el('rows').innerHTML=r.pred.map((v,m)=>{
+  const mse=v.reduce((a,b,j)=>a+(b-r.target[j])**2,0)/v.length;
+  return '<tr aria-current="'+(m===k)+'"><th scope="row">'+data.names[m]+'</th><td>'+fmt(v)+'</td><td>'+fmt(r.target)+'</td><td>'+mse.toFixed(4)+'</td></tr>';
+ }).join('');
+ el('values').innerHTML='Local change · '+fmt(r.pred[1].map((v,j)=>v-r.x[r.x.length-1][j]))+'<br>Address · '+r.slot+(r.source<0?' (unmatched)':'')+'<br>Earlier addresses · '+(r.trace.join(', ')||'none')+'<br>Active matrix rows · '+r.reader.map(fmt).join(' / ')+'<br>Message · '+fmt(r.z)+'<br><br>Tick · reading<br>'+r.x.map((v,j)=>(r.begin+j)+' · '+fmt(v)).join('<br>');
+}
+document.querySelectorAll('select').forEach(s=>s.onchange=()=>draw(['seed','world'].includes(s.id)));
+el('failure').onclick=()=>{el('sample').value=16;el('model').value=0;draw()};
+el('first').onclick=()=>{el('sample').value=8;el('model').value=0;draw()};
+el('sample').value=8;draw(true);
+</script></body></html>

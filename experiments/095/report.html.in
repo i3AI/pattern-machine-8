@@ -1,0 +1,156 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>095 · A preference can travel</title><style>$css
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}.pair figure{min-width:0}
+.controls label{flex:1;min-width:136px}.focus{background:#e1f1eb}
+#logic{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin:14px 0}
+#logic div{background:#e7efea;padding:12px}#logic strong,#logic code{display:block;font-size:15px}
+#logic code{color:var(--teal);font-size:18px}#logic small{color:var(--dim)}
+.legend span:last-child{color:#697e89}.legend span:last-child:before{border-top-style:dotted}
+#block{margin:10px 0;cursor:pointer}#desc{font-variant-numeric:tabular-nums}
+@media(max-width:810px){.pair{display:block}.panel{padding:12px}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a>
+<nav><a href="#unit">Unit</a><a href="#results">Evidence</a><a href="#sample">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 095 · 29 December 2026</div>
+<h1>Can a unit learn to carry evidence it has no use for?</h1>
+<span class="verdict partly">Cooperation through four links · stalled at eight</span>
+<p class="lead">Four units learned to combine private signs into one bit that cut a distant listener’s forecast error by 31.65%. The intervening units gained nothing on their own predictions. At eight links the benefit disappeared, even though a supplied one-bit solution still saved 63.73%.</p>
+<div class="pair"><figure>$thumb<figcaption>Compose needs several signs. Return passes preferences backward. Near stops after one link. Wired has the answer to what each unit should send.</figcaption></figure>
+<figure>$copy<figcaption>Copy needs just the first sign. Both plots show mean savings over private prediction, with black paired 95% intervals. A negative value means additional error.</figcaption></figure></div></div>
+
+<section id="unit"><div class="kicker">01 / A test of the objective</div><h2>Why should an intermediary listen?</h2>
+<p>In <a href="../094/report.html">094</a>, each unit compared two versions of its message using a neighbor’s future error. That helped on handwriting. A unit could still discard an observation that mattered only to somebody farther away. Here we give its private forecast and its public message different jobs.</p>
+<figure class="arch scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 342" role="img" aria-label="Four ordinary units with independent private signs send a bit down a ring to a fifth unit. The fifth sees a noisy combination later. A signed preference travels back across each link.">
+<defs><marker id="forward" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3 0 6Z" fill="#8fdfc6"/></marker><marker id="back" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3 0 6Z" fill="#ffb48d"/></marker></defs>
+<g font-family="Arial,sans-serif" font-size="17" fill="#e0f0ed">
+<text x="15" y="25" fill="#8fdfc6">One possible solution · the hidden rule uses signs 1, 3 and 4</text>
+<g text-anchor="middle"><text x="86" y="66">+1 at t−4</text><text x="266" y="66">−1 at t−3</text><text x="446" y="66">+1 at t−2</text><text x="626" y="66">−1 at t−1</text><text x="806" y="66">Own sign at t</text>
+<g stroke="#8fdfc6" fill="none" stroke-width="2" marker-end="url(#forward)"><path d="M86 76V108"/><path d="M266 76V108"/><path d="M446 76V108"/><path d="M626 76V108"/><path d="M806 76V108"/><path d="M148 148H202"/><path d="M328 148H382"/><path d="M508 148H562"/><path d="M688 148H742"/></g>
+<g fill="#254953" stroke="#688992"><rect x="24" y="110" width="124" height="76" rx="8"/><rect x="204" y="110" width="124" height="76" rx="8"/><rect x="384" y="110" width="124" height="76" rx="8"/><rect x="564" y="110" width="124" height="76" rx="8"/><rect x="744" y="110" width="124" height="76" rx="8"/></g>
+<text x="86" y="139">Copy</text><text x="266" y="139">Forward</text><text x="446" y="139">Multiply</text><text x="626" y="139">Multiply</text><text x="806" y="139">Forecast</text>
+<g fill="#8fdfc6"><text x="86" y="168">send +1</text><text x="266" y="168">send +1</text><text x="446" y="168">send +1</text><text x="626" y="168">send −1</text><text x="806" y="168">next sign</text></g>
+<g fill="none" stroke="#ffb48d" stroke-width="2" marker-end="url(#back)"><path d="M806 187V228H626V188"/><path d="M626 187V228H446V188"/><path d="M446 187V228H266V188"/><path d="M266 187V228H86V188"/></g></g>
+<text x="23" y="270" fill="#ffb48d">After observation, each listener returns one number. Would it have preferred +1 or −1?</text>
+<text x="23" y="305">An incoming bit can preserve, invert or erase the next listener’s preference.</text></g></svg>
+<figcaption>Schematic of a section of the ring. Every site performs both jobs, including the site drawn as a forecaster. Only the informed control receives these roles.</figcaption></figure>
+<p>Each site receives one sign from its predecessor and observes one private sign. Two tables with four entries each use this pair. One table predicts the next private sign. The other predicts which outgoing bit will be preferred, and sends it. There is no role label, route identity, supplied product operator or cue about a task change. The small tables can represent all sixteen Boolean functions of two inputs.</p>
+<h3>The same question at every link</h3>
+<p>Compare the squared errors of the two forecasts the unit could have made with an incoming minus or plus. Their difference <i>I</i> is positive when plus would have helped. Now ask whether changing that incoming bit also changes the unit’s outgoing bit. The answer is a local sign <i>g</i>. It is +1 for forwarding, −1 for inverting, zero if the output ignores that bit in this context.</p>
+<aside><strong>Preference sent back = own advantage of plus + g × later listener preference.</strong><br>When the unit ignores an input, credit from farther away stops. When it reverses the input, it also reverses the preference.</aside>
+<p>The identity is exact for a deterministic one-bit path with fixed inputs and tables. Only one later message can change at each tick. Receiving a preference gives the sender a new private observation about how it should have acted in that context. Over successive blocks the sender sums these preferences and chooses their majority by magnitude. It never sees a global loss.</p>
+<details><summary>Timing, assumptions and cost</summary>
+<p>Tables stay fixed for 64 origins. The private predictor uses the conditional mean with one zero-valued prior observation. Both tables discount accumulated evidence by 0.9 per block. Ties in the public table use fixed random signs. The last bit of each block remains available to the next forward pass but earns no backward credit. The reverse calculation stops at block boundaries.</p>
+<p>Each edge carries one bit per tick and receives one real preference per credited origin in a synchronized reverse pass. Memory includes 64 records per unit, in addition to its running totals, counts and tie signs. This costs linear work in sites and ticks and 64 sequential reverse steps per block. We supplied these timing and credit rules. Exact counterfactual accounting relies on the single outgoing path and a fixed world unaffected by communication. It does not cover recurrent fan-out or physical intervention.</p>
+</details></section>
+
+<section id="results"><div class="kicker">02 / Registered evidence</div><h2>The shortcut fails when the answer needs a combination</h2>
+<p>Four sections on each ring have 2, 4 or 8 links apiece. Their final sites are the only ones with predictably related futures. The remaining signs are independent and fair. Each endpoint’s next sign depends on the first private sign in Copy. Compose also includes the last sign before the endpoint and a hidden random subset of interior signs. The answer is their product with a fixed random polarity, flipped independently 10% of the time.</p>
+<p>Twenty seeds per distance experienced both starting orders. Each run alternated rules for three visits of 8,192 forecasts. Neither tables nor messages reset. Distance and population grow together from 12 to 36 units. This changes the coordination problem. It does not isolate a population-size effect.</p>
+$metrics
+<p class="note">Endpoint, other-site and whole-ring columns show percent of Private squared error saved by Return. The final columns show Return’s advantage in points of Private error. Means and 95% percentile intervals use 20,000 paired whole-seed draws. Average errors over occurrences, sites and visits within seed before ratios. No multiple-comparison adjustment.</p>
+<p>Direct gets the first private sign at exactly the right delay. At four links it saved 62% on Copy. On Compose that one sign is uninformative, and Direct lost 1.92%. Return rebuilt a useful combination through the intermediate units. Its four-link benefit on Compose was 6.19% over the whole population. Other sites paid about 0.18% extra.</p>
+<div class="panel"><div class="controls">
+<label>Distance<select id="d"><option value="4">4 links</option><option value="2">2 links</option><option value="8">8 links</option></select></label>
+<label>Problem<select id="q"><option value="1">Compose</option><option value="0">Copy</option></select></label>
+<label>Comparison<select id="method"></select></label>
+<label>Curve visit<select id="visit"><option value="0">First</option><option value="1">Middle</option><option value="2">Return</option></select></label></div>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Method</th><th>MSE</th><th>Saved %</th><th>95% interval</th><th>Wins</th><th>Median %</th><th>Worst % · seed</th><th>Return gain [95%] · pt</th><th>Mean |r|</th></tr></thead><tbody id="stats"></tbody></table></div>
+<p class="note">All visits at the endpoints. Wins count positive savings vs Private. |r| measures how well the outgoing bit represents the required product on fresh balanced signs. It ignores an overall inversion. Private and Direct have no learned public path.</p><p id="remark" aria-live="polite"></p>
+<div class="legend"><span>Return</span><span id="legend"></span><span>Private</span></div>
+<div id="plot" class="scroll"></div>
+<p class="note">Endpoint mean squared error by origin within the selected visit. Points average consecutive windows of 512 origins. Lower is better. The middle visit comes from the opposite starting order.</p><p id="timing"></p></div>
+<details open><summary>What each control rules out</summary>
+<p><strong>Near</strong> has the same public pathway and uses only the next listener’s own error. <strong>Sealed</strong> restricts outgoing bits to private signs. This also makes recursive credit identical to immediate credit. <strong>Fixed</strong> keeps the initial public functions. <strong>Positive</strong> always passes preference straight back without regard to use or sign. <strong>Shift</strong> mismatches the teaching time by half a block. <strong>Private</strong> predicts from its current sign alone. <strong>Direct</strong> receives the aligned first sign. <strong>Wired</strong> is told the local roles but learns its endpoint estimate. With independent targets, Return lost about 0.19% to Private at all three distances.</p>
+<p>At each distance we required positive lower bounds against all five credit or pathway controls and Private, higher absolute correlation than Near, useful Wired predictions and no positive lower bound on the independent null. We additionally required a gain over Direct for composition. Both tasks passed at two and four links. Neither passed at eight.</p></details>
+<h3>Recovery took time after a switch</h3>
+$visits
+<p class="note">Endpoint savings vs Private in percent. “Return” in this table means the third visit. On four-link Compose the first 128 forecasts back cost 55.7% more. By the last 2,048 they saved 56.7%. This is recovery after interference. It does not demonstrate a protected memory of the old rule.</p></section>
+
+<section id="sample"><div class="kicker">03 / Replay and inspection</div><h2>What did the units actually send?</h2>
+<p>On the four-link ring in seed 0, ten ticks after the first change, Return forecast −0.808 while Wired forecast +0.778. The next sign was +1. Replay the matched forecasts below. “Worst” picks the greatest excess squared error of Return over Wired in that visit at the logged endpoint.</p>
+<div class="panel"><div class="controls">
+<label>Distance<select id="mirror"><option value="4">4 links</option><option value="2">2 links</option><option value="8">8 links</option></select></label>
+<label>Seed<select id="seed"></select></label><label>First problem<select id="order"><option value="0">Copy</option><option value="1">Compose</option></select></label><label>Origin<select id="when"></select></label></div>
+<p id="label" aria-live="polite"></p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Method</th><th>Private input</th><th>Received</th><th>Forecast</th><th>Next sign</th><th>Squared error</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">Endpoint at address zero. Different learners receive different messages on the same private sign stream. The visit and starting rule here determine the problem independently of the results graph.</p>
+<h3>Inspect the learned rules along this path</h3>
+<p>Move through Return’s saved tables for this seed and starting order. Here is a separate diagnostic on fresh inputs with those tables held fixed. The path runs from the first sign to the last sender. “Used” identifies a sign needed by the generator, hidden from the learner.</p>
+<label for="block">Training block · 0 to 383</label><input id="block" type="range" min="0" max="383" value="248">
+<p id="desc" aria-live="polite"></p><div id="logic"></div>
+<p class="note">Each card lists output signs for (private, incoming) in the order (−,−), (−,+), (+,−), (+,+). A plus means true for Boolean labels. The flip statistic changes the first public bit and counts how often the final bit changes. The frozen calculation includes all balanced inputs, even ones the running system rarely encountered.</p></div></section>
+
+<section><div class="kicker">04 / Exploratory diagnosis</div><h2>When no single change can help</h2>
+<p>There are two distinct ways to lose. The first bit can disappear before it reaches the end. Or it can arrive carrying the wrong combination of intervening signs. We measured both effects on frozen codes after the main results.</p>
+$diag
+<p class="note">Averages over four paths, all blocks for the indicated task and all seeds. “Signal reaches end” measures sensitivity to flipping the first public bit. The last column measures perfect representation up to an overall inversion on balanced inputs, independently of the learned forecast.</p>
+<p>In about 89% of eight-link path snapshots, at least two sites contributed a zero factor to the correlation. Changing any one table still leaves another zero. The problem already existed in 85–88% of initial paths at that length. A perfect end-to-end route is possible. Local evidence about which change to make can nevertheless be absent.</p>
+<details><summary>Why one changed table cannot fix two zeros</summary>
+<p>Average the first output multiplied by the required first sign over a uniform incoming bit and private sign. At every later site average the sensitivity <i>g</i> over the private sign, multiplying by that sign when it is required. The product of the resulting numbers is the final signed correlation. At each step the part of the output independent of the incoming bit drops out because the first sign has mean zero and must appear in the target.</p>
+<p>Changing one table can change only one factor. This statement applies to independent balanced inputs and frozen rules. Actual entries can be biased, several units learn together and other sites add their own returns. It diagnoses an obstacle without demonstrating that it caused the training failure.</p></details></section>
+
+<section id="decision"><div class="kicker">05 / Direction</div><h2>Keep the preference. Challenge the starting conditions.</h2>
+<p>A repeated unit learned a distributed transformation from private outcomes alone. It worked with no common reward, intermediate teaching labels or assigned internal roles. It relied on a directed path, matched one-tick delays, four-entry tables, two signs, a hand-built reverse calculation and synchronized learning. This is an exact finite difference on a narrow class of graphs. The population has yet to show general abstract reasoning.</p>
+<p>One implication is that exploration should sometimes preserve the influence of an incoming signal while changing how it is interpreted. Keeping it alive may still fail if the surviving signal carries no useful relation. The next test should distinguish those cases and challenge the need for a reverse sweep. The action workers and <a href="../094/report.html">094’s natural streams</a> remain separate tests of any proposed generalization.</p>
+<details><summary>Audit and reproduction</summary>
+<p>All 60 jobs, 120 alternating histories and 60 independent histories completed. Replays matched all 1,200 model runs. Independent reconstruction covered all blocks of Return in seed zero for both orders and each distance, plus control prefixes. The first intervention checker started the second alternative at the wrong address. Resetting that address fixed the checker. The simulation and registered results were unchanged. Direct enumeration checked sampled truth functions. Trajectories, scoring windows and uncertainty calculations were audited separately.</p>
+<p><a href="PROTOCOL.md">Protocol and exploratory plan</a> · <a href="summary.json">Estimates</a> · <a href="diagnosis.json">Diagnosis</a> · <a href="../../pm8/ring.cpp">Unit code</a> · <a href="../../README.md">Commands</a></p></details></section></main>
+<footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../../EVIDENCE.md">Evidence record</a></footer>
+<script type="application/json" id="data">$data</script><script>
+const {s,z,names}=JSON.parse(document.getElementById('data').textContent)
+const el=id=>document.getElementById(id),get=id=>+el(id).value,num=(x,n=2)=>x.toFixed(n),sign=x=>x>0?'+':'−'
+function opts(id,items){items.forEach((v,i)=>el(id).add(new Option(v,i)))}
+opts('seed',Array.from({length:20},(_,i)=>'Seed '+i))
+opts('method',names)
+opts('when',[1,2,3].flatMap(j=>['First','63','127','2,047','6,143','8,191','Worst vs Wired'].map(t=>'Visit '+j+' · '+t)))
+el('method').value='1';el('when').value='13'
+function outcomes(){
+ const d=get('d'),q=get('q'),v=z[d+'-'+q],m=get('method'),j=get('visit')
+ el('stats').innerHTML=names.map((name,i)=>{
+ let r=v.gains[name],u=v.mse[i],a=v.diff[name]
+ return '<tr class="'+(i===m?'focus':'')+'"><th>'+name+'</th><td>'+num(u[0],4)+'</td><td>'+num(r.mean)+'</td><td>['+num(r.lo)+', '+num(r.hi)+']</td><td>'+r.wins+'/20</td><td>'+num(r.median)+'</td><td>'+num(r.worst)+' · #'+r.seed+'</td><td>'+(a?num(a.mean)+' ['+num(a.lo)+', '+num(a.hi)+']':'—')+'</td><td>'+(i===6||i===7?'—':num(u[3],4))+'</td></tr>'}).join('')
+ const a=[v.curves[0][j],v.curves[m][j],v.curves[6][j]].map(row=>row.map(u=>u[0]))
+ let g='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 243" role="img"><title>Endpoint MSE within visit</title><g font-family="Arial,sans-serif" font-size="15" fill="#122e38">'
+ const top=Math.ceil(5*Math.max(...a.flat()))/5,bot=.2
+ const y=q=>193-166*(q-bot)/(top-bot)
+ for(let r=0;r<=4;r++){
+   let h=bot+(top-bot)*r/4
+   g+='<path d="M56 '+y(h)+'H751" stroke="#ced6d1"/><text x="5" y="'+(y(h)+5)+'">'+num(h)+'</text>'
+ }
+ for(const i of [0,4,8,12,15])g+='<text text-anchor="middle" x="'+(60+46*i)+'" y="223">'+(512*i)+'</text>'
+ for(const i of [2,0,1])g+='<polyline stroke-width="'+(i===2?1.6:3)+'" fill="none" stroke="'+['#006e6a','#b84425','#71808c'][i]+'" stroke-dasharray="'+['none','7 5','3 5'][i]+'" points="'+a[i].map((r,k)=>(60+46*k)+','+y(r)).join(' ')+'"/>'
+ el('plot').innerHTML=g+'</g></svg>'
+ el('legend').textContent=names[m]
+ el('remark').textContent=(v.useful?'Met the recursive credit criteria.':'Did not meet the recursive credit criteria.')+' Mean absolute correlation gain over Near '+num(v.corr.mean,4)+' ['+num(v.corr.lo,4)+', '+num(v.corr.hi,4)+'].'
+ const w=v.windows
+ el('timing').textContent='Return model · first 128 origins saved '+num(w.early[j].mean)+'%, final 2,048 saved '+num(w.late[j].mean)+'% of Private error.'
+}
+function trace(){
+ const d=get('d'),o=get('order'),r=get('when'),a=s[[d,get('seed'),o].join('-')],t=a.t[r]
+ const task=(o+Math.floor(t/8192))%2
+ el('label').textContent=(task?'Compose':'Copy')+' · origin '+t+' · private sign '+sign(a.x[r])+'1 · next sign '+sign(a.target[r])+'1'
+ el('rows').innerHTML=a.ex[r].map(([p,h],i)=>'<tr><th>'+names[i]+'</th><td>'+sign(a.x[r])+'1</td><td>'+(i===6?'—':sign(h)+'1')+'</td><td>'+num(p,4)+'</td><td>'+sign(a.target[r])+'1</td><td>'+num((p-a.target[r])**2,4)+'</td></tr>').join('')
+ path()
+}
+function path(){
+ const d=get('d'),o=get('order'),a=s[[d,get('seed'),o].join('-')],b=get('block'),rule=a.code[b],task=(o+Math.floor(b/128))%2
+ const mask=a.pick.map((q,j)=>j===0||task*q===1)
+ const tags=['constant −','both −','−x and h','negate x','x and −h','negate h','opposite of product','NAND','both +','multiply','forward h','−x or h','copy x','x or −h','x or h','constant +']
+ let r=0,live=0
+ for(let u=0;u<2**(d+1);u++){
+   let h=u&1,twin=h,v=1
+   for(let j=0;j<d;j++){
+     let x=(u>>(j+1))&1
+     if(mask[j])v*=2*x-1
+     h=(rule[j]>>(2*x+h))&1
+     twin=j?(rule[j]>>(2*x+twin))&1:1-h
+   }
+   r+=v*(2*h-1);live+=h!==twin?1:0
+ }
+ el('logic').innerHTML=rule.map((w,j)=>'<div><small>Site '+(j+1)+' · '+(mask[j]?'used':'unused')+'</small><strong>'+tags[w]+'</strong><code>'+[0,1,2,3].map(k=>(w>>k)&1?'+':'−').join(' ')+'</code></div>').join('')
+ el('desc').textContent='Block '+b+' · '+(task?'Compose':'Copy')+' · |correlation| '+num(Math.abs(r)/2**(d+1),4)+' · flip reaches end '+num(live*100/2**(d+1),2)+'%'
+}
+document.querySelectorAll('select').forEach(e=>e.addEventListener('change',()=>{if(e.id==='mirror')el('d').value=e.value;else el('mirror').value=el('d').value;outcomes(); trace()}))
+el('block').addEventListener('input',path)
+outcomes();trace()
+</script></body></html>

@@ -1,0 +1,37 @@
+from run import *
+def eq(a,b):np.testing.assert_allclose(a,b,rtol=1e-9,atol=1e-10)
+def verify(i):
+    n=cfg(i)[1];s=n//4;assert all(cut(i)%1024==0)
+    A,B,C=[System(i) for _ in range(3)]
+    ids=np.arange(1024,dtype=np.int32)
+    q=np.zeros((1024,8,n,12));p=np.zeros_like(q)
+    for j in (0,1):
+        late,d,polar,H=layout(i,j)
+        eq(H[1:,late][:,0],H[:-1,~late][:,0])
+        gen=rng(i,920+j);coeff=gen.choice([-1.,1.],(32769,s));old=gen.choice([-1.,1.],(s,2))
+        for k,(x,c,g,truth) in zip(range(5),link(i,j)):
+            eq(truth,d*H[k]);eq(g[::4]%4,2*late)
+            prevx=np.vstack((old[None],x.reshape(1024,s,4)[:-1,:,:2]))
+            old=x[-1].reshape(s,4)[:,:2].copy()
+            a=coeff[np.arange(1024)//32+k*32]
+            b=coeff[np.arange(1024)//32+k*32+1]
+            v=(x.reshape(1024,s,4)[:,:,2:]*polar).mean(2)
+            assert abs((v*prevx[:,:,0]*b).mean()-.45)<.05
+            assert abs((v*prevx[:,:,1]*a*truth).mean()-.45)<.05
+            h=A.step(x,c,g,truth,ids,q)
+            eq(q[:,1,:,4],A.buf[:,4]);eq(q[:,0,:,3],A.buf[:,3])
+            eq(q[:,0,::2,3]+q[:,0,1::2,3],1.)
+            y=x.copy();y[A.buf[:,3]==0]*=-1
+            B.step(y,c,g,-truth,ids,p)
+            eq(np.delete(q[:,:7],2,3),np.delete(p[:,:7],2,3))
+            eq(A.state,B.state);eq(A.cv[:7],B.cv[:7])
+            y=x.copy()
+            if j==1 and k==4:y[115:]*=-1
+            C.step(y,c,g,truth,ids,p)
+            eq(q[:115],p[:115]);eq(np.delete(q[115],2,2),np.delete(p[115],2,2))
+            eq(h[:,:,4].sum(1),n*1024)
+            eq(h[:,:,0].sum(1),np.square(q[:,:,:,4]-q[:,:,:,2]).sum((0,2)))
+    for sys0 in (A,B,C):sys0.close()
+    print(n,'truth, budgets, physical forecasts, chronology and perturbations pass',flush=True)
+if __name__=='__main__':
+    for i in range(3):verify(i)

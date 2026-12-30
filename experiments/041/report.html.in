@@ -1,0 +1,97 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>041 · Combining unfamiliar predictions</title>
+<style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.controls label{flex:1;min-width:136px} #rows td,#inputs td{font:14px var(--mono)}
+tr[aria-current=true]{background:#e0f0ed;color:var(--teal)}
+#readout{font-weight:600;margin:18px 0 4px}
+@media(max-width:800px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#design">Design</a><a href="#inspect">Replay</a><a href="#evidence">Evidence</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 041 · 28 December 2026</div>
+<h1>Can a receiver combine predictions it has never heard together?</h1>
+<div class="verdict partly">Partly held · useful transfer</div>
+<p class="lead">A receiver learned three weights for predictions ranked by past usefulness. On new groups of familiar sensors it saved 42.9% of spring error and 29.1% of traffic error. The strongest peer alone did almost as well in traffic. Giving the reader a measure of agreement made it more vulnerable to echoes.</p>
+<div class="pair"><figure>$thumb<figcaption>Three previously visited sensors appear together for the first time. Rank learns a weight per slot. First uses only the top slot. Sum adds all three. Direct fits raw histories.</figcaption></figure>
+<figure>$transferplot<figcaption>After the first change, Live keeps fitting. Old uses the original three weights. Across uses weights learned in the other simulator. Lower units keep learning in all three cases.</figcaption></figure></div></div>
+<section id="design"><div class="kicker">01 / Design</div><h2>A second learner reads the first learner’s predictions</h2>
+<p>In <a href="../040/report.html">040</a> one receiver could discover useful neighbors, yet summing their contributions often hurt. Here the receiver repeats the same local regression rule on three predictions of its own error. It learns how much to listen to each slot without keeping a separate model for each possible trio.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 900 285" role="img" aria-label="Three ranked peer corrections feed a local predictor of future error. It revises the private prediction before the outcome arrives.">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#81e2d3"/></marker></defs>
+<g fill="#214751" stroke="#81e2d3"><rect x="12" y="21" width="218" height="70" rx="9"/><rect x="12" y="128" width="218" height="76" rx="9"/>
+<rect x="305" y="21" width="282" height="70" rx="9"/><rect x="305" y="128" width="282" height="76" rx="9" fill="#006e6a"/>
+<rect x="665" y="72" width="218" height="81" rx="9" fill="#724230"/></g>
+<g stroke="#81e2d3" stroke-width="2" fill="none" marker-end="url(#arrow)"><path d="M230 56H300"/><path d="M230 166H300"/><path d="M587 56H624V93H659"/><path d="M587 166H624V131H659"/><path d="M775 153V229H445V209"/></g>
+<g fill="white" font-family="Helvetica,Arial,sans-serif" text-anchor="middle" font-size="18">
+<text x="121" y="51">Four private readings</text><text x="121" y="74">One receiver</text><text x="121" y="158">Three peer histories</text><text x="121" y="183">One correction each</text>
+<text x="446" y="51">Predict my next value</text><text x="446" y="74">Four ticks ahead</text><text x="446" y="158">Predict my remaining error</text><text x="446" y="183">Learn a weight for each slot</text>
+<text x="774" y="105">Add the estimates</text><text x="774" y="129">Issue one prediction</text>
+<text x="450" y="261" fill="#81e2d3">Later observations train both stages. Neither can see its own target in advance.</text></g></svg></div>
+<figcaption>Schematic. Rank reads the two highest-scoring contacts and an exploratory one. Overlap also sees whether each prediction has resembled another during this block.</figcaption></figure>
+<p>Twelve sensors measure a ring of coupled springs or vehicle counts on a circular road. They know their own readings and three incoming streams. At block 32 two opposite sensors swap places and either spring coupling or a traffic bottleneck changes. Block 96 reverses both changes. Each run lasts 128 blocks of 128 ticks. At 121 positions per block we predict four ticks ahead.</p>
+<details><summary>What we supplied and what each method costs</summary>
+<p>Every receiver uses the same clock, horizon and candidate list. It hears three numbers per tick including one for exploration. An edge’s correction is the difference between a fit with and without that peer on identical visits. Contacts compete on the error each saves in isolation. All weight updates happen after the block, keeping 80% of the earlier moment matrix with ridge penalty one. There is no training feedback from the second reader into contact search.</p>
+<p>Rank uses three corrections to predict private error. Overlap adds each correction multiplied by its largest positive agreement with another so far this block. Agreement is twice the inner product of the two sequences divided by their summed energy. This statistic is supplied. Each reader learns from actual outcomes. Neither has seen a labelled echo. Both learn locally with no identity input beyond ranked slots.</p>
+<p>Rank adds a 4 × 4 moment matrix including the target, Overlap a 7 × 7 matrix and running sums. Direct fits a joint 53-coefficient forecast from the same private and incoming samples, with a constant and four slots per address, zeros for absent addresses. It has a 54 × 54 moment matrix. All readers inherit the cost of maintaining candidate statistics for 11 peers. Each receives 49,152 peer values per lifetime. Local uses only private history. Pair sums the best two corrections and Mean averages all three.</p></details></section>
+<section id="evidence"><div class="kicker">02 / Statistical evidence</div><h2>Useful on new groups, uneven value from a second peer</h2>
+<p>There were 7,950 new groups on springs and 11,053 on traffic across 20 seeds each. Every member had appeared before. The first two peers had also never appeared together in the first two slots for 25.2% and 26.5% of those groups. Each new group was scored before the receiver could learn from that group’s targets.</p>
+$ordinary
+<div class="score"><div><span class="tag">Springs · Rank over First</span><strong>+12.78 points</strong>95% interval +12.26 to +13.30. All 20 seeds benefited.</div><div><span class="tag">Traffic · Rank over First</span><strong>+0.34 points</strong>95% interval −0.07 to +0.71. Thirteen seeds benefited. The extra gain remains uncertain.</div></div>
+<p>Percentages measure squared error saved against Local. We sum errors on matched queries, compute each seed’s saving, then weight seeds equally. Pooling all novel queries gave 42.81% and 29.08% for Rank. Negative numbers mean extra error. Brackets show descriptive 95% intervals from 20,000 whole-seed bootstrap samples. Simulated worlds within each domain vary by seed. Correlated ticks do not count as independent replications.</p>
+<h3>What transferred across domains?</h3>
+<p>We froze readers just before the first change. Across took its weights from the other simulation at the same address and seed. The predictions below use only new groups from block 32 onward. A reader carried over from traffic kept about 74% of the same-domain frozen benefit on springs. A spring reader kept 86% on traffic. Both were useful in all 20 seeds. The lower sensory fits were learned separately in the receiving world.</p>
+$transfer
+<details><summary>How consistent were the effects?</summary>$spreads
+<p>Differences in this table are percentage points. The middle half spans the 25th to 75th seed percentiles. All 20 seeds in each domain improved on private predictions across lifetime, new groups, late changed conditions and the final test of the original reader together.</p></details>
+<details><summary>Timing, changes and retention</summary>$phases<p>Fluctuation contribution is the reduction in within-block residual variance divided by lifetime Local error. First issue uses the very first four-sample window. The physical-neighbor subset contains 2,472 new groups on springs and 569 on traffic. Physical location is visible only to the evaluator.</p></details>
+<details><summary>Paired comparisons and preset thresholds</summary>$gaps
+<p>Both learned readers passed all ordinary checks on springs. In traffic each missed just one, a positive lower bound over First on new groups. Both retained useful predictions but fell more than the permitted three points below Old in the cross-domain test. For Rank the deficits were 9.30 and 3.12 points. The 3.12-point estimate has a 1.32–4.99 point interval, so the data do not sharply distinguish it from the threshold.</p>
+<p>Other conditions included 5% savings on lifetime and novel inputs, positive lower bounds over Sum on new sets and Mean on lifetime, within three points of Direct on both, an ordered advantage of five points, at most 3% shuffled harm, positive first-issue, new-pair, late and final Old savings, and at least 16 joint wins. See the protocol for the separate echo test. These are engineering decisions for these conditions. The statistical estimates show how much capability is present.</p></details></section>
+<section id="inspect"><div class="kicker">03 / Intervention</div><h2>What if one prediction is an echo?</h2>
+<p>On each new group we replayed the same inputs three ways. Real keeps the three corrections, Silence removes the second, and Echo replaces it with 90% of the first plus 10% of the second. This affects only the receiver. Neither Direct nor Local uses the modified messages. Overlap recomputes agreement from the start of the block.</p>
+$probe
+<p>Overlap lowered savings relative to Rank on echoes by 4.07 points on springs and 2.37 on traffic. It also failed to improve on genuine messages. A near copy at test time may lie outside the range of relationships encountered in training. These results do not establish that a larger or more varied population could never learn the distinction.</p>
+<div class="panel"><h3>Inspect a new group after block 31</h3><div class="controls">
+<label>Simulator<select id="case"><option>Springs</option><option>Traffic</option></select></label>
+<label>Seed<select id="seed"></select></label>
+<label>Example<select id="sample"><option>First new set</option><option>New leading pair</option><option>Biggest gain vs First</option><option>Biggest loss vs First</option><option>Worst echo vs silence</option><option>Most helpful second</option></select></label>
+<label>Signal<select id="probe"><option>Real</option><option>Silence</option><option>Echo</option></select></label>
+<label>Reader<select id="method"></select></label></div>
+<p id="readout" aria-live="polite"></p>
+<div class="scroll"><svg id="plot" viewBox="0 0 880 259" role="img" aria-label="Forecast and target under the real signal, silence and echo"></svg></div>
+<p class="note">Diamonds are forecasts, circles are actual targets. Vertical lines mark the private forecast. The four extreme examples use Rank’s squared error within later new groups and illustrate possible outcomes. The first two examples take the first eligible forecast in a selected block.</p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Source</th><th>t − 3</th><th>t − 2</th><th>t − 1</th><th>t</th><th>Signal</th><th>Rank weight</th></tr></thead><tbody id="inputs"></tbody></table></div>
+<p class="note">The private row shows the base prediction. Other rows give the corrections under the selected intervention. The raw measurements stay fixed. Traffic shows (vehicle count − 2) / 2 and springs show noisy displacement.</p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Method</th><th>Forecast</th><th>Target</th><th>Squared error</th></tr></thead><tbody id="rows"></tbody></table></div></div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep the three learned weights</h2>
+<p>The local rule learned a useful way to read changing groups in both simulations. It transferred some benefit across domains. On traffic, using only the strongest peer remained competitive. The extra agreement statistic failed to earn its cost. Detecting echoes and identifying independent evidence remain open.</p>
+<p>These measurements cover twelve sensors, three incoming streams and a fixed lifetime. A larger population changes both the variety of evidence and the amount of practice per contact. The next decision should separate those effects before generalizing this ranking. A common clock, continuous private sensing and supplied rank order still limit the result. Top-down feedback and autonomous abstraction are untested in this population.</p>
+<aside>All 40 paired runs were retained. Independent reconstruction checked search, fits, timing, novel sets, interventions and score calculations. Exact replay is an audit of the experiment. Prediction and retention were scored statistically.</aside>
+<p><a href="PROTOCOL.md">Protocol</a> · <a href="summary.json">Seed results</a> · <a href="../../README.md">Reproduction</a></p></section>
+</main><footer><a href="../../index.html#experiments">← All experiments</a><a href="../040/report.html">Previous report · 040</a></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const el=id=>document.getElementById(id),d=JSON.parse(el('data').textContent),f=x=>x.toFixed(4);
+Object.keys(d.records.Springs).forEach(s=>el('seed').add(new Option(s,s)));
+d.names.forEach((s,i)=>el('method').add(new Option(s,i)));
+function draw(){
+ const a=d.records[el('case').value][el('seed').value][el('sample').selectedIndex],k=el('probe').selectedIndex,m=+el('method').value,t=a.t*128+3+a.q;
+ el('readout').textContent='Sensor '+(a.u+1)+' · block '+a.t+' · tick '+t+' → '+(t+4)+' · '+(a.newPair?'new leading pair':'familiar leading pair');
+ let lo=Math.min(a.y,a.base,...a.pred.map(v=>v[m])),hi=Math.max(a.y,a.base,...a.pred.map(v=>v[m]));
+ const pad=Math.max(.04,.12*(hi-lo));lo-=pad;hi+=pad;
+ const x=v=>146+624*(v-lo)/(hi-lo);
+ let s='<g font-family="Helvetica,Arial,sans-serif" font-size="17" fill="#122e38"><text x="17" y="26" font-weight="bold">'+d.names[m]+'     /     target '+f(a.y)+'     /     private '+f(a.base)+'</text>';
+ for(let j=0;j<3;j++){
+  let h=69+j*61,z=a.pred[j][m];
+  if(j===k)s+='<rect x="0" y="'+(h-25)+'" width="879" height="50" rx="8" fill="#e9f2ee"/>';
+  s+='<text x="17" y="'+(h+6)+'">'+['Real','Silence','Echo'][j]+'</text><path d="M146 '+h+'H770" stroke="#b3c4c2"/><path d="M'+x(a.base)+' '+(h-18)+'v36" stroke="#51666a" stroke-width="2"/><path d="M'+x(a.y)+' '+h+'H'+x(z)+'" stroke="#b84425" stroke-width="2"/><circle cx="'+x(a.y)+'" cy="'+h+'" r="10" fill="#006e6a"/><path d="M'+x(z)+' '+(h-8)+'l8 8 -8 8 -8 -8Z" stroke="white" fill="#b84425"/><text x="862" text-anchor="end" y="'+(h+6)+'">'+f(z)+'</text>';
+ }
+ for(let j=0;j<=4;j++)s+='<text x="'+(146+156*j)+'" y="242" text-anchor="middle">'+(lo+(hi-lo)*j/4).toFixed(3)+'</text>';
+ el('plot').innerHTML=s+'</g>';
+ let del=a.d.slice();if(k)del[1]=k===1?0:.9*del[0]+.1*del[1];
+ el('inputs').innerHTML=a.x.map((values,j)=>'<tr aria-current="'+(k>0&&j===2)+'"><th>'+['Private','First','Second','Explorer'][j]+' · S'+([a.u,...a.peers][j]+1)+'</th>'+values.map(v=>'<td>'+f(v)+'</td>').join('')+'<td>'+f([a.base,...del][j])+'</td><td>'+(j?f(a.rank[j-1]):'1')+'</td></tr>').join('');
+ el('rows').innerHTML=a.pred[k].map((z,j)=>'<tr aria-current="'+(m===j)+'"><th>'+d.names[j]+'</th><td>'+f(z)+'</td><td>'+f(a.y)+'</td><td>'+f((z-a.y)**2)+'</td></tr>').join('');
+}
+for(const key of ['case','seed','sample','method','probe'])el(key).onchange=draw;
+el('sample').selectedIndex=4;el('method').value=1;el('probe').selectedIndex=2;draw();
+</script></body></html>

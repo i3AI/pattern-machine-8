@@ -1,0 +1,104 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>043 · Asking a peer for a new connection</title>
+<style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.controls label{flex:1;min-width:125px} #rows td,#inputs td{font:14px var(--mono)}
+tr[aria-current=true]{background:#e0f0ed;color:var(--teal)}
+#reading{font-weight:600}.key{display:flex;gap:20px;flex-wrap:wrap;font-weight:bold}
+@media(max-width:800px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#design">Design</a><a href="#results">Results</a><a href="#inspect">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 043 · 28 December 2026</div>
+<h1>Can a sensor find better connections by asking a peer?</h1>
+<div class="verdict partly">Partly held · depends on the world</div>
+<p class="lead">After sensors changed addresses, asking a trusted peer helped on springs at 72 units. At 12 units the benefit was close to zero. On traffic, suggestions often led to the right road, but the advantage over random search was uncertain.</p>
+<div class="pair"><figure>$thumb<figcaption>In the larger population, the receiver had to search across six independent rings of springs. The increase measures how much more asking helped at 72 units than at 12.</figcaption></figure>
+<figure>$second<figcaption>On traffic, both estimates and their difference are compatible with no gain. Intervals resample whole simulations, keeping the two sizes paired.</figcaption></figure></div></div>
+<section id="design"><div class="kicker">01 / Architecture</div><h2>Two familiar contacts and one trial</h2>
+<p>In <a href="../042/report.html">042</a> each receiver remembered every address it had tried. More practice helped until the sensors and their world changed together. Here every address learns, and only the sensor assignment changes. Can one unit use what another has learned without keeping a directory of its own?</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 912 263" role="img" aria-label="The first peer suggests contacts for a trial. Readings from three peers correct the private forecast. Future error updates the ranking.">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#81e2d3"/></marker></defs>
+<g stroke="#81e2d3" fill="#214651">
+<rect x="8" y="16" width="203" height="67" rx="6"/><rect x="8" y="115" width="203" height="80" rx="6" fill="#006e6a"/>
+<rect x="284" y="64" width="232" height="105" rx="6"/><rect x="594" y="16" width="303" height="67" rx="6"/><rect x="594" y="115" width="303" height="80" rx="6" fill="#784933"/>
+<g fill="none" stroke-width="2" marker-end="url(#arrow)"><path d="M107 83V114"/><path d="M211 155H283"/><path d="M516 142H592"/><path d="M742 83V114"/><path d="M742 195V233H107V196"/></g></g>
+<g font-size="18" font-family="Helvetica,Arial,sans-serif" fill="white" text-anchor="middle">
+<text x="109" y="44">First peer shares<tspan x="109" dy="23">two addresses</tspan></text>
+<text x="109" y="148">Keep two peers<tspan x="109" dy="24">Try a third</tspan></text>
+<text x="400" y="98">Three raw streams<tspan x="400" dy="24">Three corrections</tspan><tspan x="400" dy="24">Learn their weights</tspan></text>
+<text x="745" y="44">Private forecast<tspan x="745" dy="23">from four readings</tspan></text>
+<text x="745" y="147">Predict four ticks ahead<tspan x="745" dy="25">Score after the block</tspan></text>
+<text x="422" y="257" fill="#81e2d3">Reconsider the three contacts every two blocks</text></g></svg></div>
+<figcaption>Schematic of Ask. Every second trial begins with a peer’s list. All other trials use random addresses. Each receiver can independently reject a duplicate or a suggestion pointing back to itself.</figcaption></figure>
+<p>A receiver observes its own spring displacement or road occupancy and three other readings per tick. It predicts from four private readings. For each contact, it fits a local forecast with and without the peer on the same observations. The difference is that peer’s correction. A second fit learns how much of each ranked correction to add. Both fits use ridge regression with unit penalty and retain 80% of past moments at each update.</p>
+<p>At the end of each 128-tick block, 121 forecasts have outcomes. Each peer earns the reduction in private mean squared error from using its correction alone. Its score averages this gain with 95% of the old score. A new contact begins with an empty fit. Two blocks give it one chance to learn and one to predict. The lowest score loses its slot and its memory.</p>
+<h3>Five ways to fill the slots</h3>
+<p><strong>Draw</strong> samples each trial uniformly. <strong>Ask</strong> alternates Draw with the leading peer’s first usable suggestion, falling back to Draw. <strong>Shuffle</strong> scrambles who provides the list, preserving the extra communication. <strong>Group</strong> samples only from the correct physical ring, using supplied membership. <strong>Full</strong> keeps a fit for every other address and selects the two highest scores plus the least recently heard alternative every block. Its schedule and memory both differ.</p>
+<aside>All methods receive 384 peer scalars per block. Ask and Shuffle receive another two addresses every fourth block. At 72 units, three 10 × 10 edge matrices require 2,400 bytes per receiver versus 56,800 for Full. Both also store 416 bytes of private and combination moments. Counts exclude routing, score and timing metadata, temporary arrays and the experiment log. Full sorts 71 scores. Ask compares three and needs a uniform address sampler.</aside>
+</section>
+<section id="results"><div class="kicker">02 / Measurements</div><h2>Finding the right group helps only partway</h2>
+<p>In the larger worlds, six rings of twelve evolve independently. At block 96, the twelve addresses on each ring receive a random permutation of their old signals. At 128, the original assignment returns. The underlying motion continues. All methods face the same readings without a reset. Each smaller population sees the same physical first ring with its own address labels.</p>
+<div class="score"><div><span class="tag">Springs · 72 units</span><strong>+3.93 points</strong>Ask saved 23.18% of private squared error during the 32 changed blocks. Draw saved 19.26%. Ask won in 19 of 20 runs.</div><div><span class="tag">Traffic · 72 units</span><strong>+0.64 points</strong>Ask saved 9.36% and Draw saved 8.72%. Ask won in 12 of 20 runs. The interval spans a small loss and a small gain.</div></div>
+<p class="note">For each seed, divide total squared error by private squared error over the same receivers and times, then subtract from one. We average these savings across seeds. Differences use unrounded paired scores. Brackets give descriptive 95% percentile intervals from 20,000 paired resamples of the 20 seeds per domain.</p>
+$overview
+<p class="note">Changed blocks 96–127. All differences are percentage points. Wins, median and worst refer to Ask minus Draw. The larger population increased Ask’s advantage over Shuffle by 4.63 points [2.52, 6.72] on springs and 0.48 [−1.36, 2.27] on traffic.</p>
+<h3>What the receiver actually heard</h3>
+$contacts
+<p class="note">72 units during the change. Offer times are every fourth block, including fallbacks. Across trials counts the third slot at every trial start. The final column counts the fraction of the two immediate physical neighbors heard in any slot, averaged over blocks. Only the evaluator sees these labels, except that Group knows membership.</p>
+<p>On springs at offer times, Ask reached its own ring 50.7% of the time, compared with Draw’s 14.3%. On traffic the corresponding rates were 25.3% and 14.8%. Almost every traffic suggestion was usable. The difference in forecast quality remained small. Knowing the right group all along raised savings to 41.95% on springs and 26.62% on traffic.</p>
+<h3>Recovery leaves a vulnerable first prediction</h3>
+<div class="key"><span style="color:#006e6a">Ask</span><span style="color:#b84425">Draw</span><span style="color:#4355a0">Group</span><span style="color:#687570">Full</span></div>
+<figure class="panel"><div class="scroll">$springs$traffic</div><figcaption>Mean saving at each block, 72 units. Horizontal axis counts completed blocks. Shading covers the changed addresses. Values below zero indicate more error than private prediction. Phase summaries aggregate errors before taking the ratio. Shuffle appears in the tables.</figcaption></figure>
+<p>In the first changed block Ask increased private error by 15.35% on springs and 12.28% on traffic. It also lost on the first block after restoration. Traffic recovered to 15.6% savings late after restoration, well below Full’s 28.0%. The stored per-address history and different exploration schedule in Full could both matter.</p>
+<details><summary>All phases and all five search policies</summary>$periods</details>
+<details><summary>Inspect the 20 paired seeds for each size and world</summary>$seedrows</details></section>
+<section id="inspect"><div class="kicker">03 / Replay</div><h2>Follow an actual suggestion</h2>
+<p>Choose a world, population, run and moment. The map shows the physical sites behind the opaque addresses. The highlighted row compares the selected policy with the others for exactly the same private readings and target.</p>
+<div class="panel"><div class="controls">
+<label>World<select id="world"><option>Springs</option><option>Traffic</option></select></label>
+<label>Units<select id="size"><option>72</option><option>12</option></select></label>
+<label>Seed<select id="seed"></select></label>
+<label>Policy<select id="policy"></select></label>
+<label>Example<select id="which"><option>Learning</option><option>Before change</option><option>First changed</option><option selected>New suggestion</option><option>Last changed</option><option>First return</option><option>Last return</option><option>Largest harm</option><option>Largest benefit</option></select></label></div>
+<div id="reading" class="output" aria-live="polite"></div>
+<div class="scroll"><svg id="map" viewBox="0 0 880 200" role="img" aria-label="Physical sites of the receiver and its three contacts"></svg></div>
+<p class="note">Each circle is one physical ring. R marks the receiver. 1, 2 and 3 show its active slots. Slot 3 holds the trial contact. The learner sees only the address and the incoming stream.</p>
+<div id="offer"></div>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Input</th><th>Address</th><th>Tick 57</th><th>58</th><th>59</th><th>60</th></tr></thead><tbody id="inputs"></tbody></table></div>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Policy</th><th>Forecast</th><th>Tick 64</th><th>Squared error</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">The first seven examples follow address 0. Extremes compare Ask with Draw for the illustrated window across all receivers in blocks 96–127 of this run. Selection uses outcomes only for illustration. Input and forecast values are displayed to four decimals.</p></div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep referrals as an option on springs</h2>
+<p>For general adoption we required a positive interval against both Draw and Shuffle in both larger worlds and no clear stable or return cost above five points. Only springs showed clear gains against both. At 12 units, where every choice already comes from the right ring, Ask lost 4.34 stable points to Draw on springs. Referrals can use up opportunities to explore.</p>
+<p>The bounded learner was within the five-point practical tolerance of Full during remapping at 72 units in both domains. Before the change it trailed Full by 11.63 and 11.96 points. Keep Full as a comparison. The strong Group control suggests a separate question. Could learners retain a belief about which contacts belong together even when one particular connection loses its predictive value?</p>
+<p>The physical systems stayed small, with fixed membership through each change. The result demonstrates partial discovery of useful contacts with a shared local rule. It leaves open autonomous representations of groups, slower feedback and the cost of communication in larger connected worlds.</p>
+<aside>Audit complete. All 40 seed and domain records were retained. Separate routing and regression implementations checked contact choices, offers, forecast timing, squared errors and matched examples. The two populations share the first physical ring. Draw and Group matched exactly at 12 units.</aside>
+</section></main><footer><a href="../../index.html#experiments">← All experiments</a><a href="PROTOCOL.md">Registered protocol</a><a href="../../EVIDENCE.md">Decision record</a></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const el=k=>document.getElementById(k), data=JSON.parse(el('data').textContent), f=x=>x.toFixed(4);
+Object.keys(data.records.Springs).forEach(s=>el('seed').add(new Option(s,s)));
+data.names.forEach(m=>el('policy').add(new Option(m,m)));
+el('policy').selectedIndex=1;
+function draw(){
+ const n=+el('size').value,j=el('policy').selectedIndex;
+ const a=data.records[el('world').value][el('seed').value][n][el('which').selectedIndex],v=a.variants[j];
+ el('reading').textContent='Block '+a.t+' · address '+a.i+' · forecast '+f(v.pred)+' · observed '+f(a.y);
+ let s='<g font-family="Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle">';
+ const loc=[a.site,...v.loc];
+ for(let k=0;k<n/12;k++){
+   const cx=440+(k-(n/12-1)/2)*146;
+   s+='<circle cx="'+cx+'" cy="90" r="57" stroke="#bbcdc8" fill="none"/><text x="'+cx+'" y="95" fill="#51666a">Ring '+(k+1)+'</text>';
+   for(let b=0;b<12;b++){
+    const theta=b*Math.PI/6,x=cx+57*Math.sin(theta),y=90-57*Math.cos(theta),h=loc.indexOf(12*k+b);
+    const col=h<0?'#c9d6d2':['#122e38','#006e6a','#006e6a','#b84425'][h];
+    s+='<circle cx="'+x+'" cy="'+y+'" r="'+(h<0?5:12)+'" fill="'+col+'"/>';
+    if(h>=0)s+='<text x="'+x+'" y="'+(y+5)+'" fill="white">'+(h||'R')+'</text>';
+   }
+ }
+ el('map').innerHTML=s+'</g>';
+ el('offer').textContent=v.offered?'Address '+v.source+' offered '+v.offered.join(' and ')+'. '+(v.accepted?'The receiver tried ':'Neither was eligible. The receiver drew ')+v.peers[2]+'.':'The selected policy used no referral for this trial.';
+ el('inputs').innerHTML=[a.x,...v.x].map((x,i)=>'<tr><th>'+(i?'Slot '+i:'Private')+'</th><td>'+[a.i,...v.peers][i]+'</td>'+x.map(z=>'<td>'+f(z)+'</td>').join('')+'</tr>').join('');
+ el('rows').innerHTML=[...a.variants.map(o=>o.pred),a.local].map((x,i)=>'<tr aria-current="'+(i===j)+'"><th>'+(data.names[i]||'Private')+'</th><td>'+f(x)+'</td><td>'+f(a.y)+'</td><td>'+f((a.y-x)**2)+'</td></tr>').join('');
+}
+document.querySelectorAll('select').forEach(e=>e.onchange=draw);draw();
+</script></body></html>

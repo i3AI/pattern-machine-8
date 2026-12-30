@@ -1,0 +1,109 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>064 · Learning what to store</title><style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.not{background:#fce6db;color:#9a351c}.controls label{display:grid;gap:5px}.controls{align-items:end}
+tr[aria-current=true]{background:var(--pale);font-weight:650}#inputs{font:14px/1.7 var(--mono);overflow-wrap:anywhere}
+@media(max-width:810px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#unit">Setup</a><a href="#findings">Results</a><a href="#replay">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 064 · 29 December 2026</div>
+<h1>Can two memories learn different jobs from the same mixed stream?</h1>
+<div class="verdict not">Did not hold</div>
+<p class="lead">Two linked memories could learn when to write if given the right values. When they also had to learn which values to store, neither arrangement beat copying the previous answer over a full run. The failures included large, unstable predictions.</p>
+<div class="pair"><figure>$thumb<figcaption>Whole-run mean squared error per coordinate on a logarithmic axis. The red and blue dots show the two connected models. Copying the last answer sits well to the left in all four settings.</figcaption></figure>
+<figure>$curve<figcaption>Each point averages 512 ticks over 16 seeds. The vertical axis is logarithmic. Chain briefly outperformed copying on motion. It lost that advantage during the shaded pitch stretch and failed to recover it when motion returned.</figcaption></figure></div>
+<p class="note"><b style="color:#b84425">Stack</b> lets the second memory read both the sensors and the first memory. <b style="color:#566d97">Chain</b> must take its stored value from the first memory. <b style="color:#006e6a">Repeat</b> copies the previous measured response.</p></div>
+<section id="unit"><div class="kicker">01 / Setup</div><h2>One stream, two hidden decisions</h2>
+<p>In <a href="../063/report.html">063</a> the learner knew which readings were content and which were instructions about when to keep it. Here the learner sees 8 or 32 numbers at each tick. Each number blends the current content, two hidden signals and unrelated activity. Both units see the same numbers at the same time.</p>
+<p>One hidden signal replaces a first stored value with the new content. The other copies the current first value into a second store. Both can occur together. The prediction target is a noisy measurement of the second store. It arrives after the prediction. The first store is never observed directly.</p>
+<figure class="arch"><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 268" role="img" aria-label="Mixed observations reach both memories. The first memory can supply the second with a value. Only after prediction does an error return.">
+<defs><marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#8ce4d5"/></marker></defs>
+<g fill="#204551" stroke="#8ce4d5"><rect x="8" y="76" width="168" height="90" rx="7"/><rect x="232" y="76" width="191" height="90" rx="7" fill="#006e6a"/><rect x="502" y="76" width="191" height="90" rx="7" fill="#006e6a"/><rect x="754" y="76" width="180" height="90" rx="7" fill="#784933"/></g>
+<g fill="white" font-size="17" text-anchor="middle"><text x="92" y="113">One mixture</text><text x="92" y="138">8 or 32 readings</text><text x="327" y="103">First memory</text><text x="327" y="129">Choose value</text><text x="327" y="151">and write fraction</text><text x="598" y="103">Second memory</text><text x="598" y="129">Choose value</text><text x="598" y="151">and write fraction</text><text x="844" y="114">Predict the two</text><text x="844" y="137">response values</text></g>
+<g fill="#8ce4d5" font-size="16" text-anchor="middle"><text x="348" y="23">Both read the mixture to decide when to write</text><text x="466" y="108">State</text><text x="722" y="224">Return error after prediction</text><text x="464" y="256">Return projected error and write fraction</text></g>
+<g fill="none" stroke="#8ce4d5" stroke-width="2" marker-end="url(#tip)"><path d="M176 121H230"/><path d="M423 121H500"/><path d="M693 121H752"/><path d="M92 76V37H598V74"/><path d="M844 166V202H598V168" stroke-dasharray="5 4"/><path d="M561 166V235H327V168" stroke-dasharray="5 4"/></g></svg></div>
+<figcaption>Schematic of Stack. Only Stack’s upper value proposal has a shortcut from the mixture when comparing the two linked models. Both use one forward pass. The dashed return paths teach the units after the answer arrives.</figcaption></figure>
+<p>Each run spans three stretches of 8,192 ticks. Pitch uses two independent random offsets. Motion follows a moving point on a circle. Either can come first, then the other takes over, then the original returns. The middle stretch also has less frequent writes. We cannot separate the effect of speed from content here.</p>
+<details><summary>Generator and learning equations</summary>
+<p>Pitch draws offsets uniformly between −√3 and √3. Motion starts at a random angle, with angular increments of standard deviation 0.65 on a circle of radius √2. Two pairs of signs indicate first and second writes respectively. Both signs positive means write. All other pairs are equally probable given no write. The probabilities are 0.35 and 0.18, falling to 0.25 and 0.065 in the middle. Independent Gaussian distractions fill the other channels. A fixed random orthogonal matrix mixes everything. Gaussian noise has standard deviation 0.06 on inputs and 0.08 on responses.</p>
+<p>For a reading x with a leading constant, the write fraction is g = sigmoid(w·x). Let u be x extended with the incoming state or two zeros. The value proposal is v = Vu. Replace memory h with (1−g)h + gv. Both memories begin empty. Gate biases start at −1 and remaining gate weights at zero. Proposal entries start Gaussian with standard deviation 0.2/√n for width n. The upper connection starts at identity.</p>
+<p>The trace E records dependence on gate weights. It becomes (1−g)E + g(1−g)(v−h<sub>old</sub>)xᵀ. For value weights keep L ← (1−g)L + gu. The first unit also mixes its traces with their previous retained copies using the upper write fraction. It receives the final error projected back by the current receiving weights. This approximates earlier influence while the receiving weights change.</p>
+<p>Each unit clips its own returned error r to ±3 per component. Add 0.075√(8/n) Eᵀr to the gate weights and (0.2/n)rLᵀ to the value weights, using the retained traces below. Clip gate and value coefficients to ±10 and ±3. Both units update after the forecast. There is no reset or signal announcing the change of stream.</p></details></section>
+<section id="findings"><div class="kicker">02 / Registered results</div><h2>Copying won every full run</h2>
+<p>Stack and Chain each lost to Repeat on every seed, in both orders and widths. A few extreme predictions lifted the means, especially at width 8. Even the median Stack loss there was 4.36 with pitch first and 4.88 with motion first.</p>
+$score
+<p class="note">Brackets show descriptive 95% paired percentile intervals from 20,000 resamples of 16 whole seeds. Positive gaps mean Stack did worse. Outcomes across widths and orders share randomness. These are 16 independent seed groups.</p>
+<p><b>The first apparent success vanished.</b> With 32 channels and motion first, Chain beat copying in 14 of 16 seeds over the last 2,048 initial ticks. It won zero of 16 over the corresponding middle and return windows. Its mean errors rose from 0.131 to 0.950, then fell only to 0.797.</p>
+<p><b>The connection could actively hurt.</b> On ticks when the second store accepted an earlier first value, we removed just the two incoming values from the current upper proposal, leaving the full history and all weights intact. This reduced Stack error on all 16 seeds in every setting. The mean reduction ranged from 0.100 to 2.260. The unchanged older reader also lost to copying on every return.</p>
+<details><summary>All models, periods and comparison rules</summary>
+$more
+<p>Brief sends the final error back through only the current upper write fraction. Fixed leaves the first unit at its initial weights. Parallel sums two independent memories and divides by √2. One has only the second unit. Cut is the one-tick intervention. Old freezes Stack’s upper weights at tick 8192 and keeps reading the changing first memory. Linear uses cumulative ridge regression on two readings with unit penalty every 64 ticks. Zero predicts zero. Known supplies the two noisy payload coordinates separately and gives the gates unmixed noisy signs.</p>
+$windows
+<p>Late windows use the final 2,048 ticks of each stretch. Delayed covers second writes without simultaneous first writes. Hold covers ticks without a second write. Out of 393,216 ticks per setting, 37,149 are delayed and 337,498 are holds.</p>
+<p>Require positive lower paired limits over Parallel, One, Fixed, Linear, Repeat and Zero over the lifetime, plus Repeat and Zero late in the middle and on return. Stack also needs an advantage over Cut on delayed writes. Neither route qualifies. Brief beat Stack on lifetime means with positive lower limits in all four cases. The early reader failed its retention rule against Zero and Repeat. Stack also missed the requirement for larger gate values on true writes throughout both late periods. Chain met this event test only on Motion first at width 32.</p></details></section>
+<section><div class="kicker">03 / Exploratory diagnosis</div><h2>Give the learner one answer at a time</h2>
+<p>After seeing the failures we ran three privileged comparisons on the same histories. <b>Values</b> supplies the inverse mapping for content and an identity link, leaving both write decisions to be learned from the mixtures. <b>Events</b> supplies the exact write times and leaves the value projections to be learned. <b>Both</b> supplies both advantages. The content readings still contain noise.</p>
+$diag
+<p class="note">Whole-run errors. Positive gaps favor Values over Repeat. The intervals at 32 channels include zero. None of these comparisons enters the registered decision.</p>
+<p>With a supplied value mapping, learning when to write worked in every 8-channel run and 25 of 32 wider runs against copying. Supplying perfect timing alone left errors near or above a thousand. Individual weights were clipped, yet the output of two learned projections could still become very large.</p>
+<aside>During a hold, a memory can keep issuing an old prediction while repeated errors keep changing the weights that produced it. The next write uses the changed weights. This is one possible source of instability. These runs do not isolate its effect from gain, step size or the use of current weights for earlier credit.</aside></section>
+<section id="replay"><div class="kicker">04 / Replay</div><h2>Inspect the same tick across models</h2>
+<p>At tick 9067, both hidden stores held their values. Stack wrote almost everything into the second memory and predicted 12.22 for a coordinate measured at 0.81. Compare Cut, which keeps the same earlier state, or select Events to see the effect of the timing intervention.</p>
+<div class="panel">
+<div class="controls">
+<label>Start and width<select id="route"><option value="Pitch8">Pitch first · 8</option><option value="Motion8">Motion first · 8</option><option value="Pitch32">Pitch first · 32</option><option value="Motion32">Motion first · 32</option></select></label>
+<label>Seed<select id="seed"></select></label><label>Tick<select id="point"></select></label>
+<label>Method<select id="method"></select></label></div>
+<div id="focus" class="output" aria-live="polite"></div>
+<figure><div id="chart"></div><figcaption>Last 16 ticks through the selection. Red circles show predictions and teal diamonds show targets. Each row is one coordinate. The scale expands to include the largest absolute value in this view.</figcaption></figure>
+<details open><summary>Input and first memory</summary><p id="inputs"></p><p id="middle"></p></details>
+<div class="scroll"><table id="dataView" class="diagnostic"><thead><tr><th>Model</th><th>Prediction</th><th>Target</th><th>Squared error</th><th>First write</th><th>Second write</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Write columns show the actual fractions used where saved, or the true flags for Events and Both. The final three rows are exploratory. The largest Stack and Events errors in each run were selected after scoring. The delayed example uses the first delayed write after the return.</p></div></section>
+<section id="decision"><div class="kicker">05 / Decision</div><h2>Keep the timing result conditional</h2>
+<p>Retain the private trace for learning when to write given a stable content representation. Reject this joint update for choosing and storing values from raw mixtures. Even perfect event detection failed to make it dependable. Reusing this memory in an acting system would expose that system to large errors.</p>
+<p>A better next question is how a unit can learn a useful value coordinate before it needs to preserve that value over time. Independent sensory predictions could supply local teaching even while the receiving memory is holding an earlier estimate. The ability to forecast back down to a changing sensor remains untested here.</p>
+<details><summary>Audit, numerical sensitivity and cost</summary>
+<p>All 64 primary histories and 64 exploratory replays completed with no excluded seeds. At 24,576 ticks each there were 1,572,864 primary prediction origins. The simulator reused random processes across paired conditions. A separate calculation checked each local update from the actual preceding state, with maximum absolute discrepancy below 1.2 × 10⁻¹³ on primary transitions. The audit checked the paired windows, decision rules, old reader, cumulative fits, gate separation and bootstraps.</p>
+<p>Rearranging algebraically equivalent operations on the Values follow-up changed some gate fractions by more than 0.01 on three of 32 wide histories. With pitch first, mean loss shifted from 0.1828 to 0.1848. With motion first it changed by less than 0.00001. Every saved forecast reproduced with the original arithmetic. The largest single-step discrepancy from a common state on Values was below 3 × 10⁻¹⁵. Long trajectories can depend on rounding.</p>
+<p>For n channels a connected pair stores 15n + 33 numbers for parameters, traces and states, excluding temporary arrays and logs. That is 153 or 513 numbers. Two values go up each tick. Two projected errors and one write fraction return. Linear keeps a quadratic matrix and batches of 64. The model comparison does not match total compute.</p>
+<p><a href="PROTOCOL.md">Protocol</a> · <a href="summary.json">Registered measurements</a> · <a href="extra.json">Exploratory results</a> · <a href="arithmetic32.json">Numerical check</a> · <a href="../../README.md">Reproduce</a> · <a href="../../EVIDENCE.md">Decisions</a></p></details></section></main>
+<footer><a href="../../index.html#experiments">← Back to all experiments</a><span>Pattern Machine 8 · 064</span></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const el=id=>document.getElementById(id),data=JSON.parse(el('data').textContent);
+const fmt=x=>x.toFixed(4),vec=x=>x.map(fmt).join(' · '),end=a=>a[a.length-1];
+const opts=(id,items)=>el(id).replaceChildren(...items.map(([v,t])=>new Option(t,v)));
+opts('seed',Array.from({length:16},(_,i)=>[i,86400+i]));
+opts('method',data.methods.map((v,i)=>[i,v]));
+function chart(a,m){
+ const L=a.y.length,limit=Math.max(2,Math.ceil(Math.max(...a.y.flat().map(Math.abs),...a.p.flatMap(p=>p[m]).map(Math.abs)))),x=i=>62+i*664/(L-1);
+ let s='<svg role="img" aria-label="Recorded predictions and outcomes" viewBox="0 0 780 362"><g font-size="14" fill="#122e38">';
+ for(let d=0;d<2;d++){
+ const y=v=>85+164*d-66*v/limit;
+ for(const v of [-limit,0,limit])s+='<path stroke="#cbd9d5" d="M51 '+y(v)+'H742"/><text x="8" y="'+(y(v)+5)+'">'+v+'</text>';
+ for(let r=0;r<2;r++){
+ const pts=a.y.map((v,i)=>[x(i),y(r?v[d]:a.p[i][m][d])]),color=r?'#006e6a':'#b84425';
+ s+='<polyline stroke="'+color+'" stroke-width="2" fill="none" points="'+pts.map(p=>p.join(',')).join(' ')+'" '+(r?'stroke-dasharray="3 4"':'')+'/>';
+ for(const [u,v] of pts)s+=r?'<path d="M'+u+' '+v+'m-5 0l5 -5 5 5 -5 5Z" fill="#006e6a"/>':'<circle cx="'+u+'" cy="'+v+'" r="5.5" fill="#b84425"/>';
+ }}
+ for(let i=0;i<L;i+=5)s+='<text x="'+x(i)+'" y="346" text-anchor="middle">'+(a.t-L+1+i)+'</text>';
+ el('chart').innerHTML=s+'</g></svg>'
+}
+function update(){
+ const r=data.streams[el('route').value][+el('seed').value], point=el('point').value||'6';
+ opts('point',r.map((a,i)=>[i,(i===6?'Stack miss · ':i===7?'Events miss · ':i===8?'Delayed · ':'')+a.t]));el('point').value=point;
+ const a=r[+point],m=+el('method').value,y=end(a.y),p=end(a.p),event=a.event.map(v=>v?'write':'hold');
+ el('focus').textContent='Tick '+a.t+' · '+data.methods[m]+' predicted '+vec(p[m])+' · measured '+vec(y);
+ el('inputs').textContent='Sensor readings  '+vec(a.x);
+ el('middle').textContent='Stack’s first memory  '+vec(a.memory)+'  /  Hidden events  '+event.join(' then ');
+ const body=el('dataView').tBodies[0];body.replaceChildren();
+ data.methods.forEach((name,i)=>{
+ const tr=body.insertRow();if(i===m)tr.setAttribute('aria-current','true');
+ const g=i<5?[fmt(a.g[i]),fmt(a.g[i+5])]:i===5?['—',fmt(a.g[10])]:i===12?a.vg.map(fmt):i>12?a.event.map(z=>z?'1':'0'):['—','—'];
+ const values=[name,vec(p[i]),vec(y),fmt(y.reduce((s,v,j)=>s+(v-p[i][j])**2,0)/2),...g];
+ values.forEach((v,j)=>{const cell=document.createElement(j?'td':'th');cell.textContent=v;if(!j)cell.scope='row';tr.append(cell)})
+ });chart(a,m)
+}
+for(const id of ['route','seed','method','point'])el(id).addEventListener('change',update);
+update()
+</script></body></html>

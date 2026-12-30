@@ -1,0 +1,130 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>080 · Resolving ambiguous readings</title>
+<style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.pair figure{min-width:0}
+.controls label{flex:1;min-width:134px}.controls select{width:100%;padding-inline:5px}.controls .wide{min-width:212px}
+fieldset{border:1px solid var(--line);border-radius:6px;padding:10px 16px;margin:16px 0}
+fieldset label{display:inline-block;margin-right:14px}input[type=checkbox]{width:auto;accent-color:var(--teal)}
+#facts,#values{font:14px/1.7 var(--mono);overflow-wrap:anywhere}
+#rows tr[aria-current=true]{background:var(--pale);font-weight:600}#choices{min-width:690px}
+@media(max-width:850px){.pair{grid-template-columns:1fr;gap:0}.panel{padding:12px}}
+#curve{min-width:690px}input[type=range]{accent-color:var(--teal)} #zoom{font-variant-numeric:tabular-nums} </style></head><body>
+<header><a href="../../index.html#experiments" class="brand">← Pattern Machine 8</a><nav><a href="#loop">Learning</a><a href="#findings">Evidence</a><a href="#inspect">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 080 · 29 December 2026</div>
+<h1>Can a prediction from context tell two ambiguous readings apart?</h1>
+<div class="verdict partly">Partly held · context helped, continuity failed</div>
+<p class="lead">A forecast from nearby sensors helped identify the higher reading. Fresh evidence also corrected wrong forecasts. A flat learner with similar resources was competitive on the next choice, and the returning world caused a sharp burst of errors.</p>
+<div class="pair"><figure>$thumb<figcaption>Measured over the whole life. Positive values favor Loop. Flat and Lean see the same history directly. Add uses a simpler combination of prediction and cue. Whiskers mark descriptive 95% intervals.</figcaption></figure>
+<figure>$alt<figcaption>Lower is better. The isolated learner never left the original world. Old kept the maps learned before leaving. Each row names the first world and its number of sites. All three face the same returning observations.</figcaption></figure></div>
+<p class="note">Regret is the reading lost by choosing the lower endpoint, zero on a correct choice. Both plots scale the mean to 1,000 choices. Tables below use one choice. Intervals resample 12 whole seeds in pairs 20,000 times. A pair of sensors is not an independent replication.</p></div>
+<section id="loop"><div class="kicker">01 / Mechanism</div><h2>Two sites, one uncertain direction</h2>
+<p>A sensor compares opposite sites on a ring. It knows the size of the difference exactly. It also gets a noisy clue about which site is higher. It has to choose a site now and reserve one for the next tick. Only then does it learn the signed difference.</p>
+<p>One population learns on a vibrating ring of springs or a circular road with moving cars. After 4,096 ticks the other world takes over. After another 4,096 the first one resumes where it stopped. There is no reset or switch signal. The two simulations use site position and car density respectively. Neither selection changes the motion.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 968 349" role="img" aria-label="A learned context forecast from past local and neighboring gaps travels down to the sensor. The current estimate goes to a next tick reader with two neighboring estimates. Actual gaps teach the units after choice.">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#8ce4d5"/></marker></defs>
+<g fill="#204754" stroke="#8ce4d5"><rect x="14" y="21" width="207" height="75" rx="9"/><rect x="303" y="21" width="210" height="75" rx="9" fill="#006e6a"/><rect x="14" y="160" width="207" height="75" rx="9"/><rect x="303" y="160" width="210" height="75" rx="9" fill="#78482e"/><rect x="672" y="160" width="265" height="75" rx="9" fill="#204754"/></g>
+<g font-family="Arial,sans-serif" fill="white" font-size="17" text-anchor="middle">
+<text x="118" y="51">Three nearby pairs</text><text x="118" y="76">Four previous ticks</text>
+<text x="408" y="51">Context prediction</text><text x="408" y="76">Current signed gap</text>
+<text x="118" y="190">Exact gap size</text><text x="118" y="215">Noisy signed cue</text>
+<text x="408" y="190">Local interpretation</text><text x="408" y="215">Current choice</text>
+<text x="804" y="190">Next gap prediction</text><text x="804" y="215">Reserve one site</text>
+<g fill="#8ce4d5"><text x="805" y="100">Two neighbors’ estimates</text><text x="591" y="183">Estimate</text><text x="710" y="46">Same history</text><text x="524" y="326">True signed gap arrives after both choices</text></g></g>
+<g stroke="#8ce4d5" stroke-width="2" fill="none" marker-end="url(#arrow)"><path d="M221 59H303"/><path d="M408 96V160"/><path d="M221 197H303"/><path d="M513 197H672"/><path d="M804 110V160"/><path d="M257 59V8H927V160"/><path d="M408 302V235"/><path d="M804 302V235"/><path d="M573 302V60H513"/></g></svg></div>
+<figcaption>Loop schematic. Each pair has its own three local fits. A prediction from a wider region conditions the current measurement. The reader also retains access to the original history, a lesson from <a href="../079/report.html">079</a>. The returning teaching signals update later choices.</figcaption></figure>
+<h3>How the comparison works</h3>
+<p>Loop learns a prediction from four earlier signed gaps at this pair and its two neighbors. The sensor combines this prediction with its noisy cue. Each input enters on its own and multiplied by the gap size and its square. The result stays within the observed gap size. A final predictor uses the three current estimates and the same history to choose the next endpoint.</p>
+<p><strong>Fresh</strong> uses only the local cue and size. <strong>Context</strong> uses only the wider forecast and size. <strong>Wrong</strong> routes the message from a distant pair. <strong>Persist</strong> substitutes the previous local gap for the learned message. <strong>Add</strong> uses the forecast and cue directly, with the same clipping. These versions train their own next predictors.</p>
+<p><strong>Flat</strong> applies the size interactions directly to the cue and all 12 history values. <strong>Lean</strong> uses them only on the cue and the most recent local value. <strong>Given</strong> gets the true current signed gap, an advantage used to check what better sensing could buy. <strong>Copy</strong> uses the previous gap for both decisions.</p>
+<details><summary>Timing, state and supplied assumptions</summary>
+<p>Each learner uses the same ridge update with unit penalty and retains .8 of accumulated moments every 64 ticks. All maps are issued before their block begins. At tick t, the newest next-step training example that could be used pairs input t−2 with gap t−1. The last input of a block is held for the next outcome. No map sees the current answer before both choices. The last global tick lacks a following reading and is excluded.</p>
+<p>The context and sensor have 12 + 6 coefficients per pair in Loop, 12 + 2 in Add, 17 in Lean and 39 in Flat. Their joint moment arrays have 218, 178, 324 and 1,600 entries respectively. Each next predictor adds 15 coefficients and 256 moment entries. The two adjacent pairs each provide one earlier signed gap each tick and one current estimate. The context sends one scalar to the sensor. The wider receptive field uses the same tick rate. The wiring, pairing, history depth, expansion, sign and update intervals are supplied.</p>
+<p>After 512 warmup steps, springs have damping .975, coupling .19, restoring coefficient .03, Gaussian drive SD .027 and read noise SD .02. The road has four cells per site and 19 cars per 48 cells. Each car can advance into an empty cell with probability .9, reduced to .22 at one location every 48 cells. Site readings are half the occupied count minus one. The signed cue adds independent Gaussian noise SD .7 to the difference. Size changes the number of pairs and the physical realization. The larger ring does not increase the context available to one learner.</p></details></section>
+<section id="findings"><div class="kicker">02 / Evidence</div><h2>What does the downward prediction earn?</h2>
+<p>Each row shows how much regret Loop saved per choice over the comparison, unless labeled otherwise. Now evaluates the current assignment. Next evaluates the reservation. Positive values favor Loop.</p>
+$primary
+<p>Compared with Fresh, the wider prediction saved .059–.069 on the current choice. On the next choice the gain shrank to about .001. Even Fresh gives its next predictor the full history. Loop beat Flat on next regret but failed to establish a general advantage over Lean, the closer comparison in coefficient count. Add beat Loop on next regret in every setting.</p>
+<aside><strong>Additional comparison after scoring.</strong> Add also beat Lean by .00009–.00018 on the next choice. This small advantage merits keeping the simple combination for comparison. It does not change the registered decision about Loop.</aside>$add
+<h3>Can the learner reject bad evidence?</h3>
+<p>Conflict selects nonzero gaps where the noisy cue pointed to the lower site. We compare Loop with Fresh. Surprise selects nonzero gaps where Loop’s context prediction pointed to the lower site. We compare Loop with Context. These conditional results depend on which forecast failed. The whole-life comparisons above count all errors.</p>$cond
+<p>Both directions of correction helped in each third. The result shows a learned combination of two sources. It leaves open whether the mechanism can estimate their reliability without a supplied measure of gap size.</p>
+<h3>What survived the switch?</h3>
+<p>Old freezes all Loop maps before the first switch. Isolated runs continuously on the original world. EarlyReturn covers the first 128 returning ticks. LateReturn covers the final 2,048 ticks except the unscored final tick. The allowed extra reservation cost relative to Isolated was .02.</p>$keep
+<p>Loop exceeded the allowance immediately in every setting. Late cost was close to the isolated reference. The frozen maps still beat Fresh for current choices, but lost on next choices when returning to 48-site traffic.</p>
+<div class="panel"><h3>Inspect recovery one block at a time</h3>
+<p class="note">Exploratory breakdown after scoring. Each point averages the same returning ticks over 12 lives. The first block contains 64 ticks before any update from the returning world. The final block contains 63 scored ticks.</p>
+<div class="controls"><label>Initial world · sites<select id="world"></select></label><label>Compare with Loop<select id="compare"></select></label></div>
+<figure><div class="scroll"><div id="curve"></div></div><figcaption>Next regret per choice by block. Teal shows Loop. Orange shows the selected comparison. Vertical scale changes with the comparison.</figcaption></figure>
+<label>Return block<input id="block" type="range" min="0" max="63" value="0"></label><p id="zoom" class="output" aria-live="polite"></p></div>
+<p>Even Given suffered a burst of error immediately on return. A correct measurement alone could not restore the learned transition. The frozen controller did better at first, although it had also missed the preceding four readings of the original world.</p>
+<details><summary>Sample counts and all forecasts</summary><p>Mean pair decisions per seed. Conditional percentages use all pair decisions in the corresponding third. Each policy row lists current regret, next regret, current squared error and next squared error. The isolated learner is shown only on matched return ticks.</p>$counts$detail</details>
+<p class="note">All 48 histories retained. See the <a href="PROTOCOL.md">protocol</a>, <a href="summary.json">registered results</a> and <a href="diagnosis.json">recovery measurements</a>.</p></section>
+<section id="inspect"><div class="kicker">03 / Replay</div><h2>Which endpoint would you choose?</h2>
+<p>Positive estimates select the first site and negative ones select the opposite site. A zero estimate chooses the first site. The true signed gap is hidden from ordinary learners until both choices are made.</p>
+<div class="panel"><div class="controls"><label>First world · sites<select id="setting"></select></label><label>Seed<select id="seed"></select></label><label class="wide">Example<select id="example"></select></label><label>Reader<select id="model"></select></label></div>
+<p id="focus" class="output" aria-live="polite"></p><p id="facts"></p>
+<figure><div class="scroll"><div id="choices"></div></div>
+<figcaption>Four earlier signed readings are followed by the selected reader’s estimates for now and next. Orange diamonds are actual readings. At the current tick blue marks the noisy cue and purple the live Loop forecast. Dashed lines mark the two signs consistent with the observed gap size.</figcaption></figure>
+<details><summary>See the four local histories in time order</summary><p id="values"></p></details>
+<div class="scroll"><table id="rows" class="diagnostic"><thead><tr><th>Reader</th><th>Estimate now</th><th>Site now</th><th>Regret now</th><th>Estimate next</th><th>Site next</th><th>Regret next</th></tr></thead><tbody></tbody></table></div>
+<p class="note">The cue and prior examples maximize the current advantage over Fresh and Context on the corresponding errors. The other selected cases maximize Old’s early return advantage over Loop, Lean’s return advantage over Loop, and Loop’s return advantage over Fresh for reservations. Fixed observation is pair n/4 at tick 8,389. Ties use the earliest pair index, then the earliest tick. Isolated has its own history.</p></div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep the evidence and test what the learner retains</h2>
+<p>Context can inform a local choice and still yield to new measurements. The more elaborate combination did not justify its use over a compact flat reader. The clearest remaining problem is access to earlier skills after intervening experience.</p>
+<p>This test repeats a local prediction rule across a population. It has explicit paths and delayed true readings. It does not integrate the motor memory of 078 or show that a learner can discover the relevant spatial grouping or time scale on its own.</p></section>
+</main><footer><a href="../../index.html#experiments">← All experiments</a><a href="../../README.md">Reproduction</a><a href="../../EVIDENCE.md">Decision record</a></footer>
+<script id="data" type="application/json">$data</script><script>
+const D=JSON.parse(document.getElementById('data').textContent),el=k=>document.getElementById(k),val=k=>+el(k).value;
+const options=(k,names)=>el(k).replaceChildren(...names.map((t,i)=>new Option(t,i)));
+for(const k of ['setting','world'])options(k,D.labels);
+options('compare',D.trace.slice(1));el('compare').value=4;
+options('seed',Array.from({length:12},(_,i)=>88000+i));options('model',D.models);
+const group=()=>D.records[val('setting')][val('seed')];
+function reset(){
+ const j=val('example');options('example',group().map(r=>r.label+' · '+r.t));el('example').value=j;
+}
+const fmt=v=>v.toFixed(5),vec=a=>a.map(fmt).join('  ');
+const line=(x,y,u,v,c,w=1)=>'<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="'+c+'" stroke-width="'+w+'"/>';
+const circle=(x,y,c,r=6)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
+const label=(x,y,t)=>'<text x="'+x+'" y="'+y+'">'+t+'</text>';
+const start=title=>'<svg role="img" aria-label="'+title+'" viewBox="0 0 822 272"><g font-size="14" font-family="Arial,sans-serif" text-anchor="middle" fill="#122e38">';
+function curve(){
+ const g=D.series[val('world')],j=1+val('compare'),b=val('block'),m=D.trace[j];
+ const limit=Math.ceil(100*Math.max(...g.map(a=>Math.max(a[0],a[j]))))/100;
+ const x=i=>65+i*11.5,y=v=>225-202*v/limit;
+ let s=start('Return block and mean regret')+line(x(b),19,x(b),225,'#b4bebd',2);
+ for(let i=0;i<=4;i++){let z=limit*i/4;s+=label(28,y(z)+5,z.toFixed(3))+line(58,y(z),802,y(z),'#c8d5ce')}
+ for(let i of [0,7,15,23,31,39,47,55,63])s+=label(x(i),247,i+1);
+ s+=label(425,267,'Block after return');
+ for(let k of [j,0]){
+  let color=k?'#b84425':'#006e6a';
+  s+='<polyline fill="none" stroke="'+color+'" stroke-width="2.5" points="'+g.map((a,i)=>x(i)+','+y(a[k])).join(' ')+'"/>'+circle(x(b),y(g[b][k]),color);
+ }
+ el('curve').innerHTML=s+'</g></svg>';el('zoom').textContent='Block '+(b+1)+' · Loop '+fmt(g[b][0])+' · '+m+' '+fmt(g[b][j])+' · saved by Loop '+fmt(g[b][j]-g[b][0]);
+}
+function draw(){
+ const a=group()[val('example')],n=a.estimates[0].length;
+ for(let i=0;i<12;i++)el('model').options[i].disabled=i>=n;
+ if(val('model')>=n)el('model').value=0;
+ const m=val('model'),p=a.estimates.map(k=>k[m]),other=val('setting')<2?6:24;
+ const site=b=>a.pair+1+(b?0:other);
+ const loss=(i,j)=>a.actions[i][j]?(Math.max(0,-a.truth[i])):(Math.max(0,a.truth[i]));
+ el('focus').textContent=D.models[m]+' · tick '+a.t+' · choose site '+site(a.actions[0][m])+' now · reserve site '+site(a.actions[1][m])+' next';
+ el('facts').textContent='Sites '+site(1)+' and '+site(0)+' · gap size '+fmt(a.gap)+' · noisy cue '+fmt(a.cue)+' · Loop forecast '+fmt(a.context);
+ const h=m===11?a.alt:a.h;
+ el('values').innerText=Array.from({length:4},(_,i)=>'Tick −'+(4-i)+'   left, self, right   '+vec(h.slice((3-i)*3,(4-i)*3))).join('\n');
+ const past=[10,7,4,1].map(i=>h[i]),lim=Math.max(.1,Math.ceil(10*Math.max(...[...past,...p,...a.truth,a.cue,a.context].map(Math.abs)))/10);
+ const y=v=>122-97*v/lim,x=i=>103+130*i;
+ let s=start('Signed evidence and estimates')+'<rect x="557" y="10" width="243" height="224" rx="6" fill="#edf3ef"/>';
+ for(let v of [-lim,0,lim])s+=label(28,y(v)+5,v.toFixed(1))+line(56,y(v),810,y(v),v?'#c8d5ce':'#829891');
+ for(let v of [a.gap,-a.gap])s+='<path d="M565 '+y(v)+'h116" stroke="#b84425" stroke-dasharray="4 3"/>';
+ past.forEach((v,i)=>{if(i)s+=line(x(i-1),y(past[i-1]),x(i),y(v),'#536f94',2);s+=circle(x(i),y(v),'#536f94',5)+label(x(i),254,'−'+(4-i))});
+ p.forEach((v,i)=>{const u=x(i+4),z=y(a.truth[i]);s+=line(u,y(v),u,z,'#122e38')+circle(u,y(v),'#006e6a',8)+'<path d="M'+u+' '+(z-5)+'l5 5 -5 5 -5 -5Z" fill="#b84425"/>'+label(u,254,i?'Next':'Now')});
+ s+=circle(x(4)-30,y(a.cue),'#536f94')+circle(x(4)+30,y(a.context),'#83498a');
+ el('choices').innerHTML=s+'</g></svg>';
+ el('rows').tBodies[0].innerHTML=D.models.slice(0,n).map((name,i)=>'<tr aria-current="'+(i===m)+'"><th scope="row">'+name+'</th>'+[0,1].flatMap(j=>[fmt(a.estimates[j][i]),site(a.actions[j][i]),fmt(loss(j,i))]).map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+}
+for(const k of ['setting','seed'])el(k).addEventListener('change',reset);
+for(const k of ['setting','seed','example','model'])el(k).addEventListener('change',draw);
+for(const k of ['world','compare'])el(k).addEventListener('change',curve);
+el('block').addEventListener('input',curve);reset();draw();curve();
+</script></body></html>

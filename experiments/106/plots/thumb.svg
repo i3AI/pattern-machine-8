@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 232" width="520" height="232" role="img">
+<title>Late error · longer cue wait · 64 sites</title><rect width="520" height="232" rx="7" fill="#f0f5f2"/>
+<g font-family="Helvetica,Arial,sans-serif" font-size="16" fill="#122e38">
+<text x="18" y="29" font-weight="bold" font-size="18">Late error · longer cue wait · 64 sites</text><text x="17" y="66">Learn</text>
+<rect x="189" y="50" width="244" height="21" fill="#dce7e2"/>
+<rect x="189" y="50" width="207.488" height="21" fill="#b84425"/>
+<text x="501" y="66" text-anchor="end">0.893</text><text x="17" y="106">Frozen</text>
+<rect x="189" y="90" width="244" height="21" fill="#dce7e2"/>
+<rect x="189" y="90" width="218.549" height="21" fill="#64717c"/>
+<text x="501" y="106" text-anchor="end">0.940</text><text x="17" y="146">Bank</text>
+<rect x="189" y="130" width="244" height="21" fill="#dce7e2"/>
+<rect x="189" y="130" width="200.230" height="21" fill="#315878"/>
+<text x="501" y="146" text-anchor="end">0.862</text><text x="17" y="186">Input</text>
+<rect x="189" y="170" width="244" height="21" fill="#dce7e2"/>
+<rect x="189" y="170" width="192.891" height="21" fill="#006e6a"/>
+<text x="501" y="186" text-anchor="end">0.830</text></g></svg>

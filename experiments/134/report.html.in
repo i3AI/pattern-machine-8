@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>134 · Changes of changes</title><style>$css
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}.pair figure{min-width:0}.controls label{flex:1;min-width:128px}select{width:100%;min-width:0}.controls .wide{flex:2;min-width:min(220px,100%)}td{font-variant-numeric:tabular-nums}
+@media(max-width:810px){.pair{display:block}.panel{padding:12px}}
+#bar{display:flex;height:23px;margin:16px 0}#ledger{font:14px/1.7 var(--mono)}#label{margin-top:20px}#dynamic{width:100%;height:auto;font:15px Helvetica,Arial,sans-serif;background:#edf3f1;color:#152f39;border-radius:6px}#desc{font:14px/1.6 var(--mono)}</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#mechanism">Mechanism</a><a href="#evidence">Evidence</a><a href="#trial">Replay</a><a href="#choice">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 134 · 29 December 2026</div>
+<h1>Can a third copy predict how two relationships will change together?</h1>
+<span class="verdict partly">Partly held</span>
+<p class="lead">A third tree helped the sensors even though its own forecast was worse than zero. The gain grew with width. A moving average at each site did better in every group, and the third tree hurt at reversals.</p>
+<div class="score"><div><span class="tag">Delayed response error</span><strong>0.96395 → 0.96303</strong>Adding a third tree helped at 128 sensors. A local moving average reached 0.95896. Lower is better.</div><div><span class="tag">Raw upper error</span><strong>+4.5%</strong>Predicting the middle updates directly was harder for the upper tree than returning zero on the same rows.</div></div></div>
+<section id="mechanism"><h2>A changing rule can have a rule of its own</h2>
+<p>Imagine two signals, left and right, and an echo that mixes them. Every 32 ticks the left signal’s contribution turns positive or negative at random. The right contribution follows what the left did one period ago. Sometimes it follows with the opposite sign. Can the learner discover when that relationship is about to reverse?</p>
+<figure class="arch"><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" width="860" viewBox="0 0 860 342" role="img" aria-label="Sensor errors form the input to a middle tree. The same operation forms a second update for a third tree. Corrections descend through both.">
+<g font-family="Helvetica,Arial,sans-serif" font-size="18" fill="white" text-anchor="middle">
+<g fill="#184c48" stroke="#79d9c7" stroke-width="2"><rect x="22" y="25" width="224" height="96" rx="9"/><rect x="318" y="25" width="224" height="96" rx="9"/><rect x="614" y="25" width="224" height="96" rx="9"/></g>
+<text x="134" y="60">Fast · each tick</text><text x="134" y="91">Predict readings</text>
+<text x="430" y="60">Middle · every 32</text><text x="430" y="91">Predict fast updates</text>
+<text x="726" y="60">Upper · every 1,024</text><text x="726" y="91">Predict middle updates</text>
+<g fill="none" stroke-width="3"><path stroke="#82dfce" d="M246 73H318l-10 -6m10 6l-10 6M542 73H614l-10 -6m10 6l-10 6"/>
+<path stroke="#ffb569" d="M726 121V186H430V121l-6 10m6 -10l6 10M395 121V242H134V121l-6 10m6 -10l6 10"/></g>
+<text fill="#ffca87" x="580" y="171">Adjust the middle forecast</text>
+<text fill="#ffca87" x="265" y="226">Adjust the sensor forecast</text>
+<text fill="#bcd7d3" x="430" y="289">At each boundary the message is the average of error × previous input.</text>
+<text fill="#bcd7d3" x="430" y="318">The same prediction tree runs at each rate.</text></g></svg></div>
+<figcaption>Schematic. Every branch observes one uninterrupted <a href="../133/report.html">133</a> life. Its own two-scale policy still chooses the evidence. The third level affects the forecast we score and has no effect on what the learner gets to see.</figcaption></figure>
+<p>At the bottom, a site sees one reading from each of two pairs. It fills the others with its prior estimate. Every 32 ticks it sends four rows of four numbers, each measuring the average product of an inspected prediction error and a previous input, doubled because only half the readings are visible. These numbers describe a possible change in the local predictor.</p>
+<p>The middle tree predicts these rows and uses the same product rule to pass its own errors upward. A third tree sees the resulting updates every 1,024 ticks. Its forecast acts as a small matrix on the previous middle input. The corrected middle forecast acts on the previous sensor input the same way. At each boundary, a local gain fitted to earlier observations controls the size of the correction.</p>
+<h3>One life with two new visits</h3>
+<p>Each of 36 runs contains the eleven earlier environments and two further visits of 1,048,576 ticks each. In <strong>Link</strong> a hidden sign can flip every 1,024 ticks with probability 2%. It decides whether the right contribution copies or reverses the previous left contribution, up to a fixed local sign. Half the sites witness that process 1,024 ticks earlier. In <strong>Invert</strong> the witnesses and local directions reverse. Both signals are independent fair signs. Two noisy binary responses have mean 0.45 times the signed sum of the previous signals, with individual polarities.</p>
+<p>The relations, clocks, local grouping, timing of possible changes and favorable delays are built into the test. The learner receives neither the roles nor the sign. With <em>n</em> sensors, the successive trees process <em>n</em>, 4<em>n</em> and 16<em>n</em> values. Computation slows with each clock, but storage grows fourfold at every level. This limits deeper repetition.</p>
+<details><summary>The eight comparisons</summary>
+<p><strong>Stack</strong> uses all three trees. <strong>Two</strong> is the original forecast. <strong>Clip</strong> limits its middle predictions to ±1 as Stack does. <strong>Last</strong> and <strong>Smooth</strong> replace the upper forecast with the last middle update or a moving average with 75% retention. <strong>Cut</strong> removes incoming corrections from outside the upper group representing one middle site during inference. <strong>Stale</strong> uses the upper forecast from 16 upper periods earlier.</p>
+<p><strong>Given</strong> has the true signed relationship and its location in the new visits. It must still obtain evidence through the same sensors and use the same fitted gains. It tests whether information could travel down this path. Each comparison fits its own gains continuously. Only the original learner changes its weights and choices in response to the physical observations.</p></details></section>
+<section id="evidence"><h2>The calculation repeats. Its value depends on how it is used.</h2>
+<div class="pair"><figure>$thumb</figure><figure>$small</figure></div>
+<p class="note">Error saved against Two, in millionths. Left, physical responses before inspection. Right, middle predictions for those responses. Both pool delayed sites in the last 524,288 ticks of each new visit. Positive bars favor the indicated method. Whiskers show paired 95% intervals.</p>
+<h3>More sites helped</h3>
+<p>Stack saved 0.00048, 0.00051 and 0.00092 over Two at 16, 32 and 128 sensors. The increase between 16 and 128 was 0.000439 [0.000204, 0.000666]. Stack won in all 12 groups at each width. Every additional site offers evidence about the same underlying sign. This result does not tell us what happens with more independent causes.</p>
+<p>At 128 sensors Stack saved 0.000923 [0.000761, 0.001081] against Two overall on delayed responses, 0.000398 in Link and 0.001448 after the reversal of roles in Invert. Removing distant upper corrections cost 0.000740 [0.000632, 0.000851]. Delaying the proposals cost 0.000377. Clipping alone explains very little. Other sites helped, but that does not establish what they communicated.</p>
+<h3>The simpler explanation survives</h3>
+<p>Last saved another 0.00226 against Stack at 128. Smooth saved 0.00407 [0.00362, 0.00451]. Both beat Stack in all 36 comparisons of pooled group means. The true sign in Given saved 0.01678 [0.01506, 0.01841] over Stack. The path can use a meaningful higher rule, and persistence explains more of the ordinary gain than the learned third tree.</p>
+<p>During the first period after a sign change, Stack <em>lost</em> 0.000127 [0.000094, 0.000153] to Two at 128. It still beat Smooth by 0.000516. Given scored 0.98625 against Stack’s 1.00994. In stable periods Stack saved 0.000946 against Two. Early sites gained about as much as delayed ones overall. The evidence does not establish anticipation of reversals.</p>
+<h3>What counts as a good message?</h3>
+<p>At 128, a zero prediction of the raw upper target had error 0.00026912. Stack’s was 0.00028131, worse by 0.00001219 [0.00000819, 0.00001590]. Yet middle forecasts improved by 0.000231 [0.000203, 0.000256] against Two, and the original sensors benefited too. Even Cut was better than Stack on the raw upper error while worse at the sensors.</p>
+<p>These questions measure different operations. The raw score counts every matrix entry equally. The next layer applies the matrix to a particular input, then scales its effect with a gain learned from earlier outcomes. A proposal can help in that operation while being poor in other directions or having the wrong overall size. The comparison does not identify which explanation holds.</p>
+<h3>Earlier skills barely changed</h3>
+<p>At 128 the extra level saved about 42 and 55 millionths on Common and Many respectively. It cost about 3 millionths on Lead and 5 on returning handwriting. Returning bits, Need and Switch were inconclusive. Both the Return gain and the hidden Risk gain were under one millionth. Lifetime savings of 0.000274 reflect a life dominated by the new visits.</p>
+<p class="note">Each physical error is mean squared error before inspection. Hidden uses only unseen readings. Middle and upper errors are the corresponding means per entry of each update row. Saving subtracts Stack error from the named comparison, so positive values favor Stack. Wins and worst group refer to physical savings. Upper errors compare the raw proposal against the next middle update, including zero for Two and Clip. Given is an operator and its raw magnitude need not match this target. Intervals are unadjusted 95% percentiles from 20,000 paired resamples of 12 seed groups.</p>
+<p class="note">Pooled means the final 524,288 ticks of each new visit together. Changed is the first 1,024 ticks from each hidden reversal. Stable covers the other periods. Earlier final windows are 65,536 ticks in Lead, Common and Many and 8,192 in Need, Switch, Return and Risk. Returning recordings exclude the first visit.</p>
+<details><summary>Delayed responses, role reversal and changes</summary>$results</details>
+<details><summary>First 131,072 ticks and complete visits</summary>$early</details>
+<details><summary>Earlier environments and lifetime</summary>$native</details>
+<details><summary>128 sensors minus 16 sensors</summary>$growth</details></section>
+<section id="trial"><h2>Trace a prediction through three scales</h2><div class="panel"><div class="controls">
+<label>Group<select id="world"></select></label><label>Width<select id="size"><option>16</option><option>32</option><option>128</option></select></label><label>Visit<select id="visit"></select></label><label>Tick<select id="tick"><option>First</option><option>31</option><option>32</option><option>1,023</option><option>1,024</option><option>Last</option></select></label><label>Sensor<select id="sensor"></select></label><label>Compare<select id="model"></select></label></div>
+
+<p id="reading" aria-live="polite"></p><p id="actual"></p>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Middle forecast</th><th>Middle gain</th><th>Fast</th><th>Fast gain</th><th>Adjustment</th><th>Forecast</th><th>Squared error</th></tr></thead><tbody id="samples"></tbody></table></div>
+<p class="note">Choose one of the first eight sensors. Each row shows the predicted four coefficients for that sensor, followed by the gain that adjusted them, then the physical calculation. The completed site input and target are shared. The target is revealed to the learner only on inspection. Values rounded.</p>
+<svg id="dynamic" role="img" aria-labelledby="desc" viewBox="0 0 700 252"></svg><p id="desc"></p>
+<p class="note">Error saved against Two in millionths. One point covers delayed responses over 16,384 ticks in Link and Invert or 4,096 ticks in Lead, Common and Many. Other visits show all readings over 1,024 ticks. Each view has its own vertical scale. Compare adds the selected model and highlights its row.</p>
+</div></section>
+<section id="choice">
+<h2>Keep the operation. Reconsider what the unit learns.</h2>
+<p>The same computation can affect sensors through three scales. The stronger claim that collective prediction earns its extra resources failed. Use the simple moving average as a serious alternative. Before adding a fourth scale, ask whether the learner should be taught by the consequences of applying its prediction.</p>
+<p class="note">The scorer first attempted to subdivide the opening windows by reversal status. Six of the 72 windows contained no delayed reversal. We report the planned opening and reversal analyses separately. No run was dropped and no measurements changed.</p>
+<p class="note">All 36 jobs replayed exactly. Checks covered generator timing, observational budgets, interventions on hidden and future values, sample arithmetic, paired estimates, agreement with the original policy’s forecasts, and a separate 512-period calculation using the batch implementation from 130.</p>
+<p><a href="PROTOCOL.md">Protocol</a> · <a href="DESIGN.md">Design and cost</a> · <a href="summary.json">Scores</a> · <a href="reference.py">Independent checks</a> · <a href="../../README.md">Reproduce</a></p></section></main><footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../../EVIDENCE.md">Evidence and decisions</a></footer>
+<script type="application/json" id="records">$data</script><script>
+$script
+</script></body></html>

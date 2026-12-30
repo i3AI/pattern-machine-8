@@ -1,0 +1,141 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>039 · Forecasting from raw streams</title>
+<style>$css
+.not{color:var(--red);background:#faece4}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pair figure{margin-bottom:0}
+.controls label{min-width:133px;flex:1}
+#rows tr[aria-current=true],#packets tr[aria-current=true]{background:#def0ec;color:var(--teal)}
+#rows td,#packets td{font:14px var(--mono)}
+#plot{min-width:720px}
+#reading{margin:15px 0}
+@media(max-width:850px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#setup">Design</a><a href="#inspect">Replay</a><a href="#results">Evidence</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 039 · 28 December 2026</div>
+<h1>Can the shared state forecast a raw stream before a reading arrives?</h1>
+<div class="verdict not">Did not hold · direct history won</div>
+<p class="lead">The shared forecast cut error by 9.3% on simulated springs and 3.9% on traffic. A direct predictor with the same number of temporal weights saved 16.6% and 8.6%. Shuffling traffic improved the shared score, so the gain alone gives little evidence that the network learned the motion of a queue.</p>
+<div class="pair"><figure>$thumb<figcaption>Predictions before the first current reading. Direct has eight ticks of reference history. Long has sixteen. Wide sees all four reference readings per past tick, giving it extra evidence. Whiskers are descriptive 95% seed intervals.</figcaption></figure>
+<figure>$shuffle<figcaption>Prior uses the shared temporal forecast. Shuffle retrains the same model on the same simultaneous rows in random order within each quarter. Its advantage on spring motion disappears. Traffic shows the opposite pattern.</figcaption></figure></div></div>
+<section id="setup"><div class="kicker">01 / Design</div><h2>Remove the supplied inputs</h2>
+<p>Experiments <a href="../033/report.html">033</a> through <a href="../038/report.html">038</a> gave each sensor an input and asked how two hidden signals would change its response. Here every sensor receives just a stream of scalar measurements, most of them missing. Its only private features are a constant and its last actual reading. A disconnected sensor keeps an increasingly stale value.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 940 378" role="img" aria-label="A temporal learner predicts four shared states before seeing new readings. Each local learner applies its last reading and one predicted state. Direct learns straight from earlier B readings. After scoring B reveals one value for a revised estimate.">
+<defs><marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#81e2d3"/></marker></defs>
+<g fill="#214751" stroke="#81e2d3"><rect x="15" y="44" width="238" height="82" rx="9"/><rect x="15" y="163" width="238" height="82" rx="9"/>
+<rect x="335" y="44" width="253" height="82" rx="9" fill="#006e6a"/><rect x="335" y="163" width="253" height="82" rx="9"/>
+<rect x="673" y="44" width="250" height="82" rx="9" fill="#6d3e30" stroke="#ffc599"/><rect x="673" y="163" width="250" height="82" rx="9" fill="#6d3e30" stroke="#ffc599"/></g>
+<g fill="none" stroke="#81e2d3" stroke-width="2.5" marker-end="url(#tip)"><path d="M253 85H329"/><path d="M253 204H329"/><path d="M588 85H667"/><path d="M588 204H667"/></g>
+<g fill="white" font-family="Helvetica,Arial,sans-serif" font-size="19" text-anchor="middle">
+<text x="134" y="77">16 corrected states</text><text x="134" y="102">Two coordinates each</text>
+<text x="134" y="196">8 past B readings</text><text x="134" y="221">With sensor identity</text>
+<text x="461" y="77">Four shared forecasts</text><text x="461" y="102">Issued together</text>
+<text x="461" y="196">One direct forecast</text><text x="461" y="221">Per receiving sensor</text>
+<text x="798" y="77">Prior</text><text x="798" y="102">Local + shared effect</text>
+<text x="798" y="196">Direct</text><text x="798" y="221">Local + fitted correction</text>
+<text x="470" y="282" fill="#81e2d3">Both paths use the same private forecast from the last measured value.</text>
+<path d="M15 301H923" stroke="#81e2d3" stroke-dasharray="4 5"/>
+<text x="470" y="335">Now one B reading arrives. Score Current and Revised, then reveal one endpoint.</text>
+<text x="470" y="363" fill="#81e2d3">Only the two measured sensors train. Other outcomes remain hidden.</text></g></svg></div>
+<figcaption>Timing schematic. Each path has 256 temporal weights. Direct refreshes its history at every tick. Prior’s four-tick packet stays fixed, while a receiver can update its private input between predictions.</figcaption></figure>
+<h3>Two worlds with unfamiliar dynamics</h3>
+<p><strong>Springs.</strong> Twelve masses form a ring. Each experiences damping, a pull toward rest, forces from both neighbors and independent disturbances. The sensors measure noisy displacement. At tick 4,096 the links soften, then recover at 12,288.</p>
+<p><strong>Traffic.</strong> Nineteen cars move around a 48-cell road. An empty cell ahead allows a move with probability 0.90, dropping to 0.22 at one bottleneck. At the same two times the bottleneck moves halfway around the road and back. Twelve counters report occupancy in four-cell segments, with two cars mapped to zero and four to one.</p>
+<p>Each run assigns physical locations to sensors at random. The learners know their wiring but never see positions or domain labels. Four sensors form reference group B. The other eight form endpoint groups A and C. A stops reporting during ticks 4,096–8,191. Every tick one randomly chosen B reading and one active endpoint outcome arrive, in that order. Neither is available for the blind forecasts.</p>
+<details><summary>The shared computation, comparisons and costs</summary>
+<p>We reuse Teach from 037. For private input x = (1, last reading), a unit predicts u·x. Its learned sensitivity h = W x turns the two-coordinate forecast F into a correction h·F. When one B outcome arrives, subtract its private prediction to obtain r. Its revised state is F + h (r − h·F) / (0.25 + h·h), clipped to ±2. The slower predictor stores this revision and learns to predict it after the block. It fits a scalar gain from 256 past measurements. The lower units teach one another with the measured component, using the scheduled direction and normalized error updates.</p>
+<p><strong>Prior</strong> uses the current forecast. <strong>Late</strong> uses the previous block’s forecast at the same lead. <strong>Old</strong> keeps the endpoint weights saved at tick 4,096. <strong>Local</strong> omits shared state. <strong>Copy</strong> repeats the latest measurement. <strong>Mean</strong> averages all actual measurements of that sensor. The last two start at zero.</p>
+<p><strong>Direct</strong> stores eight B observations in four slots per tick, filling the unobserved slots with zeros. <strong>Long</strong> uses 16 ticks. <strong>Wide</strong> records all four reference outcomes for 16 ticks. Each trains one correction row per endpoint on its own measured errors. <strong>Current</strong> uses only the new measurement to form a state. <strong>Revised</strong> combines that reading and the prior. The latter two answer a later question.</p>
+<p>The shared route has 72 sensor weights, 256 temporal weights, a 32-value history and 128 calibration statistics, plus last values and block buffers. It computes eight length-32 forecasts per four ticks. Direct uses 256 correction weights, 32 history slots and the private predictor. Its endpoint forecast costs one length-32 dot product each tick. Long and Wide use 512 weights each. A shared forecast sends two numbers per due time to the readers. A direct history can broadcast one value and an index per tick. No search. The experiment supplies the clock, graph, rank, linear response form and observation schedule. The two domains have independent weights.</p></details></section>
+<section id="inspect"><div class="kicker">02 / Replay</div><h2>See what was hidden at prediction time</h2>
+<p>Choose a packet and a lead. The left panel shows the simulator’s state at the due tick. The learner does not see this view. On the right, compare four predictions with the four outcomes used for scoring.</p>
+<div class="panel"><div class="controls">
+<label>World<select id="case"><option>Springs</option><option>Traffic</option></select></label>
+<label>Order<select id="order"><option>Ordered</option><option>Shuffle</option></select></label>
+<label>Seed<select id="seed"></select></label><label>Packet<select id="sample"></select></label>
+<label>Method<select id="model"></select></label><label>Group<select id="group"><option value="2">Active</option><option value="0">A</option><option value="1">C</option></select></label></div>
+<div id="reading" class="output" aria-live="polite"></div>
+<label id="caption" for="lead">Lead</label><input type="range" id="lead" min="0" max="3" step="1" value="0">
+<div class="controls"><button id="toggle">Prior / Direct</button><button id="failure">Worst Prior tick</button><button id="success">Best Prior tick</button></div>
+<div class="scroll"><svg id="plot" viewBox="0 0 946 289" role="img" aria-label="Physical measurements and four matched predictions with targets and private estimates"></svg></div>
+<p class="note">On the right, circles show outcomes and diamonds show predictions. Strokes mark Local. Shading marks the one endpoint that reported later, when it belongs to the displayed group. The table shows MSE across the displayed four sensors. Primary scores exclude the later observation.</p>
+<p id="inputs" class="note"></p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Method</th><th>Timing</th><th>Predictions</th><th>Outcomes</th><th>MSE</th></tr></thead><tbody id="rows"></tbody></table></div>
+<details><summary>Earlier B readings available at packet issue</summary><p id="history"></p></details>
+<p class="note">Best and worst maximize or minimize the reduction in squared error against Local over the three unrevealed active sensors. Other leads in that packet can have different results.</p></div></section>
+<section id="results"><div class="kicker">03 / Registered results</div><h2>Both streams rewarded direct access to history</h2>
+<p><strong>Springs.</strong> Over the three unseen readings at each tick, Prior saved 9.30% of Local error [8.50, 10.07]. Every seed improved. A late forecast still saved 6.68%, but using the correct forecast gained 2.62 points [1.99, 3.30]. Direct saved 16.58% and Long saved 28.74%. The shared path trailed Direct by 7.28 points [6.32, 8.22]. Giving Long all four past reference readings raised savings to 51.54%.</p>
+<p><strong>Traffic.</strong> Prior saved 3.94% [3.31, 4.63] with 20 seed wins. Direct saved 8.61%, Long 10.23% and Wide 28.78%. Shuffling time increased Prior’s savings to 5.58%. Late was only 0.16 points behind Prior in the ordered stream. The gain is poor evidence for forecasting individual vehicle movements.</p>
+<p><strong>What did a fresh reading add?</strong> Revised saved 9.38% on springs, just 0.08 points above Prior [−0.11, 0.26]. It saved 3.07% on traffic, 0.88 points below Prior. Current by itself saved 3.96% and 1.08%. None of the three paths passed its adoption test in either domain.</p>
+<h3>What did the averages hide?</h3>
+<p>Late in A’s absence, Prior saved 2.65% on springs and almost nothing on traffic. The first return query saved just 0.09% and 0.30% when pooling errors. Only 7 of 20 spring runs and 4 of 20 traffic runs met the combined requirements. The entire four-sensor group can be queried before it resumes training.</p>
+<p>In traffic, the original readers saved 6.48% and 6.77% on A and C in the final 1,024 ticks, when the original bottleneck was back. Over the lifetime those old maps added 159% error on the unseen active readings. This control froze the private and shared weights together. A familiar setting returning can make a brittle reader look useful.</p>
+<details><summary>Registered thresholds, misses and paired comparisons</summary>
+<p>Require Prior to save 5% on the unseen active lifetime, beat Late, Copy, Mean and Direct with positive paired lower bounds, and trail Long by at most three points. Each lead must improve, A must save 5% late in absence and the first return must help after pooling errors. Both original readers must save 3% at the end and both live readers 3% initially and finally. Require 16 joint wins. Allow at most 2% added loss on shuffled data and require five points more savings on ordered data.</p>
+<p>Revised must save 10%, lead Current and Prior by five points with positive paired lower bounds, and trail Current on shuffled data by at most two points. Retain Current alone at 10% savings with 16 wins on each order. A general result must pass in each domain. Brackets give descriptive 95% intervals from 20,000 paired resamples of seeds.</p>$tests$contrasts</details>
+<details><summary>What failed in each seed?</summary><p>Joint wins require positive savings in all five columns, testing the entire unseen lifetime, late absence, the first returning block and the two frozen readers in the final window. Each row is a single uninterrupted run.</p>$checks</details>
+<details><summary>All scores, harm rates, controls and forecast leads</summary>
+<p>For each seed, subtract the model’s summed squared errors divided by Local’s sum from one. Average seeds equally. Pooled divides totals across seeds. A win is positive savings. Harm counts group ticks with greater squared error than Local. MSE is per sensor. No zero-denominator queries occurred.</p>
+<p>Unrevealed covers the three remaining active outcomes. Revealed covers the one used for learning after prediction. A and C include all four group outcomes. Initial, Absent, Continued and Final use the last 1,024 ticks of each quarter. Change and Reversal cover the first 128 ticks of quarters two and four. First tick and First block start at 8,192. Lead counts from packet issue, from one to four. Direct methods have access to later history within a block, so timing and compression both differ.</p>$stats</details>
+<details><summary>Reproduction and information audit</summary>
+<p>Forty physical streams and their shuffled versions comprise 1,310,720 ticks. All were retained. Independent replay reconstructed predictions and checkpoints within 0.00000011. We checked the spring equation, vehicle count and motion, sensor assignments, phase permutations, side-by-side controls, primary errors, harm rates and intervals. Changing every withheld outcome in seed 83900 for both orders and domains left all ordinary trajectories unchanged. Wide alone changed as expected. Perturbing the first return and future readings left pre-measurement forecasts and the issued packet unchanged.</p></details>
+<h3>Exploratory check · level shifts or fluctuations?</h3>
+<p>For every sensor and 1,024-tick window we split squared error into two parts. One measures whether the forecast was too high or too low on average. The other measures how far individual errors varied around that average. We computed this after scoring, using only the three unseen outcomes. The bin means never trained a predictor.</p>
+<div class="score"><div><span class="tag">Spring fluctuations</span><strong>+9.28 points</strong>Almost all of Prior’s improvement came from following changes within a window.</div><div><span class="tag">Traffic fluctuations</span><strong>−0.35 points</strong>Reducing average error supplied 4.29 points. Variation around that average cost 0.35.</div></div>
+<p>Even Long lost 2.42 points on traffic fluctuations. Wide gained 15.18. This shows that additional past measurements carry useful information. It leaves open how much a better sparse representation could recover.</p>
+<details><summary>Decomposition by predictor, timing and domain</summary><p>Divide each component’s change by lifetime Local squared error. Two changes covers the first 1,024 ticks after each physical change. Remainder covers the other 14,336 ticks. The two rows add to the whole up to rounding. Positive values save error.</p>$bins</details></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep direct history as the comparison to beat</h2>
+<p>The shared state carries timing information on springs. Its two coordinates and slower updates still cost accuracy relative to direct history. On traffic, the lifetime improvement mostly corrects a changing average. These are separate synthetic tests with a fixed graph, sampling rate and architecture. They establish no transfer of learned weights between domains.</p>
+<p>Next, ask whether the population can discover which other sensors predict its future from experience alone. A unit that measures something at the same instant may be a poor guide to what will happen later. The test should hide physical positions and score predictions before any new reading.</p>
+<p><a href="PROTOCOL.md">Protocol and diagnostic</a> · <a href="../../README.md">Reproduction</a> · <a href="../../EVIDENCE.md">Goal review</a></p></section></main>
+<footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../../index.html#goal">Progress toward the goal</a><span>Pattern Machine 8 · 039</span></footer>
+<script type="application/json" id="data">$data</script><script>
+const el=k=>document.getElementById(k),data=JSON.parse(el('data').textContent),fmt=v=>v.toFixed(3),vec=x=>x.map(fmt).join(', ');
+const label=i=>['A','B','C'][Math.floor(i/4)]+(i%4+1);
+for(const s of Object.keys(data.records.Springs.Ordered))el('seed').add(new Option(s,s));
+data.names.forEach((m,i)=>el('model').add(new Option(m,i)));
+['A returns','Before change','New dynamics','Last offline','Old dynamics','Last tick','Worst Prior tick','Best Prior tick'].forEach((m,i)=>el('sample').add(new Option(m,i)));
+const sample=()=>data.records[el('case').value][el('order').value][el('seed').value][+el('sample').value];
+function draw(){
+ const b=sample(),j=+el('lead').value,t=b.t+j,m=+el('model').value,q=+el('group').value;
+ const g=q===2?Math.floor(b.end[j]/8):q,y=b.y[j].slice(g*8,g*8+4),p=b.p[j][g];
+ const ids=[0,1,2,3].map(n=>8*g+n);
+ el('caption').textContent='Lead '+(j+1)+' of 4';
+ el('reading').textContent='Tick '+t+' · Source row '+b.source[j]+' · '+data.names[m]+' · '+(m<9?'Before current readings':'After '+label(b.ref[j]))+' · Later outcome '+label(b.end[j]);
+ el('inputs').textContent='Last actual inputs · '+ids.map(i=>label(i)+' '+fmt(b.prev[j][i])+' at '+(b.when[j][i]<0?'start':b.when[j][i])).join(' · ')+' · Current B reading '+label(b.ref[j])+' = '+fmt(b.y[j][b.ref[j]]);
+ el('history').textContent=b.ids.map((v,i)=>v<0?'Padding':(b.t-16+i)+' '+label(v)+' '+fmt(b.history[i])).join(' · ');
+ const bound=Math.max(.5,Math.ceil(2*Math.max(...[...y,...p[m],...p[3]].map(Math.abs)))/2);
+ const V=v=>740+161*v/bound;
+ let svg='<g font-family="Helvetica,Arial,sans-serif" fill="#122e38" font-size="17"><text x="12" y="25" font-weight="bold">'+(b.road?'Road · 48 cells in travel order':'Spring displacements in physical order')+'</text><text x="498" y="25" font-weight="bold">Group '+(g?'C':'A')+' · '+data.names[m]+'</text>';
+ const order=Array.from({length:12},(_,i)=>b.perm.indexOf(i));
+ if(b.road){
+  for(let k=0;k<48;k++){
+   const xx=20+35*(k%12),yy=57+50*Math.floor(k/12);
+   svg+='<rect x="'+xx+'" y="'+yy+'" width="30" height="23" rx="4" fill="'+(b.road[j][k]?'#006e6a':'#e7eeea')+'" stroke="'+(k===b.site[j]?'#b84425':'#bdcdc6')+'" stroke-width="'+(k===b.site[j]?3:1)+'"/>';
+   if(k%4===0)svg+='<text x="'+(xx+67)+'" y="'+(yy-5)+'" text-anchor="middle" font-size="14">'+label(order[k/4])+'</text>';
+  }
+  svg+='<text x="20" y="269" font-size="15">Filled = car · Rust outline = bottleneck</text>';
+ }else{
+  const lim=Math.max(.5,Math.ceil(2*Math.max(...b.y[j].map(Math.abs)))/2);
+  const X=i=>60+34*i,Y=v=>135-79*v/lim;
+  for(const v of [-lim,0,lim])svg+='<path d="M51 '+Y(v)+'H448" stroke="#c4d4ce"/><text x="41" y="'+(Y(v)+5)+'" text-anchor="end">'+v+'</text>';
+  svg+='<polyline points="'+order.map((k,i)=>X(i)+','+Y(b.y[j][k])).join(' ')+'" fill="none" stroke="#79918f" stroke-width="2"/>';
+  order.forEach((k,i)=>{svg+='<circle cx="'+X(i)+'" cy="'+Y(b.y[j][k])+'" r="6" fill="'+(k===b.ref[j]?'#b84425':'#006e6a')+'"/><text x="'+X(i)+'" y="243" text-anchor="middle" font-size="14">'+label(k)+'</text>'});
+  svg+='<text x="55" y="272" font-size="15">Rust dot = B reading available after forecast</text>';
+ }
+ for(const v of [-bound,0,bound])svg+='<path d="M'+V(v)+' 44V232" stroke="'+(v?'#ced6d1':'#51666a')+'"/><text x="'+V(v)+'" y="254" text-anchor="middle">'+v+'</text>';
+ for(let k=0;k<4;k++){
+  const h=68+46*k,a=V(p[m][k]),z=V(y[k]),u=V(p[3][k]);
+  if(ids[k]===b.end[j])svg+='<rect x="491" y="'+(h-21)+'" width="437" height="42" rx="6" fill="#006e6a" opacity=".09"/>';
+  svg+='<text x="508" y="'+(h+6)+'">'+label(ids[k])+'</text><path d="M'+u+' '+(h-13)+'v26" stroke="#51666a" stroke-width="3"/><path d="M'+a+' '+h+'H'+z+'" stroke="#b84425" stroke-width="2"/><circle cx="'+z+'" cy="'+h+'" r="9" fill="#006e6a"/><path d="M'+a+' '+(h-7)+'l7 7 -7 7 -7 -7Z" fill="#b84425" stroke="white"/>';
+ }
+ el('plot').innerHTML=svg+'</g>';
+ el('rows').innerHTML=p.map((v,i)=>'<tr aria-current="'+(m===i)+'"><th>'+data.names[i]+'</th><td>'+(i<9?'Before':'After B')+'</td><td>'+vec(v)+'</td><td>'+vec(y)+'</td><td>'+(v.reduce((s,a,k)=>s+(a-y[k])**2,0)/4).toFixed(5)+'</td></tr>').join('');
+}
+function jump(){el('lead').value=sample().focus;draw()}
+for(const k of ['case','order','seed','sample'])el(k).onchange=jump;
+el('lead').oninput=el('model').onchange=el('group').onchange=draw;
+el('toggle').onclick=()=>{el('model').value=+el('model').value===0?6:0;draw()};
+for(const k of ['failure','success'])el(k).onclick=()=>{el('sample').value=k==='failure'?6:7;el('model').value=0;el('group').value=2;jump()};
+el('group').value=0;jump();
+</script></body></html>

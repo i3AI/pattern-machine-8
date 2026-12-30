@@ -1,0 +1,95 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>066 · Calibrating through movement</title><style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.controls{align-items:end;gap:12px}.controls label{min-width:110px;flex:1}.controls select{width:100%;padding-inline:6px}
+.controls .wide{min-width:168px}
+#input{overflow-wrap:anywhere;font:14px/1.6 var(--mono)}
+#chart{max-width:820px;margin:auto}
+#examples tr[aria-current=true]{background:var(--pale);font-weight:600}
+@media(max-width:800px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#loop">Mechanism</a><a href="#findings">Results</a><a href="#inspect">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 066 · 29 December 2026</div>
+<h1>Can ordinary movement keep a sensor calibrated?</h1>
+<div class="verdict partly">Partly held · recovery takes time</div>
+<p class="lead">The controller learned from the change in a reading after it moved. That kept its original reader useful across both sizes and both kinds of motion. The first movements after a sensor rotation were often worse than doing nothing. The motors themselves stayed stable.</p>
+<div class="pair"><figure>$thumb<figcaption>Mean cost per component over all 2,048 ticks with the rotated sensor. Lower is better. Whiskers show descriptive 95% intervals over 16 seeds. Direct wins both small worlds and loses both larger ones to Difference.</figcaption></figure>
+<figure>$trace<figcaption>Mean cost in 64-tick windows. Each vertical step doubles cost. The two peaks mark a change in the sensors and their return. Joint eventually has the lowest cost in this example. Its early errors are expensive.</figcaption></figure></div></div>
+<section id="loop"><div class="kicker">01 / Mechanism</div><h2>A movement leaves a trace in the next reading</h2>
+<p>Imagine steering with a camera that turns sideways. In <a href="../065/report.html">065</a> the controller could briefly push and undo the motion to see what changed. Here the push counts. The world also keeps moving. Can the controller use these imperfect observations to learn how its camera now responds?</p>
+<figure class="arch"><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 280" role="img" aria-label="A reading projected onto estimated motor responses feeds a fixed reader. A goal and the reader's estimate drive the next movement. Each sensor transition updates the lower fit.">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#8ce4d5"/></marker></defs>
+<g fill="#204551" stroke="#8ce4d5"><rect x="10" y="40" width="136" height="62" rx="7"/><rect x="192" y="40" width="176" height="62" rx="7" fill="#006e6a"/><rect x="414" y="40" width="140" height="62" rx="7"/><rect x="600" y="40" width="145" height="62" rx="7" fill="#784933"/><rect x="792" y="40" width="156" height="62" rx="7"/><rect x="192" y="175" width="362" height="64" rx="7" fill="#006e6a"/></g>
+<g fill="white" font-family="Arial,sans-serif" font-size="17" text-anchor="middle">
+<text x="78" y="77">Reading</text><text x="280" y="65">Estimate motor</text><text x="280" y="86">coordinates</text><text x="484" y="65">Original</text><text x="484" y="86">reader</text>
+<text x="672" y="65">Move toward</text><text x="672" y="86">the request</text><text x="870" y="65">World moves</text><text x="870" y="86">too</text>
+<text x="373" y="201">Fit each change in the reading</text><text x="373" y="223">from the movement that preceded it</text>
+<g fill="#8ce4d5" font-size="15"><text x="671" y="193">Command</text><text x="712" y="255">Next reading</text><text x="120" y="147">Old reading</text><text x="352" y="142">New projection</text></g></g>
+<g stroke="#8ce4d5" stroke-width="2" fill="none" marker-end="url(#arrow)"><path d="M146 71H192"/><path d="M368 71H414"/><path d="M554 71H600"/><path d="M745 71H792"/><path d="M870 40V12H78V40"/>
+<path d="M78 102V203H192"/><path d="M672 102V172H585V195H554"/><path d="M870 102V229H554"/><path d="M280 175V102"/></g></svg></div>
+<figcaption>Schematic of Difference during control. The lower unit updates after 32 transitions. The panel reader above it keeps its practice weights throughout control.</figcaption></figure>
+<p><b>What the two units learn.</b> Each fits a linear prediction from its recent experience. The lower unit learns a row of sensory effects for each motor. Projecting the current sensor vector onto these rows gives the upper unit an estimate in motor coordinates. The upper unit learns to predict a second display, called the panel, from those estimates. Its prediction error relative to the requested panel drives the motors.</p>
+<p><b>Three accounts of the next reading.</b> Direct predicts the next reading from the command alone. Difference predicts how much the reading will change. Joint uses the command, two readings and the preceding command to predict the next reading. All three use only the current command coefficients for the projection.</p>
+<details><summary>What the world supplies and what each comparison costs</summary>
+<p>The d motors drive d hidden coordinates. Drift keeps .90 of the last state. Ring combines 1.45 times the last state with −.72 times the preceding state, producing oscillation. Both add the command and independent Gaussian noise of standard deviation .20. The sensor and panel independently rotate the state and add noise of standard deviation .04. At tick 1536 the sensor turns 90° in each of several hidden planes. At 3584 it returns. The controller receives no change signal.</p>
+<p>During 1,024 practice ticks all methods receive the same independent ±.4 commands and panel labels. The lower fit learns from successive readings throughout. The original panel reader stops learning at tick 1024 and never sees the panel again. The request changes every 32 ticks to an independent vector of ±.7 values. Apply the transpose of the reader to the requested minus predicted panel, clip each component to ±1 and multiply by .45. The three Noise versions add ±.18 per motor. Known gets the true sensor map, Hold freezes Joint at the end of practice and Idle predicts zero and does nothing during control.</p>
+<p>Each fit uses a bias, ridge 1 and a retention factor of .9 per 32 samples. With p inputs and d outputs it stores (p+1)(p+1+2d) numbers for statistics and weights plus block storage. Joint uses 4d inputs below, Direct and Difference use d. Each reader uses d. Dense memory grows quadratically and a block solve cubically. Increasing width leaves practice and learning time fixed. The motor addresses, two levels, update clock, calibration period and transpose rule are supplied.</p></details></section>
+<section id="findings"><div class="kicker">02 / Evidence</div><h2>Scale changed which explanation won</h2>
+<p>At four motors a direct association with the next reading had the lowest mean cost among the learning methods. At sixteen motors it lost to Difference in all 16 seeds of each process. In Ring its cost rose to more than twice the cost of idling.</p>
+$main
+<p class="note">Mean cost over the rotated period, including recovery. Each tick costs the mean squared distance of the next panel from the current request plus .05 times mean squared action. Positive differences favor Difference. Intervals resample whole paired seed histories 20,000 times. The settings share random draws within each width.</p>
+<h3>The first 128 ticks can reverse the conclusion</h3>
+<p>In Ring with 16 motors, Difference cost 2.885 immediately after rotation against .788 for Idle. Across the entire rotated interval it cost .483 against .779. In the last 512 ticks Joint did better than Difference, .224 against .268. Over the full interval Joint cost 1.059. A settled score alone would hide that failure.</p>
+<h3>A better estimate can still make a worse controller</h3>
+<p>Every tick we also asked all nine methods to read the very same unseen state. These inputs never affected learning or action. Adding random movement to Difference improved accuracy on this common test in all four settings. In Ring with 16 motors it reduced mean squared error from .293 to .212, while actual cost rose from .483 to .621.</p>
+<details><summary>All nine methods, recovery windows and accuracy checks</summary>
+<p>Cost columns use ticks 1024–1535 before rotation, 1536–1663 immediately, 1536–3583 changed, 3072–3583 settled, 3584–4607 return and 4096–4607 late. Common and late common show squared error per component on independent standard normal states with noisy sensors and noiseless targets. Own uses each controller's actual noisy panel. Map sums squared coefficient error per motor. Common, own and map use the changed period unless marked late. Idle has a zero map.</p>
+$details</details>
+<details><summary>Decision rules and audit</summary>
+<p>For each setting require positive lower bounds for savings over Hold and Idle in changed cost, over Hold on changed common error, over Idle on settled and late cost and over zero prediction on late common error. Known beat Idle on changed and late cost throughout. Both Difference versions qualified. Both Joint versions missed changed cost against Idle in both Ring sizes. Direct missed changed, settled and late cost against Idle in Ring 16. Direct Noise missed changed and late cost there. Joint also failed to beat both simpler methods consistently. Added variation failed the joint accuracy and cost requirement.</p>
+<p>All 64 runs and 294,912 transitions were retained. Independent reconstruction checked trajectories, fitted coefficients, decisions and measurements. The run reproduced with panel feedback absent during control. Intervals are descriptive across 16 paired seeds. Each process uses its own learner. See the <a href="PROTOCOL.md">registered protocol</a> and <a href="summary.json">full measurements</a>.</p></details></section>
+<section id="inspect"><div class="kicker">03 / Replay</div><h2>Hold the input still or follow the controller</h2>
+<p>Start at the first rotated reading, when a movement chosen using the old coordinates can push the world the wrong way. Compare it with tick 3583 after adaptation. The common test gives every method the same input. On its own path a method experiences the consequences of its earlier actions.</p>
+<div class="panel"><div class="controls">
+<label>World<select id="world"></select></label><label>Seed<select id="seed"></select></label>
+<label>Tick<select id="tick"></select></label><label class="wide">Model<select id="method"></select></label>
+<label class="wide">Observation<select id="view"><option value="common">Common test</option><option value="own">Own path</option></select></label>
+</div>
+<p id="focus" class="output" aria-live="polite"></p>
+<div id="chart"></div><p class="note">Panel coordinate along the bottom. Height gives the predicted value (teal dot) and target (rust diamond). The vertical scale adjusts to the selected example.</p>
+<div class="note">Sensor input in channel order</div><p id="input"></p>
+<label>Coordinate to inspect<select id="coord"></select></label>
+<div class="scroll"><table id="examples" class="diagnostic"><thead><tr><th>Method</th><th>Prediction</th><th>Target</th><th>Panel MSE</th><th>Own command</th><th>Own cost</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Prediction and target use the selected panel coordinate. Mean squared error uses the whole panel. The last two columns always refer to the real trajectory. Command uses the same index in motor space, whose axes differ from the panel.</p></div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep the change in the reading as a learning target</h2>
+<p>Ordinary movements provided enough evidence for a fixed reader to recover after an abrupt rotation. Keep Difference without added random action. Joint remains informative as a comparison for settled control. The change in ranking across sizes rules out selecting the architecture on four motors alone.</p>
+<p>The result depends on stable motors, orthogonal sensing, varied requests and an initial random practice period. It establishes neither exact identification of a motor effect nor a general way to discover useful coordinates. The next architectural question is whether these values can support a longer-lived interpretation that helps when evidence is ambiguous.</p></section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><a href="../../README.md">Reproduction</a><a href="../../EVIDENCE.md">Decision record</a></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent), el=k=>document.getElementById(k),v=k=>el(k).value;
+function choices(k,items){el(k).replaceChildren(...items.map((x,i)=>new Option(x,i)))}
+const worlds=Object.keys(D.cases);
+choices('world',worlds.map(k=>k.replace(/(\d+)/,' · $$1')));el('world').value='3';
+choices('seed',Array.from({length:16},(_,i)=>86600+i));choices('tick',D.ticks);el('tick').value=2;
+choices('method',D.models);el('method').value=1;
+function draw(){
+ const k=worlds[+v('world')],r=D.cases[k][+v('seed')],j=+v('tick'),m=+v('method'),t=D.ticks[j],common=v('view')==='common';
+ const p=common?r.common[j]:r.pred[j],y=i=>common?r.target[j]:r.y[j][i],x=common?r.test[j]:r.x[j][m],n=x.length;
+ if(el('coord').options.length!==n)choices('coord',Array.from({length:n},(_,i)=>i+1));
+ const h=+v('coord'),fmt=x=>x.toFixed(4),mse=i=>p[i].reduce((a,b,l)=>a+(b-y(i)[l])**2,0)/n;
+ el('focus').textContent=D.models[m]+' · tick '+t+' · '+(t<1536?'initial sensor':t<3584?'rotated sensor':'restored sensor')+' · panel MSE '+fmt(mse(m));
+ el('input').textContent=x.map(fmt).join('  ·  ');
+ const a=Math.max(1,Math.ceil(Math.max(...p[m].concat(y(m)).map(Math.abs)))),cy=z=>111-z*89/a;
+ let s='<svg viewBox="0 0 660 244" role="img" aria-label="Selected prediction and panel target by coordinate"><g font-size="14" fill="#122e38" text-anchor="middle">';
+ for(const q of [-a,0,a])s+='<path d="M38 '+cy(q)+'H648" stroke="#c6d4d2"/><text x="17" y="'+(cy(q)+5)+'">'+q+'</text>';
+ p[m].forEach((b,i)=>{
+   const u=38+610*(i+.5)/n;
+   if(i===h)s+='<rect x="'+(u-12)+'" width="24" y="7" height="234" rx="5" fill="#f4dec4" fill-opacity=".7"/>';
+   s+='<path d="M'+u+' '+cy(b)+'V'+cy(y(m)[i])+'" stroke="#122e38"/><circle cx="'+u+'" cy="'+cy(b)+'" r="6" fill="#006e6a"/><path transform="translate('+u+' '+cy(y(m)[i])+')" d="M0 -5L5 0L0 5L-5 0Z" fill="#b84425"/><text x="'+u+'" y="232">'+(i+1)+'</text>';
+ });
+ el('chart').innerHTML=s+'</g></svg>';
+ el('examples').tBodies[0].innerHTML=D.models.map((name,i)=>'<tr aria-current="'+(m===i)+'"><th scope="row">'+name+'</th>'+[p[i][h],y(i)[h],mse(i),r.cmd[j][i][h],r.cost[j][i]].map(b=>'<td>'+fmt(b)+'</td>').join('')+'</tr>').join('');
+}
+document.querySelectorAll('select').forEach(e=>e.addEventListener('change',draw));draw();
+</script></body></html>

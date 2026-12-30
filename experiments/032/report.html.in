@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>032 · Which predictions can travel?</title>
+<style>$css
+.not{background:#fae9de;color:#9f351d}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pair figure{margin-bottom:0}
+#rows tr[aria-current=true],#routes tr[aria-current=true]{background:#def0ec;color:var(--teal)}
+.controls label{flex:1;min-width:130px}
+#plot{min-width:760px}
+#reading{margin:18px 0}
+#values{font-size:15px}
+@media(max-width:810px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#design">Design</a><a href="#inspect">Replay</a><a href="#scores">Results</a><a href="#recovery">Recovery</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 032 · 28 December 2026</div>
+<h1>Can a later measurement tell us which prediction route to trust?</h1>
+<div class="verdict not">Routes learned · direct prediction won</div>
+<p class="lead">Checking predictions against the next measurement helped a network choose among four routes. It saved 39.3% of squared error on waves and 33.9% on reservoirs. Learning a direct prediction from the same delayed evidence saved 42.8% and 41.7%. When we shuffled time, the route selector almost always stayed silent.</p>
+<div class="pair"><figure>$thumb<figcaption>Connected streams. Percent saved against predicting zero, using the weaker direction per seed. Whiskers show 95% intervals. Negative bars mean more error.</figcaption></figure>
+<figure>$trace<figcaption>Exploratory replay. Percent saved in 128-tick windows, pooling both directions. The sensor relationship changed at tick zero. Its learned translation and the choice of which translation to use changed at different rates.</figcaption></figure></div></div>
+<section id="design"><div class="kicker">01 / The problem</div><h2>Two accurate links can tell a false story</h2>
+<p>In <a href="../031/report.html">031</a>, two sensors learned to predict one another through an intermediate sensor. We told them which path to use. Here A and C still never appear together, but there are four possible intermediaries. We call them bridges.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 950 375" role="img" aria-label="Four possible routes from A to C. One carries a common cause. Others reverse the signal or connect different causes. Independently explore one route and use the next actual C reading to test it.">
+<defs><marker id="end" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#81e2d3"/></marker></defs>
+<g stroke="#81e2d3" fill="#214751"><rect x="10" y="94" width="172" height="98" rx="8"/><rect x="762" y="94" width="178" height="98" rx="8"/>
+<rect x="302" y="12" width="342" height="52" rx="7" fill="#006e6a"/><rect x="302" y="82" width="342" height="52" rx="7"/><rect x="302" y="152" width="342" height="52" rx="7"/><rect x="302" y="222" width="342" height="52" rx="7"/>
+<rect x="313" y="305" width="327" height="57" rx="7" fill="#6a3d34" stroke="#ffbf93"/></g>
+<g fill="none" stroke="#81e2d3" stroke-width="2" marker-end="url(#end)">
+<path d="M182 118L295 38"/><path d="M182 134L295 108"/><path d="M182 153L295 178"/><path d="M182 169L295 248"/>
+<path d="M645 38L757 118"/><path d="M645 108L757 134"/><path d="M645 178L757 153"/><path d="M645 248L757 169"/>
+<path d="M852 194V334H646" stroke-dasharray="6 5"/><path d="M311 334H96V197"/></g>
+<g fill="white" text-anchor="middle" font-size="19"><text x="96" y="135">Observed A</text><text x="96" y="164">S and P</text><text x="851" y="135">Missing C</text><text x="851" y="164">S and Q</text>
+<text x="473" y="45">Common signal · S to S</text><text x="473" y="115">Reversed signal · S to −S</text><text x="473" y="185">Separate channels · P and Q</text><text x="473" y="255">Switched channel · P to Q</text>
+<text x="476" y="341" fill="#ffbf93">Compare with C on the next tick</text><text x="204" y="320" fill="#81e2d3" font-size="16">Later choices</text><text x="748" y="320" fill="#81e2d3" font-size="16">If C appears</text></g></svg></div>
+<figcaption>Connected case, schematic. Each sensor mixes two signals and private noise using a different rotation. The learner never sees these labels. The positions of the four bridges are randomized. The same prediction problem also runs from C to A.</figcaption></figure>
+<p>Imagine a bridge whose first channel measures P when paired with A and Q when paired with C. The two links can each predict that channel. Sending A’s estimate to C then treats P as evidence for an unrelated Q. Sending the result back can reproduce P and still give C the wrong answer.</p>
+<p>Each tick exposes one endpoint and one bridge. Both directions of this observed edge learn after prediction. To reconstruct the other endpoint, the learner can use only the current source reading and earlier weights. It predicts what a bridge would read, rounds that prediction and translates it again. The actual bridge measurement is withheld from this inference.</p>
+<h3>Three ways to decide</h3>
+<p><strong>Check</strong> explores one random bridge each tick. If the other endpoint appears on the very next tick, compare its measurement with the prediction. Store the last 64 checks for each direction and route. Use the best route only after 16 checks and more than 5% savings against zero. Otherwise predict zero.</p>
+<p><strong>Echo</strong> scores how accurately a round trip reproduces the source. <strong>Link</strong> ranks each route by its weaker individual connection. Both use the same minimum count and threshold as Check. <strong>Direct</strong> learns the destination from the previous source whenever the same delayed evidence appears. It skips the bridges altogether. <strong>Gate direct</strong> withholds that answer if its recent measured savings fail the Check threshold.</p>
+<details><summary>Streams, controls and timing</summary>
+<p>Each seed supplies four independently generated wave or reservoir processes S, D, P and Q from <a href="../030/report.html">030</a>, scaled by 1.35. The three conditions use matching signals, rotations, schedules and noise. The process accelerates after 8,192 ticks, then returns to the initial speed after 16,384. At each change the common and reversed bridges exchange roles. Their learned weights stay in place. Each run has 24,576 ticks.</p>
+<p>Connected gives A the signals S and P, and C the signals S and Q. Independent replaces S at C with D, including that endpoint’s contribution to the two sign bridges. No route shares an endpoint cause. Permuted keeps the connected cause but shuffles all readings together within each speed regime, then applies the real encounter schedule. The physical relationship at a given instant remains intact.</p>
+<p>The split bridge reads P and Q separately. The other bridges have one private Gaussian channel of SD .68 along with their displayed signal. Every sensor adds a third private component of SD .24. After a private random orthogonal rotation, measurement noise of SD .035 and rounding to .30 within ±2.1 give three four-bit channels. In each group of eight ticks all endpoint and bridge pairs occur once in random order. The probe address is drawn independently.</p>
+<p>Each observed edge learns a reciprocal 3 × 3 matrix from zero. Average both directions’ normalized outer-product updates with step .16, using the transpose for the reverse direction. Clip predictions to ±2.1 and weights to ±2. Direct uses two separate directional matrices with the same step. Neither method trains on imputed readings. Predictions and choices precede all updates, including resolution of the previous probe.</p>
+<p>Force removes Check’s 5% threshold once scores exist. Average averages eligible path predictions. Old keeps the original final edge for the destination from tick 8,192 with live choices. Locked holds the selected addresses from that point and continues training their maps. Known receives the correct physical address but has to learn its weights. It stays silent on Independent. Cut always predicts zero. Storing these comparisons costs extra memory outside Check.</p></details></section>
+<section id="inspect"><div class="kicker">02 / Inspect a decision</div><h2>Which bridge did the learner choose?</h2>
+<p>Each example has two different questions. What did the hidden sensor read at that moment? If it appeared a tick later, what did it read then? Only the second answer can affect future choices.</p>
+<div class="panel">
+<div class="controls"><label>Process<select id="world"><option value="Waves">Waves</option><option value="Store">Reservoir</option></select></label><label>Stream<select id="case"><option>Connected</option><option>Independent</option><option>Permuted</option></select></label><label>Seed<select id="seed"></select></label><label>Window<select id="window"></select></label><label>Model<select id="model"></select></label></div>
+<div class="scroll"><svg id="plot" viewBox="0 0 930 264" role="img" aria-label="Check scores for all four bridges and three predicted sensor values compared with the hidden target."></svg></div>
+<label for="sample">Recorded sample in this window</label><input id="sample" type="range" min="0" max="12" value="0" step="1">
+<div class="controls"><button id="back">← Earlier sample</button><button id="next">Next sample →</button><button id="failure">Largest Check loss</button><button id="toggle">Check / Direct</button></div>
+<div class="output" id="reading" aria-live="polite"></div>
+<p class="note">Left, Check’s historical savings against zero. The dotted line marks 5%. Bars stop at ±100% and numbers show actual scores. Right, rust diamonds indicate forecasts and teal circles show the simultaneous hidden measurement. Each row is one rotated sensor channel.</p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Bridge</th><th>Actual role</th><th>Check</th><th>Echo</th><th>Link</th></tr></thead><tbody id="routes"></tbody></table></div>
+<p id="values"></p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Model</th><th>Forecast</th><th>Hidden target</th><th>Hidden MSE</th><th>Next MSE</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">The first 12 samples step through a window. Sample 13 shows the greatest excess squared error of Check over Cut in the entire window. Each MSE averages three channel errors. A dash means no eligible observation or score. Actual roles are for interpretation only. “After” windows cover ticks 128–1,023 following a switch.</p></div></section>
+<section id="scores"><div class="kicker">03 / Registered tests</div><h2>The next reading taught more than a route choice</h2>
+<p>Check improved both directions in all 40 connected lifetimes. Compared with zero, it saved 39.3% of hidden-reading error on waves and 33.9% on reservoirs. Echo added 47.8% and 51.8% error. Measuring individual connections also failed. A convincing round trip was weak evidence for what was actually missing.</p>
+<p>Direct did better than Check by 3.5 points on waves and 7.9 on reservoirs. It also predicted the next measured sample more accurately. Check’s savings there were 30.1% and 16.5%, versus 35.5% and 23.9% for Direct. Even with a separate gate, the direct learner beat Check on reconstruction in both processes.</p>
+$verdict
+<p class="note">Each row summarizes Check. Wins count positive reconstruction savings in both directions. Intervals are descriptive. “Used route” counts decisions to issue a relay prediction, including those that happened to equal zero.</p>
+<h3>Silence can mean two different things</h3>
+<p>When the endpoints were independent, Check used a route on 6.6% of wave ticks and 10.4% of reservoir ticks. The latter missed the 10% limit. It added about 0.3% error in each. Gate direct issued answers on 18.0% and 25.2% of ticks. The lower rate of unsupported choices did not give Check lower squared error than Gate direct.</p>
+<p>Shuffling time left a real simultaneous relationship. Known still saved 41.8% and 41.3%. Check used a route on less than 0.4% of ticks and lost its advantage. The learner needed an informative later measurement to discover the route. Its silence alone cannot establish that the sensors are unrelated.</p>
+<details><summary>Decision thresholds and paired differences</summary>
+<p>Within each seed and direction divide summed squared error by the squared magnitude of the target. Savings equal one minus this ratio. Use the lower saving across directions, then average seeds equally. “Next” includes only transitions to the opposite endpoint, assigned to the window of the forecast. Seed intervals are the 2.5th and 97.5th percentiles of 20,000 paired resamples of whole seeds. There is no correction for multiple comparisons.</p>
+<p>Require 15% overall savings and 16 wins on Connected, 20% savings and 75% correct routing late in every regime, positive next-reading savings and positive lower bounds against Echo, Link, Average and both direct predictors. Require a win over Locked at high speed by the same interval test. Old must save 15% late on return and trail Check by at most five points. On Independent allow 10% route use and 3% extra error. On Permuted require 20% Known savings and a ten-point loss from shuffling for evidence of temporal dependence.</p>
+<p>All differences compare whole-stream reconstruction except Fast Locked and Final Old, which use those windows. Timing loss compares Connected with Permuted for Check.</p>$contrasts</details>
+<details><summary>Reconstruction savings in every window</summary><p>Initial, Fast and Final cover the last 2,048 ticks of each regime. Change and Return cover the first 128 after each switch. Edge measures the actual observed pairs, pooling both directions against zero. Transitions count next-tick checks of the opposite endpoint.</p>$stats</details>
+<details><summary>Every method and direction</summary><p>MSE is squared error per coordinate averaged equally over directions and seeds. The two savings columns A→C and C→A use the simultaneous hidden target. The weaker-direction columns take the minimum per seed.</p>$metrics</details>
+<details><summary>Route selection and abstention</summary><p>Correct means the chosen address currently carries the shared signal. Abstentions count as misses on Connected and Permuted. No route is valid on Independent. A correct address can still have outdated weights.</p>$activity</details>
+<details><summary>Search, communication and audit</summary>
+<p>Check inspects four route scores and explores one uniformly random address per tick. It stores 72 weights, or 576 bytes, plus 8 × 64 pairs of squared losses and target powers, or 8 KiB at double precision. Add counters, rolling sums, seen flags and one pending probe. Direct needs 18 weights, or 144 bytes, and one pending source. Gate direct adds 2 KiB of history. The original-reader control stores 72 additional weights. These logical costs exclude evaluator logs and other comparisons.</p>
+<p>Each observed training pair supplies two 12-bit readings. One relay query uses two 12-bit transmissions and 18 weighted terms. Check can reuse a probe when it chooses that route. The last column counts only query payload, on top of the training pair. Direct can send the source in one 12-bit transmission to a destination reader and use nine weighted terms. Addresses, score bookkeeping and control traffic are excluded. Echo needs a second trip for a probe. Average can use all four routes.</p>
+$traffic
+<p>Probed counts eligible explorations. Checked counts those with an observed destination next tick. Reused and Additional distinguish Check choices matching or differing from the current probe. The evaluation code computes all methods together, so physical execution includes more operations.</p>
+<p>All 120 runs regenerated. A separate matrix implementation reconstructed each tick, including the frozen weights, reverse path, delayed forecasts and probes. Predictions differed from archived single-precision values by less than 0.00000006. We independently checked masks, score histories, switches and paired summaries. For seed 83200 in every condition we removed the privileged address and perturbed future observations and the current bridge. No earlier forecast changed. No run was discarded.</p></details></section>
+<section id="recovery"><div class="kicker">04 / Exploratory replay</div><h2>The map changed before the selector caught up</h2>
+<p>In the first 128 ticks after each switch, the physically correct route made about 66% more error than zero. Its learned map still reversed the signal. The previous route retained its useful mapping for a short time. As both maps adapted, the selector continued using the old address and started making large errors.</p>
+<p>In a separate replay, the new route first became consistently useful in the window beginning at tick 128 after the switch, by the median across seeds. Consistent selection took 896–1,024 ticks among runs that recovered. In six reservoir runs at the speed increase and two on return, Check never met the sustained selection criterion during the first 2,048 ticks.</p>
+$latency
+<p class="note">The first three savings columns pool both directions within seed for the first 128 ticks. Alignment is the cosine between the new route predictions and targets over that window. Negative means they tend to point in opposite directions. Recovery times are median starts of three consecutive 128-tick windows with positive new-route savings or at least 75% correct selections, respectively. Misses are excluded from these medians. Physical addresses were supplied to this diagnostic only and to Known.</p>
+<p>Late on return, the original reader saved 42.7% on waves and 39.2% on reservoirs. At high speed it had added 137.2% and 107.3% error. A return to good performance can conceal a long period of lost capability.</p></section>
+<section><div class="kicker">05 / Decision</div><h2>Keep the measured consequence. Leave the route search.</h2>
+<p>The learner selected useful paths without being told which bridge was valid. We still supplied the candidate set, synchronization and the one-tick interval for checking. At this scale direct learning was cheaper and more accurate. We have no evidence that tuning route scores would give a general architecture.</p>
+<aside>Next, ask whether several learners can discover an unannounced change they share and use it to correct a different learner before it sees another outcome. A common state should transfer across different signals and stay quiet when only one sensor changes.</aside>
+<p><a href="PROTOCOL.md">Protocol and diagnosis</a> · <a href="../../README.md">Reproduction</a> · <a href="../../EVIDENCE.md">Decisions</a></p></section></main>
+<footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../../index.html#goal">Progress toward the goal</a><span>Pattern Machine 8 · 032</span></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const el=k=>document.getElementById(k),data=JSON.parse(el('data').textContent);
+const condition=()=>el('world').value+' '+el('case').value;
+const run=()=>data.records[condition()][el('seed').value][el('window').value];
+const vec=x=>x.map(v=>v.toFixed(3)).join(', ');
+const mse=(x,y)=>x.reduce((a,b,i)=>a+(b-y[i])**2,0)/3;
+const mark=k=>k<0?'none':String(k+1);
+const pct=z=>z===null?'—':(100*z).toFixed(1)+'%';
+for(const s of Object.keys(data.records['Waves Connected']))el('seed').add(new Option(s,s));
+for(const w of ['Initial','Change','After change','Fast','Return','After return','Final'])el('window').add(new Option(w,w));
+data.names.forEach((m,j)=>el('model').add(new Option(m,j)));
+function draw(){
+ const i=+el('sample').value,m=+el('model').value,r=run()[i],p=r.pred[m],y=r.target;
+ const from=r.side?'C':'A',to=r.side?'A':'C';
+ const roles=el('case').value==='Independent'?['Disjoint','Disjoint, reversed','Split','Switched']:['Common','Reversed','Split','Switched'];
+ let g='<rect width="930" height="264" rx="8" fill="#f1f5f3"/><g font-family="Arial,Helvetica,sans-serif" font-size="16" fill="#122e38">';
+ g+='<text x="18" y="30" font-size="19" font-weight="bold">Check · prior savings</text><text x="468" y="30" font-size="19" font-weight="bold">'+data.names[m]+' · predicting '+to+'</text>';
+ g+='<path d="M205 52V228 M450 15V248" stroke="#b5c6bf"/><path d="M212 52V228" stroke="#006e6a" stroke-dasharray="3 3"/>';
+ for(let j=0;j<4;j++){
+  const t=68+46*j,z=r.scores[j],u=140*Math.max(-1,Math.min(1,z||0));
+  g+='<text x="20" y="'+(t+6)+'">B'+(j+1)+'</text><rect x="'+(205+Math.min(0,u))+'" y="'+(t-10)+'" width="'+Math.abs(u)+'" height="20" fill="'+(j===r.sel[0]?'#006e6a':u<0?'#b84425':'#6c8493')+'"/><text x="432" y="'+(t+6)+'" text-anchor="end">'+pct(z)+'</text>';
+ }
+ g+='<text x="18" y="250">Selected bridge · '+mark(r.sel[0])+'</text>';
+ const X=v=>711+86*v;
+ for(const v of [-2,-1,0,1,2])g+='<path d="M'+X(v)+' 52V228" stroke="'+(v===0?'#597483':'#c5d2cd')+'"/><text x="'+X(v)+'" y="250" text-anchor="middle">'+v+'</text>';
+ for(let j=0;j<3;j++){
+  const t=78+60*j;
+  g+='<text x="468" y="'+(t+6)+'">Axis '+(j+1)+'</text><path d="M'+X(y[j])+' '+t+'H'+X(p[j])+'" stroke="#b84425" stroke-width="2.5"/><circle cx="'+X(y[j])+'" cy="'+t+'" r="10" fill="#006e6a"/><path transform="translate('+X(p[j])+' '+t+')" d="M0 -8L8 0L0 8L-8 0Z" fill="#b84425" stroke="white"/>';
+ }
+ el('plot').innerHTML=g+'</g>';
+ el('back').disabled=i===0;el('next').disabled=i>=11;
+ el('reading').textContent='Sample '+(i+1)+' · Tick '+r.t+' · '+from+' input '+vec(r.x)+' · '+to+' hidden '+vec(y)+' · '+to+' next '+(r.next?vec(r.next):'unobserved');
+ el('routes').innerHTML=r.roles.map((role,j)=>'<tr aria-current="'+(j===r.sel[0])+'"><th scope="row">B'+(j+1)+'</th><td>'+roles[role]+'</td>'+[0,1,2].map(h=>'<td>'+pct(r.scores[4*h+j])+(r.sel[h]===j?' ✓':'')+'</td>').join('')+'</tr>').join('');
+ el('values').textContent='Check marks show the selected routes. Exploration address · '+(r.probe+1)+' · Valid address · '+mark(r.known)+' · Gate direct score · '+pct(r.scores[12]);
+ el('rows').innerHTML=data.names.map((v,j)=>'<tr aria-current="'+(j===m)+'"><th scope="row">'+v+'</th><td>'+vec(r.pred[j])+'</td><td>'+vec(y)+'</td><td>'+mse(r.pred[j],y).toFixed(4)+'</td><td>'+(r.next?mse(r.pred[j],r.next).toFixed(4):'—')+'</td></tr>').join('');
+}
+document.querySelectorAll('select').forEach(s=>s.onchange=draw);
+el('sample').oninput=draw;
+function move(i){el('sample').value=i;draw()}
+el('back').onclick=()=>move(+el('sample').value-1);
+el('next').onclick=()=>move(+el('sample').value+1);
+el('failure').onclick=()=>{el('model').value=0;move(12)};
+el('toggle').onclick=()=>{el('model').value=+el('model').value===0?5:0;draw()};
+el('window').value='After change';el('sample').value=4;draw();
+</script></body></html>

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>022 · A stable scale for changing messages</title><style>$css
+.pair{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:32px}
+@media(max-width:860px){.pair{grid-template-columns:1fr;gap:0}}
+.panel label{flex:1 1 auto}.panel button{align-self:end}#plot{min-width:735px}
+#inputs{font:13px/1.6 var(--mono);overflow-wrap:anywhere}#history{font-size:13px}
+#rows tr:nth-child(2){background:#e6f0ee;color:#006e6a;font-weight:bold}
+#rows tr:first-child{color:inherit;font-weight:normal}
+#rows tr[aria-current=true] th:before{content:"● ";color:#b84425}
+#rows tr[aria-current=true]{outline:2px solid #b84425;outline-offset:-2px}
+.controls label.full{flex-basis:100%}.controls input{margin:0}
+</style></head><body>
+<header><a href="../../index.html#experiments" class="brand">← Pattern Machine 8</a><nav><a href="#setup">Design</a><a href="#inspect">Replay</a><a href="#tests">Results</a><a href="#limits">Limits</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 022 · 28 December 2026</div>
+<h1>Can a sender keep its messages stable without hiding a real change?</h1>
+<div class="verdict partly">Passed on motion · missed on pitch</div>
+<p class="lead">Keeping the sender’s weights at a consistent strength preserved changes in real amplitude for motion-trained readers. Normalizing the messages themselves made quiet inputs sound too loud. With pitch training, the earliest reader had learned too little to meet the same test.</p>
+<div class="pair"><figure>$thumb<figcaption>Measured response to the true signal, averaged across 20 seeds. Bars show the last two blocks of each regime. Values above 1 amplify the signal. Values below 1 attenuate it.</figcaption></figure>
+<div><h3>Why an old reader matters</h3>
+<p>Two units can stay accurate together while gradually changing the meaning of their messages. Last time, an older copy of the upper unit often failed when given new messages. Here we kept three copies and asked whether they could follow the sender through changes in the world and a change in its sensors.</p>
+<p>On loud transfer, the earliest reader saved <strong>54.2%</strong> of error after training on motion and <strong>20.7%</strong> after training on pitch. The live pairs saved 94.0% and 92.4% respectively. Similar final accuracy can hide very different histories.</p></div></div></div>
+<section id="setup"><div class="kicker">01 / Architecture</div><h2>What should stay constant?</h2>
+<p>One unit learns how much of each of six readings to send. A second combines the six most recent messages to predict a measured response. Either unit can reverse the sign. Both learn their choices from noisy cues and the eventual response. The lower unit never sees a correct intermediate answer.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 970 300" role="img" aria-label="The lower operation regulates gain locally. Messages reach the live reader and three earlier copies. Only the live reader returns delayed evidence.">
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="#81e2d3"/></marker><marker id="b" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="#ffbc93"/></marker></defs>
+<g fill="#1f454f" stroke="#81e2d3"><rect x="143" y="50" width="196" height="97" rx="8"/><rect x="385" y="50" width="147" height="97" rx="8" fill="#006e6a"/><rect x="666" y="50" width="166" height="97" rx="8"/><rect x="666" y="188" width="278" height="81" rx="8" stroke-dasharray="5 4"/></g>
+<g stroke-width="2.4" fill="none" stroke="#81e2d3" marker-end="url(#a)"><path d="M12 97H139"/><path d="M340 97H381"/><path d="M533 97H662"/><path d="M833 97H947"/><path d="M601 98V228H662"/></g>
+<g fill="none" stroke="#ffbc93" stroke-width="2.4" marker-end="url(#b)"><path d="M915 147V164H749V150"/><path d="M681 149V173H240V150"/></g>
+<g fill="white" font-size="18" text-anchor="middle"><text x="74" y="84">6 readings</text>
+<text x="240" y="31" fill="#81e2d3">LOWER CUE</text><text x="749" y="31" fill="#81e2d3">UPPER CUE</text>
+<text x="240" y="86">Learn 6 weights</text><text x="240" y="117">Weighted sum</text>
+<text x="458" y="86">Apply gain</text><text x="458" y="117">Round to 6 bits</text>
+<text x="599" y="64">6 recent</text><text x="599" y="85">messages</text>
+<text x="749" y="86">Learn 6 weights</text><text x="749" y="117">Weighted sum</text><text x="892" y="84">Forecast</text>
+<text x="903" y="138" fill="#ffbc93">Outcome</text>
+<text x="805" y="219">Earlier readers</text><text x="805" y="248">After blocks 6, 12 and 20</text>
+<text x="347" y="204" fill="#ffbc93">Only the live reader returns delayed outcomes</text>
+<text x="347" y="232" fill="#ffbc93">weighted by its actual use of each message</text></g></svg></div>
+<figcaption>Schematic. The copies are frozen checkpoints for evaluation. All hear the same stream, and none can influence learning.</figcaption></figure>
+<p><strong>Weight</strong> fixes the typical length of the six-weight vector. It leaves the incoming values free to grow and shrink. <strong>Matched</strong> adjusts gain until the new and old transformations have equal output strength on exactly the same inputs. <strong>Activity</strong> fixes the strength of the output itself. <strong>Free</strong> continues learning without correction. <strong>Freeze</strong> stops changing the lower unit after block 12.</p>
+<h3>Two kinds of change in one lifetime</h3>
+<p>Each block has 1,024 groups. Start at unit amplitude for 12 blocks. Increase to 1.75 for four blocks, then lower to .55 for four. In block 21 restore amplitude 1 and change the sensor that encodes one of the two votes behind the lower choice. Keep the new encoding through block 32, with a second jump to 1.75 in block 29. The learner gets no change flag.</p>
+<p>Finally, apply the learned rules to the other kind of content without updates. Transfer swaps synthetic pitch offsets for movement vectors or vice versa. It uses unseen cue combinations at both levels and replays identical content and noise at two physical amplitudes.</p>
+<details><summary>Learning rule, assumptions and costs</summary>
+<p>Pitch offsets are uniform from −√3 to √3. Motion vectors have length √2 and random directions. Each level observes an independent orthogonal mixture of six signs with .10 noise, rounded to six bits. The signs multiply to +1 during learning and −1 on transfer. Let a and b be the products of the first pair and next pair of signs. A fixed random pair of slots receives weights (a+b)/2 and (a−b)/2. All others have zero weight. The sensor change exchanges signs 3 and 5 before lower mixing. The underlying votes stay fixed. Content and outcome noise standard deviations are .04 and .08.</p>
+<p>Both levels start with uniform weights. Six input–teaching products averaged across coordinates train a two-dimensional predictive projection of linear and quadratic cue features. Each refit aligns it to an initial basis and fits six weights by ridge regression. The upper unit observes the outcome one group later. It sends back a sum over six outcomes weighted by how each used the lower message. The sum is normalized by the block root mean square and quantized. Only complete returns enter the lower fit. Each block’s last five groups lack one or more outcomes. The first upper fit drops five incomplete windows. Both levels refit together on up to four completed blocks.</p>
+<p>For Weight, divide 1/√6 by the root mean square length of the new weight vectors. This assumes isotropic readings of unit variance. For Activity use the root mean square of the new weighted sums in the denominator. Matched also uses that denominator, with the old transformation’s root mean square in the numerator. All use the just-completed block before rounding. Fold the gain into the new reader weights. The old outputs can be accumulated as they are produced. Here we recompute them from the issued weights for Matched. Weight reevaluates 1,024 cue maps and 6,144 squared weights per refit. Matched and Activity also recompute weighted sums on the local observations. No earlier reader is needed to set the gain.</p>
+<p>The link still carries six bits per coordinate per group and a six-bit return per eligible coordinate. The two local cue codes use 24 bits and two six-product returns use 72 bits combined. Two fit buffers take about 830 KiB for scalar and 1.25 MiB for vector inputs, plus temporary arrays, the current block and 180 doubles per level for the active map and alignment reference. Evaluation needs only 99 doubles per frozen map. The simulator copies full upper states for convenience. Clocks, segmentation, candidate slots, feature family and common cue meanings across streams are supplied. No natural audio, images or learned timing are involved.</p></details></section>
+<section id="inspect"><div class="kicker">02 / Replay</div><h2>Watch four readers through a change</h2>
+<p>The plot follows one seed. Each line starts when its reader becomes available. Move the slider to inspect an input window, change the reader to compare all five policies or jump to a failure.</p>
+<div class="panel">
+<div class="controls"><label>Train<select id="teacher"><option>motion</option><option>pitch</option></select></label>
+<label>Seed<select id="seed"></select></label><label>Plot policy<select id="policy"></select></label>
+<label>Reader for table<select id="reader"></select></label>
+<label class="full">Block or transfer test <output id="phase"></output><input id="block" type="range" min="1" max="34" value="21"></label></div>
+<div class="scroll"><svg id="plot" viewBox="0 0 900 340" role="img" aria-label="Forecast savings by block and reader age, with transfer scores at right"></svg></div>
+<p class="note">Savings against a zero forecast. The scale adjusts to show losses. T1 and T2 are transfer at ×1 and ×1.75. They share the same frozen training endpoint.</p>
+<div class="controls"><label>Forecast<select id="sample"><option value="0">First scored</option><option value="1">Largest live Weight loss vs zero</option><option value="2">Identical readings, two causes</option></select></label>
+<button id="failure" type="button">Early reader failure</button><button id="swap" type="button">Cue change</button></div>
+<div class="output" id="reading" aria-live="polite"></div>
+<div class="scroll"><table id="history"><thead><tr><th>Group age</th><th>Slot 1</th><th>Slot 2</th><th>Slot 3</th><th>Slot 4</th><th>Slot 5</th><th>Slot 6</th></tr></thead><tbody id="grid"></tbody></table></div>
+<details><summary>Raw cues</summary><p id="inputs"></p></details>
+<div class="scroll"><table><thead><tr><th>Policy</th><th>Forecast</th><th>Squared error</th><th id="alt">Block savings</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">Age 0 is the current group. Each cell is a scalar or a pair of coordinates. Error is averaged over coordinates. The outlined row follows the graph. Baseline predicts zero. Informed sees the true rule and applies it to noisy content. The plotted generations share a task. Each policy has its own saved readers.</p></div></section>
+<section id="tests"><div class="kicker">03 / Registered evidence</div><h2>Recovery takes time</h2>
+<p>After the cue changed, live Weight savings fell to 2.4% on pitch and 2.2% on motion in block 21. The next block recovered to 52.9% and 56.7%. By blocks 27–28 they reached 90.9% and 93.2%. Freezing the lower unit left only 18.4% and 23.0% in those same blocks. The upper reader alone could not compensate.</p>
+<div class="score"><div><span class="tag">Motion training · Weight</span><strong>20 of 20</strong>All four readers beat zero on loud pitch transfer in every seed.</div><div><span class="tag">Pitch training · Weight</span><strong>16 of 20</strong>The four readers jointly cleared zero in 16 seeds. The earliest reader missed the 30% mean threshold.</div></div>
+<h3>Did the old reader preserve amplitude?</h3>
+<p>For the reader saved after block 12 on motion, Weight tracked a loud signal with slope .92 and a quiet one with slope .92. Activity gave .52 and 1.67. The listener underpredicted the loud signal and overpredicted the quiet one. On pitch, Weight gave .71 and .72. Preserving a consistent slope still left that reader underconfident.</p>
+<p>Average each seed equally. Savings are one minus total squared forecast error divided by total squared measured response. The zero predictor is the population mean without cues. Slope is the inner product of forecast and noiseless response divided by the latter’s squared norm. We drop the first five forecasts of each block for scoring while preserving actual history during learning.</p>
+<details open><summary>Decision by training stream</summary>
+$checks
+<p>For each policy we required ≥65% live and ≥30% savings for each available earlier reader in each settled window and both transfers. At least 16 seeds must beat zero with all readers on loud transfer. Live and block-12 slopes must stay in .75–1.25 with relative transfer change error below .50. The last column lists seeds missing the joint positivity check.</p>
+<p>Activity, Freeze and Free name the required paired comparisons below. Live pooled savings across blocks 7–32 could trail Free by at most five percentage points. Weight and Matched passed every test with motion training. Neither passed with pitch training.</p></details>
+<details><summary>All savings by policy and generation</summary>
+<p>Loud covers blocks 15–16, quiet 19–20, remapped 27–28 and loud again 31–32. Each test covers 1,019 transfer forecasts. A dash marks a reader that did not yet exist. Informed is repeated as an upper reference. Baseline savings are zero by definition.</p>
+$savings</details>
+<details><summary>Response slopes and transfer change error</summary>
+<p>Compare the change in each forecast on matched transfers with the change in the noiseless response. Divide the root mean square of their difference by the root mean square true change. Smaller is better.</p>
+$slopes</details>
+<details><summary>First blocks and pooled savings</summary>
+<p>Numbered columns show mean live savings in individual blocks. Pooled savings include the entire interval from 7–32, including the sensor disruption. All positive counts seeds with positive savings for every reader on loud transfer.</p>
+$first</details>
+<details><summary>Paired differences with 95% intervals</summary>
+<p>Percentage point differences, with percentile intervals from 20,000 paired resamples of 20 whole seeds (82200–82219). No adjustment across comparisons. The same seeds recur across settings. Against Activity, average the first two settled windows for the reader saved after 12. Against Freeze, compare that reader in blocks 27–28. Against Free, pool blocks 7–32 for the reader saved after 6 and separately for the live pair. The first three lower bounds must exceed zero.</p>
+$contrasts
+<p>Across all 40 archives we regenerated 200 trajectories, checked quantized messages and delayed credit, reconstructed all predictions from stored parameters, verified changes in gain and timing, and repeated scoring. No seeds were excluded.</p></details>
+</section>
+<section id="limits"><div class="kicker">04 / Limits</div><h2>What evidence could tell the causes apart?</h2>
+<p>At the first jump, the physical signal can grow by 75%, or a sensor can amplify the unchanged signal by the same amount before noise. The learner sees the same readings and cues. We changed the outcomes to match the second explanation and replayed the block. <strong>Every live policy issued identical forecasts under both causes.</strong> Later outcomes changed the next fit.</p>
+<p>This is a limit on the available evidence. The sender can measure its own change on common inputs. It cannot identify an upstream change from those inputs alone. A learner that uses outcomes sooner could respond within the block.</p>
+<details><summary>Identical observations, different errors</summary>
+<p>Mean squared error at the first forecast in block 13 whose true source is a new group, averaged over 20 seeds. This forecast can occur in the unscored warmup. Select “Identical readings, two causes” in Replay to see both targets.</p>
+$twins</details>
+<h3>Did the earliest reader ever work?</h3>
+<p><strong>Exploratory.</strong> With Weight, only 6 of 20 pitch readers saved 30% in block 7, their first opportunity. All six also saved at least 30% on loud transfer. On motion, 15 of 20 started there and all 15 finished there. This endpoint comparison cannot establish uninterrupted use.</p>
+<p>Even giving each early pitch reader a multiplier fitted directly on its transfer answers raised mean savings only from 20.7% to 34.4%. Its upper weights had mean absolute cosine .47 with the true rule, compared with .86 on motion. Much of the pitch gap was already present when the reader was saved. The two streams differ in both geometry and number of coordinates, so the cause of the learning gap remains open.</p>
+<details><summary>Scale-only upper bounds and initial readiness</summary>
+<p>First is the block immediately after saving. Transfer is at ×1.75. Upper bound is the most a single nonnegative multiplier can save, fitted and scored on those same answers. It cannot qualify a policy. Cosine uses the reader’s weights on transfer cues. The last columns count first-block successes and how many are also successes on transfer. Readers saved after block 20 face the sensor change on their very first block.</p>
+$diagnosis</details></section>
+<section><div class="kicker">05 / Decision</div><h2>Keep a scale reference for comparison</h2>
+<p>Weight was sufficient in the motion setting. It assumes interchangeable, uncorrelated readings and a known initial scale. Matched also worked there at extra cost. Neither established a general solution. The gain rule changed how quickly the two levels learned together, so differences across policies cannot all be attributed to preserving an existing convention.</p>
+<p>Fixing more gain parameters would leave a larger architectural assumption intact. We supplied the exact groups on which the choices operate. Next, test whether evidence from a slower prediction can help the fast unit discover the groups themselves while both levels are learning. Keep a supplied-clock comparison and count the price of entertaining multiple boundaries.</p>
+</section></main>
+<footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../021/report.html">021 · Two linked choices</a><span>Pattern Machine 8 · 022</span></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const el=k=>document.getElementById(k),data=JSON.parse(el('data').textContent),ages=[0,6,12,20];
+Object.keys(data.records.motion).forEach(s=>el('seed').add(new Option(s,s)));
+data.methods.slice(0,5).forEach((m,j)=>el('policy').add(new Option(m,j,false,j===1)));
+data.readers.forEach((m,j)=>el('reader').add(new Option(m,j,false,j===2)));
+const vec=(x,n=3)=>x.map(v=>v.toFixed(n)).join(', ');
+function plot(run,m,b){
+ const traces=data.readers.map((name,j)=>run.trace.map((v,k)=>k<ages[j]?null:v[m][j]));
+ const min=Math.min(-.25,Math.floor(Math.min(...traces.flat().filter(v=>v!==null))*4)/4);
+ const X=k=>88+23.4*k,Y=v=>92+191*(1-v)/(1-min),colors=['#006e6a','#b84425','#55649b','#826413'];
+ let s=['<g font-size="15" fill="#122e38">'];
+ for(const [i,name] of data.readers.entries()){
+  const x=85+170*i;
+  s.push('<path d="M'+x+' 20h28" stroke="'+colors[i]+'" stroke-width="4"/><text x="'+(x+35)+'" y="25">'+name+'</text>')
+ }
+ for(const [start,end,name,fill] of [[0,11,'Original','#f0f4f1'],[12,15,'Loud','#f8eee7'],[16,19,'Quiet','#ebf1f7'],[20,27,'Remapped','#f0f4f1'],[28,31,'Loud','#f8eee7'],[32,33,'Test','#eeeaf3']]){
+  s.push('<rect x="'+(X(start)-11.7)+'" y="47" width="'+(end-start+1)*23.4+'" height="245" fill="'+fill+'"/><text x="'+X((start+end)/2)+'" y="70" text-anchor="middle">'+name+'</text>');
+ }
+ const ticks=min<-.75?[1,0,min/2,min]:[1,.5,0,min];
+ for(const v of ticks)s.push('<path d="M76 '+Y(v)+'H872" stroke="'+(v===0?'#849395':'#cbd7d1')+'"/><text x="66" y="'+(Y(v)+5)+'" text-anchor="end">'+(v*100).toFixed(0)+'%</text>');
+ s.push('<path d="M'+X(b)+' 78V292" stroke="#122e38" stroke-dasharray="5 4"/>');
+ traces.forEach((t,j)=>{
+  let line='';
+  t.forEach((v,k)=>{
+   if(v===null)return;
+   if(k<32)line+=(k===ages[j]?'M':'L')+X(k)+' '+Y(v);
+   if(k===b||k>=32)s.push('<circle cx="'+X(k)+'" cy="'+Y(v)+'" r="4.5" stroke="white" fill="'+colors[j]+'"/>');
+  });
+  s.push('<path d="'+line+'" fill="none" stroke="'+colors[j]+'" stroke-width="2.5"/>')
+ });
+ for(const i of [0,3,6,9,12,15,18,20,23,26,28,31,32,33])
+  s.push('<text x="'+X(i)+'" y="313" text-anchor="middle">'+(i>31?'T'+(i-31):i+1)+'</text>');
+ el('plot').innerHTML=s.join('')+'</g>';
+}
+function draw(){
+ const d=el('teacher').value,run=data.records[d][el('seed').value],b=+el('block').value-1;
+ const m=+el('policy').value,e=+el('sample').value;
+ [...el('reader').options].forEach((o,j)=>o.disabled=b<ages[j]);
+ if(b<ages[+el('reader').value])el('reader').value=0;
+ const j=+el('reader').value,r=e===2?run.twin:run.items[b][e];
+ const phase=(b<32?'Block '+(b+1)+' · '+d:'Transfer '+(b-31)+' · '+(d==='motion'?'pitch':'motion'))+' · ×'+data.amp[b];
+ el('phase').textContent=phase;
+ plot(run,m,b);
+ el('reading').textContent=phase+' · Group '+r.group+' · '+data.readers[j]+' · Target '+vec(r.target)+(e===2?' · Sensor-only target '+vec(r.alternate):'')+' · '+data.methods[m]+' saved '+(100*run.trace[b][m][j]).toFixed(1)+'% in this block';
+ el('grid').innerHTML=r.x.map((row,i)=>'<tr><th scope="row">'+i+'</th>'+row.map(v=>'<td>'+vec(v,2)+'</td>').join('')+'</tr>').join('');
+ el('inputs').innerHTML='Upper · '+vec(r.hi)+'<br>'+r.lo.map((v,i)=>'Lower age '+i+' · '+vec(v)).join('<br>');
+ el('alt').textContent=e===2?'Sensor-only error':'Block savings';
+ el('rows').innerHTML=data.methods.map((name,k)=>{
+  const p=k<5?r.pred[k][j]:k===5?r.informed:r.target.map(()=>0);
+  const error=y=>(p.reduce((s,v,i)=>s+(v-y[i])**2,0)/p.length).toFixed(4);
+  const extra=e===2?error(r.alternate):((k<6?run.trace[b][k][j]:0)*100).toFixed(1)+'%';
+  return '<tr aria-current="'+(m===k)+'"><th scope="row">'+name+'</th><td>'+vec(p)+'</td><td>'+error(r.target)+'</td><td>'+extra+'</td></tr>'
+ }).join('')
+}
+document.querySelectorAll('select').forEach(o=>o.onchange=()=>{
+ if(el('sample').value==='2')el('block').value=13;
+ draw()
+});
+el('block').oninput=()=>{if(el('sample').value==='2')el('sample').value=0;draw()};
+el('failure').onclick=()=>{
+ el('teacher').value='pitch';el('seed').value='82203';el('policy').value=1;
+ el('block').value=34;el('reader').value=1;el('sample').value=0;draw()
+};
+el('swap').onclick=()=>{el('block').value=21;el('sample').value=1;el('reader').value=0;el('policy').value=1;draw()};
+draw();
+</script></body></html>

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>013 · Spending one observation</title><style>$css
+.held{color:#00524f;background:#e7eeea}.chosen{background:#e7eeea}
+#decisions{min-width:675px}.plot{max-width:590px}#sensors{white-space:pre-wrap}
+.panel p{margin-bottom:8px}.panel label{flex-grow:1}#reading{font-size:15px}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a>
+<nav><a href="#design">Design</a><a href="#replay">Replay</a><a href="#results">Results</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title">
+<div class="kicker">Experiment 013 · 28 December 2026</div>
+<h1>When is a second look worth spending?</h1>
+<div class="verdict held">Held · one check per eight ticks</div>
+<p class="lead">Learning when a second reading would help saved about 5% of joint forecast error and 16–17% for another listener. It beat checking the faintest or most surprising signals on average. When the sensor’s availability changed, simple rules temporarily did better.</p>
+<figure class="plot">$thumb<figcaption>Joint forecast error saved over no checks, averaged over 20 sign runs. Each point covers 128 cycles. The shaded first 256 cycles paid for random exploration. The relationship between a local cue and the sensor’s availability reversed after cycle 1,024.</figcaption></figure>
+</div>
+<section id="design"><h2>A forecast can be wrong for two reasons</h2>
+<p>Suppose you expect a familiar note but hear something different. A second microphone might help if the first one cut out. If the musician really did change the note, another microphone will hear much the same thing. In both cases the first reading can surprise you.</p>
+<p>Experiment 012 showed that substituting a guess for a weak reading can mislead another listener. Here the unit keeps the original reading and has one opportunity to check it in each eight-tick cycle. It must decide immediately whether to spend the check or wait. It cannot return to an earlier tick.</p>
+<figure class="arch" id="architecture"><div class="scroll">
+<svg viewBox="0 0 960 340" role="img" aria-label="Local observations and a slow forecast support a first prediction. One check per cycle may yield a second prediction. Joint observation arrives later and teaches the next request schedule.">
+<g fill="#214a55" stroke="#7bcac3">
+<rect x="16" y="30" width="208" height="75" rx="6"/><rect x="303" y="30" width="226" height="75" rx="6"/>
+<rect x="660" y="30" width="279" height="75" rx="6"/><rect x="16" y="183" width="208" height="74" rx="6"/>
+<rect x="303" y="183" width="226" height="74" rx="6"/><rect x="660" y="183" width="279" height="74" rx="6"/></g>
+<g stroke="#7bcac3" fill="none" stroke-width="2">
+<path d="M224 68H302m-8-6 8 6-8 6M529 68H659m-8-6 8 6-8 6M416 105V182m-6-8 6 8 6-8M224 221H302m-8-6 8 6-8 6M529 221H659m-8-6 8 6-8 6"/></g>
+<g fill="none" stroke="#ffc198" stroke-width="2" stroke-dasharray="6 4"><path d="M800 105V182m-6-8 6 8 6-8M800 257V308H267V129H339V106m-6 8 6-8 6 8"/></g>
+<g font-size="17" font-family="Helvetica,Arial,sans-serif" fill="white" text-anchor="middle">
+<text x="120" y="60">A and B codes</text><text x="120" y="83">Slow forecast</text>
+<text x="416" y="60">Estimate benefit</text><text x="416" y="83">Check or wait?</text>
+<text x="800" y="60">Original predictions</text><text x="800" y="83">Joint listener and B listener</text>
+<text x="120" y="213">Second sensor</text><text x="120" y="236">Fresh B or an echo</text>
+<text x="416" y="213">One 12-bit reply</text><text x="416" y="236">at the chosen tick</text>
+<text x="800" y="213">Updated predictions</text><text x="800" y="236">Same two listeners</text>
+<text x="488" y="150">If checking</text>
+<text x="555" y="297" fill="#ffc198">Later joint observation → reduction in error</text>
+</g></svg></div><figcaption>One-pass decision, schematic. Both predictions are made before the outcome. The joint listener’s improvement teaches the choice. B’s other listener contributes no training signal.</figcaption></figure>
+<h3>What the unit can learn</h3>
+<p>Two senders observe private changes in signs or angles. B sometimes fades. A carries an incidental clue about whether a second sensor will respond with a fresh reading. We deliberately made availability depend on the direction of A’s hidden change, with probabilities of 95% and 5% on opposite sides of a randomly oriented line. The unit sees A’s learned code. It receives neither the direction nor the probabilities.</p>
+<p>The learner estimates the expected reduction in joint error using the last 256 checks. A separate comparison learns where error itself is likely to be high, using every subsequent observation. Both can see the same five numbers. The distinction matters when a very uncertain outcome cannot be improved by looking again.</p>
+</section>
+<section id="replay"><h2>Spend one check</h2>
+<p>Each column is one opportunity in a recorded cycle. The learned policy takes the first score that reaches the value of waiting. If it waits through seven ticks it must check the eighth. Move the slider to compare the consequences for both listeners.</p>
+<div class="panel">
+<div class="controls"><label>World<select id="world"><option value="symbols">Signs</option><option value="angles">Angles</option></select></label>
+<label>Seed<select id="seed"></select></label><label>Cycle<select id="cycle"></select></label>
+<label>Reader<select id="reader"><option value="0">Joint listener</option><option value="1">B listener</option></select></label>
+<button id="miss">Worst transition run</button><button id="jump">Go to check</button></div>
+<div class="scroll"><svg id="decisions" viewBox="0 0 886 204" role="img" aria-label="Learned scores, waiting thresholds and timing decisions for eight opportunities"></svg></div>
+<div class="output" id="reading" aria-live="polite"></div>
+<label>Inspect tick <output id="tick"></output><input id="sample" type="range" min="0" max="7" value="0"></label>
+<p id="sensors"></p><p id="target"></p>
+<div class="scroll"><table id="samples"><thead><tr><th>Policy</th><th>Check tick</th><th>B used now</th><th>Prediction</th><th>Tick MSE</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">Scores use joint squared error units even when inspecting the B listener. Pale green marks the learned check. Columns after that choice show unused scores for diagnosis. The source and outcome are revealed here after selection. Each menu includes ten examples spread across the run plus the worst and best realized checks in the first 256 cycles after the switch.</p>
+</div></section>
+<section id="results"><h2>What did one check buy?</h2>
+<p>The policy improved both forecasts in every lifetime. Relative to no checks, the joint listener saved 4.90% of squared error on signs (95% interval 4.71–5.08%) and 4.71% on angles (4.60–4.83%). The independent B listener saved 16.96% (16.67–17.25%) and 16.23% (15.95–16.55%).</p>
+$overview
+<p class="note">Primary window, cycles 257–2,048. Both listeners use their own no-check error as the denominator. The full-feedback comparison still acts once per cycle but trains on all hypothetical benefits. Every tick uses eight times the budget. Echo only always repeats the original B code.</p>
+<h3>Big surprises often wasted the check</h3>
+$hit
+<p class="note">Share of primary-window requests that received a fresh B measurement and the share that also coincided with a weak reading. Weak means at least one of B’s two relevant readings faded. Fresh measurements add independent noise to the same underlying signal and can occasionally make an estimate worse.</p>
+<p>Disagreement spent about 24% of its checks on genuine clear reversals, compared with 4% for learned benefit. The measurements already supported the change. On signs, just 10.3% of disagreement’s checks found weak signals with fresh evidence available, compared with 56.7% for the learned policy. The predicted-error policy found 40.4%.</p>
+<h3>The cost of learning again</h3>
+$time
+<p class="note">Savings for learned benefit in each window. Asterisks denote subsets of the primary window, with 17,414 clear and 11,357 weak reversal ticks per world. A true reversal flips both signs or rotates the underlying angle by half a turn.</p>
+<p>The policy missed opportunities immediately after the switch. During the next 256 cycles its joint savings on signs were 2.88%, below the 3.70% from predicted error and 3.51% from faintness. Later it saved 5.20%, while a policy with frozen weights saved 0.81%. A useful action rule can become misleading even when the accuracy of the first prediction is unchanged by the switch.</p>
+<details><summary>Paired comparisons and adoption criteria</summary>
+$paired
+<p class="note">Percentage points of additional error saved. Parentheses give paired 95% percentile intervals over 20,000 resamples of 20 whole lifetimes per world. Comparisons use the primary window except frozen, which uses cycles 1,281–2,048. Seeds are shared between worlds.</p>
+<p>All paired lower bounds exceeded zero. The learner retained 94.8% and 94.1% of full-feedback joint gains, above the 65% criterion. Both listeners improved in 20 of 20 lifetimes per world, clearing the 16-run minimum. Neither listener lost more than two points on average during clear reversals. Echoes exactly reproduced passive forecasts. All restricted policies spent exactly one check per cycle.</p>
+</details>
+<details><summary>What was inherited, computed and paid for</summary>
+<p>The first 53,248 origins repeat 012’s calibration. The upper unit forecasts each eight-position cycle from five completed cycles. The joint listener combines this expectation with A and B through the 012 direct readout. A second listener uses only B. All encoders and forecast heads are fixed during this experiment. Each probe runs continuously in B’s coordinate frame with the same encoder and five-reading history, independent Gaussian noise of standard deviation 0.06 and no fade. Unavailable probes return exactly the original code. A reply affects only the current forecasts. The unmodified stream supplies future context.</p>
+<p>The five inputs to the decision rule are A’s two coordinates, B’s mean squared amplitude, the slow forecast’s mean squared amplitude and its mean squared disagreement with the bottom correction in normalized units. A quadratic ridge regression has 21 coefficients including bias. Every 32 cycles it learns from 256 completed requests. The target is the decrease in mean squared error across the two joint coordinates. The first 256 cycles use random timing, followed by 10% random exploration shared across policies.</p>
+<p>To price waiting one more tick, use the mean of the previous 2,048 opportunity scores under the current rule. For each additional tick take the mean of the larger of each past score and the previous waiting value. This assumes the score distribution carries over. Faintness uses negative B energy. Disagreement uses the normalized difference alone. The frozen rule retains its first coefficients and still refreshes the distribution of past opportunities.</p>
+<p>Each eight-tick cycle adds one 12-bit reply, or 1.5 incoming bits per tick, excluding request signaling. Both original codes cost 12 bits per tick each, and the slower forecast and its input history still need communication. Keeping five double-precision quantities at 2,048 opportunities takes 80 KiB before credit, weights and fitting workspace. This saves access to messages at the listener. It does not reduce the upstream sensor computation.</p>
+</details>
+<details><summary>Audit and limitations</summary>
+<p>All 40 runs replayed exactly. We checked the inherited 012 forecasts, all stopping positions, the original two consumers, the echo policy and each learned fit. Hiding all outcomes outside chosen ticks and returning just the chosen observations preserved the learned scores and actions. Perturbing later inputs and outcomes left prior decisions unchanged. A plotting check found a preliminary calculation retained separate tick positions inside 128-cycle windows. We pooled all ticks and independently reconstructed each plotted point. The primary and subgroup calculations were unaffected.</p>
+<p>Both worlds share the synthetic recurrence, trained feature family and the supplied link between a visible cue and a useful action. The second sensor, observation format, cycle length, forecast timing and exploration schedule are supplied. Exact echoes are harmless here. An unreliable or biased second sensor could cause damage.</p>
+</details></section>
+<section id="decision"><h2>Learn the benefit when the action can vary in value</h2>
+<p>Keep this rule as an option when a unit can compare an original forecast with one made after checking. It earned its cost in both synthetic settings, with a temporary loss of advantage after the switch. Surprise alone was a poor guide.</p>
+<p>The larger limitation is the training schedule. The recent experiments all gave lower units time to settle before their listeners learned what the messages meant. Next, test whether senders and listeners can learn together from the start and decide locally when a changing code is worth relying on.</p>
+</section></main><footer><a href="../../index.html#experiments">← All experiments</a><span>Pattern Machine 8 · 013</span></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const el=k=>document.getElementById(k),{runs,names,worst}=JSON.parse(el('data').textContent);
+const vec=x=>'('+x.map(v=>v.toFixed(2)).join(', ')+')';
+const record=()=>runs[el('world').value][el('seed').value];
+for(const s of Object.keys(runs.symbols))el('seed').add(new Option(s,s));
+function refresh(){
+ const r=record(),c=el('cycle').value||0;
+ el('cycle').replaceChildren();
+ r.cycle.forEach((v,i)=>el('cycle').add(new Option((i===10?'Worst check · ':i===11?'Best check · ':'')+v,i)));
+ el('cycle').value=c;jump();
+}
+function jump(){el('sample').value=record().action[+el('cycle').value][0];draw()}
+function draw(){
+ const r=record(),c=+el('cycle').value,t=+el('sample').value,j=+el('reader').value;
+ const a=r.action[c],q=a[0],cx=i=>197+89*i;
+ let svg='<rect x="'+(cx(q)-42)+'" y="5" width="84" height="193" rx="6" fill="#dcefe9"/>';
+ const labels=['Tick','Expected gain','Value of waiting','Decision','Actual change'];
+ labels.forEach((label,i)=>svg+='<text x="8" y="'+(29+39*i)+'" font-size="16" fill="#51666a">'+label+'</text>');
+ const loss=(p,y)=>p.reduce((sum,v,i)=>sum+(v-y[i])**2,0)/2;
+ const benefit=i=>loss(r.before[c][i][0],r.truth[c][i][0])-loss(r.after[c][i][0],r.truth[c][i][0]);
+ for(let i=0;i<8;i++){
+ const v=[i+1,r.score[c][i].toFixed(3),i===7?'Due':r.wait[c][i].toFixed(3),i===q?'Check':i<q?'Wait':'—',i===q?benefit(i).toFixed(3):'—'];
+ v.forEach((label,h)=>svg+='<text x="'+cx(i)+'" y="'+(29+h*39)+'" text-anchor="middle" font-size="16" fill="'+(i===q?'#006e6a':i>q?'#708283':'#122e38')+'" font-weight="'+(i===q?'bold':'normal')+'">'+label+'</text>');
+ }
+ svg+='<rect x="'+(cx(t)-41)+'" y="6" width="82" height="191" rx="6" stroke="#b84425" stroke-width="2" fill="none"/>';
+ el('decisions').innerHTML=svg;
+ el('reading').textContent='Cycle '+r.cycle[c]+' · '+(r.explore[c]?'Random exploration':q===7?'Last available tick':'Threshold reached')+' · tick '+(q+1)+' · '+(r.available[c][q]?'fresh measurement':'echo')+' · joint error '+(benefit(q)===0?'unchanged':(benefit(q)<0?'increased':'decreased')+' by '+Math.abs(benefit(q)).toFixed(3));
+ el('tick').textContent=(t+1)+' of 8 · '+(r.weak[c][t]?'weak':'clear')+(r.reverse[c][t]?' reversal':'');
+ el('sensors').textContent='A '+vec(r.state[c][t].slice(0,2))+' · B '+vec(r.primary[c][t])+' · slow forecast '+vec(r.slow[c][t]);
+ const target=r.truth[c][t][j];
+ el('target').textContent='Next target '+vec(target)+' · Potential reply '+(r.available[c][t]?'fresh':'echo')+' '+vec(r.answer[c][t]);
+ el('rows').innerHTML=names.map((name,k)=>{
+ const check=k===9||a[k]===t,changed=check&&k!==7;
+ const pred=(changed?r.after:r.before)[c][t][j];
+ return '<tr class="'+(k===0?'chosen':'')+'"><th>'+name+'</th><td>'+(k===9?'Every':k===8?'None':a[k]+1)+'</td><td>'+vec((changed?r.answer:r.primary)[c][t])+'</td><td>'+vec(pred)+'</td><td>'+loss(pred,target).toFixed(3)+'</td></tr>';
+ }).join('');
+}
+el('world').onchange=el('seed').onchange=refresh;
+el('cycle').onchange=el('jump').onclick=jump;
+el('reader').onchange=el('sample').oninput=draw;
+el('miss').onclick=()=>{el('seed').value=worst[el('world').value];el('cycle').value=10;refresh()};
+refresh();
+</script></body></html>

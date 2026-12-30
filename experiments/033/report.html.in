@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>033 · A shared change</title><style>$css
+.held{background:#dcf3e9;color:#006e6a}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pair figure{margin-bottom:0}
+.controls label{flex:1;min-width:145px}
+#rows tr[aria-current=true]{background:#def0ec;color:#006e6a}
+#rows td,#donors td{font-family:var(--mono);font-size:13px}
+#reading{font-size:16px}
+#plot{min-width:720px}
+@media(max-width:800px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#design">Design</a><a href="#inspect">Replay</a><a href="#scores">Evidence</a><a href="#limits">Limits</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 033 · 28 December 2026</div>
+<h1>Can one group detect a change in time to help another group’s first prediction?</h1>
+<div class="verdict held">Passed · one common cause</div>
+<p class="lead">Four measured outcomes let a second group correct its predictions before seeing any of its own outcomes. A single learned signal cut first-response error by 97.6% versus local prediction. The groups had never trained together. They shared a clock and one hidden cause. Four sensors making the same mistake could still fool the network.</p>
+<div class="pair"><figure>$thumb<figcaption>Common world, first tick of a switch. Each bar uses the weaker direction per seed. The old reader was frozen before the symbol group joined. Known receives the true modulation weights.</figcaption></figure>
+<figure>$faults<figcaption>All final ticks. The vertical line marks Local error. Inversions change the donors’ readings alone. Separate trains from scratch with independent causes. Both plots show 95% whole-seed intervals.</figcaption></figure></div></div>
+<section id="design"><div class="kicker">01 / Design</div>
+<h2>Learn what a surprise means to someone else</h2>
+<p>A rotating signal and a sequence of symbols have different inputs and different outcomes. A hidden switch changes the relationship between input and outcome in both. A positive surprise for one sensor can mean a negative surprise for another. Can the learners discover how these changes fit together?</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 950 390" role="img" aria-label="Only A and B or B and C train together. At test four A measurements inform a pooled estimate used by C with its own input. B is absent.">
+<defs><marker id="end" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto-start-reverse"><path d="M0 0L6 3L0 6Z" fill="#81e2d3"/></marker></defs>
+<g stroke="#81e2d3" fill="#214751"><rect x="20" y="56" width="230" height="72" rx="8"/><rect x="360" y="56" width="230" height="72" rx="8"/><rect x="700" y="56" width="230" height="72" rx="8"/>
+<rect x="20" y="230" width="218" height="94" rx="8"/><rect x="352" y="230" width="246" height="94" rx="8" fill="#006e6a"/><rect x="712" y="230" width="218" height="94" rx="8"/></g>
+<g stroke="#81e2d3" stroke-width="2.4" fill="none" marker-end="url(#end)"><path d="M258 92H352" marker-start="url(#end)"/><path d="M598 92H692" marker-start="url(#end)"/><path d="M238 276H347"/><path d="M598 276H707"/><path d="M820 196V225"/></g>
+<path d="M20 154H930" stroke="#8bb4b3" stroke-dasharray="4 7"/>
+<g fill="white" font-size="20" text-anchor="middle">
+<text x="135" y="86">A · Phase</text><text x="135" y="112">4 oscillators</text><text x="475" y="86">B · Mixed</text><text x="475" y="112">2 of each kind</text><text x="815" y="86">C · Symbols</text><text x="815" y="112">4 symbol streams</text>
+<text x="129" y="271">A observes</text><text x="129" y="298">four outcomes</text><text x="475" y="271">Estimate one state</text><text x="475" y="298">from four errors</text><text x="821" y="271">C predicts</text><text x="821" y="298">four outcomes</text>
+<g fill="#81e2d3" font-size="17"><text x="820" y="187">C’s own inputs</text><text x="295" y="259">evidence</text><text x="655" y="259">feedback</text></g>
+<g text-anchor="start" font-weight="bold"><text x="20" y="31">Training · one adjacent pair at a time</text><text x="20" y="190">Transfer test · B is absent</text></g>
+<text x="475" y="365" fill="#c4deda" font-size="18">Repeat in reverse with C measured and A predicted. Neither test changes the weights.</text>
+</g></svg></div><figcaption>Schematic. At each tick the schedule selects four senders and four receivers. Each unit learns the same way. The experiment supplies the timing and which units communicate.</figcaption></figure>
+<p>Each unit sees a two-number input. It slowly learns its usual response, called Local. A second pair of weights estimates how strongly the hidden change should affect this input. Call this sensitivity <em>h</em>. Its sign can differ from one unit to the next.</p>
+<ol><li><strong>Measure.</strong> A sender subtracts Local from its outcome to get an error <em>r</em>. It sends <em>h r</em> and <em>h²</em>. The second number gives little influence to a reading that barely responds to the change.</li>
+<li><strong>Combine.</strong> Sum the first numbers and divide by 0.25 plus the sum of the second numbers. Clip the result to ±2. This single estimate goes back to all four receivers.</li>
+<li><strong>Predict and learn.</strong> Each receiver adds the estimate times its own sensitivity to Local. After the outcome arrives, its error trains the same weights it will use as a sender. No learner gets a correct answer for the shared state.</li></ol>
+<p>The relay comparison from <a href="../031/report.html">031</a> takes a different path. It predicts what B’s evidence would look like, then translates that prediction for the destination. Here the question is whether a single shared estimate improves over that route.</p>
+<details><summary>Generator, learning rules and budgets</summary>
+<p>Each of 20 seeds supplies two matched lifetimes of 12,288 ticks. Phase inputs are cosine and sine with periods of 7–23 ticks and Gaussian phase jitter of SD .08. The four symbols map uniformly to the signed coordinate axes. Each outcome is the dot product of the input with <em>b + z v</em>, plus noise of SD .06. Each unit has private random orientations for <em>b</em> and <em>v</em> with lengths .45 and .9. The hidden sign <em>z</em> switches with probability .12 per tick. Common uses one sign, Separate uses twelve independent signs. Unit 1 of A follows an identical sequence in both.</p>
+<p>In the first 4,096 ticks A and B alternate roles in random order balanced every 32 ticks. In the remaining 8,192 ticks the four directions between A and B and between B and C occur equally in each block. Measurement precedes prediction within a tick. Probe calls use the current state without learning. Only active measurements train the network. No learner sees switch times or receives group meanings.</p>
+<p>Each predictor adds its learning rate times the error times its feature vector, divided by one plus the squared feature norm. Clip each weight to ±2. The private baseline trains on the local input at rate .02. Shared’s sensitivity is the dot product of that input and two weights initialized at Gaussian SD .25. The receiver trains these at rate .16 with feature vector equal to its input times the pooled estimate. This multiplication and the single shared dimension are supplied assumptions.</p>
+<p>Shared uses four double-precision coefficients per unit, 384 bytes for twelve units. Four donors send eight numbers total. Delivery to four receivers adds four numbers, or 768 bits in total excluding control traffic. The pool needs two sums and a division. Each active unit uses two two-component dot products and updates its baseline. Four receivers also update sensitivity. There is no search or saved activation history. The old reader adds 16 diagnostic weights.</p>
+<p>Fixed retains the initial sending weights and trains independent receiving weights from zero, giving 48 plastic plus 24 fixed numbers. Fast uses a private rate of .8. Stale uses evidence from the preceding tick, with live weights. It can use readings absent from training, so it is a diagnostic. Known uses true modulation vectors with the learned Local baseline and the same regularized pool. It lacks the sign and is not an accuracy ceiling.</p>
+<p>Direct learns from the four donors’ input vectors multiplied by their own errors. For each receiver and route it fits a two-by-eight matrix using the normalized rule at .16 on the outer product with the receiver input. A missing route yields Local. Relay uses these same matrices twice. It halves each predicted intermediate vector using the known second moment of B’s inputs. This supplies a route and distributional information. The two comparisons each need 256 additional weights beyond 24 private baseline weights, or 2,240 bytes total. Direct uses 64 matrix terms per group query, Relay uses 128 between A and C. With co-located route matrices, eight input numbers and eight output coefficients use 1,024 bits. Distributing the relay can also require transmission of the intermediate vectors. Fixed and Shared have identical pooling traffic. Local and Fast need no messages.</p></details></section>
+<section id="inspect"><div class="kicker">02 / Recorded predictions</div><h2>Change the evidence. Hold the target fixed.</h2>
+<p>Choose a switch, then invert one donor or all four. Only the part of the reading driven by the sign changes. The receiver’s inputs, target, measurement noise and learned weights stay fixed.</p>
+<div class="panel"><div class="controls">
+<label>World<select id="world"><option>Common</option><option>Separate</option></select></label>
+<label>Seed<select id="seed"></select></label>
+<label>Direction<select id="direction"><option value="0">Phase → Symbols</option><option value="1">Symbols → Phase</option></select></label>
+<label>Donors<select id="fault"><option value="0">Clean</option><option value="1">Invert first</option><option value="2">Invert all</option></select></label>
+<label>Predictor<select id="model"></select></label></div>
+<label id="caption" for="sample">Switch sample</label><input type="range" id="sample" value="0" min="0" max="14">
+<div class="controls"><button id="back">← Earlier</button><button id="next">Later →</button><button id="failure">Worst for this condition</button><button id="toggle">Shared / Relay</button></div>
+<p class="note">Samples 1–12 span the switch ticks. The last three are the largest excess errors of Shared over Local on any final tick with clean, one inverted or all inverted readings. The worst-case button selects Shared and the matching tick.</p>
+<div class="output" id="reading" aria-live="polite"></div>
+<div class="scroll"><svg id="plot" viewBox="0 0 830 240" role="img" aria-label="Four predictions compared with the observed targets and local baselines"></svg></div>
+<p class="note">Each row is one recipient. The axis shows outcome units. Diamonds are predictions, circles are measured targets and short vertical strokes mark Local. The range adapts to fit every reading.</p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Donor</th><th>Input</th><th>Clean reading</th><th>Reading used</th><th>Receiver input</th></tr></thead><tbody id="donors"></tbody></table></div>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Model</th><th>Four predictions</th><th>Targets</th><th>Mean squared error</th></tr></thead><tbody id="rows"></tbody></table></div></div></section>
+<section id="scores"><div class="kicker">03 / Registered evidence</div>
+<h2>The same estimate worked in both directions</h2>
+<p>Across 9,942 switch ticks in the final windows, Shared reduced squared error by 97.9% going from phase to symbols and 97.7% in reverse. Both directions improved in all 20 Common lifetimes. Taking the weaker direction within each seed gave 97.6% [97.3, 97.8]. Relay achieved 86.9%. The paired advantage was 10.7 points [10.3, 11.1]. Using one-tick-old evidence added 281% error. Current evidence mattered.</p>
+<p><strong>How quickly did it help?</strong> During C’s first 1,024 ticks the relay won, saving 76.1% versus 60.9% for Shared. Across the final 4,096 ticks Shared saved 97.5% between A and C. On the weakest trained direction it saved 97.6% versus 86.1% for Direct. Across the actual training encounters, including startup, Shared saved 96.5%.</p>
+<p><strong>Did the original receiver survive?</strong> Freeze A’s reader before it has any connection through B to the new group. On final switches C helped this reader save 95.4%. On its original B→A task savings fell from 98.3% to 94.8%, within the five-point tolerance. These measurements do not establish uninterrupted performance at every tick.</p>
+<p><strong>When should feedback be ignored?</strong> In Separate, Shared added 2.6% error overall. This passed the 5% cost limit, but the relay added only 0.2%. The separately trained population had an entire lifetime to learn that agreement was absent. We did not test sudden loss of agreement after successful training.</p>
+<p>One inverted donor left 56.6% savings. Inverting all four sent error to 3.95 times Local. Coherent faults can mimic a real change. The experiment demonstrates a useful response to redundant evidence without identifying a physical cause.</p>
+<details><summary>Windows, thresholds and all pass criteria</summary>
+<p>For each seed, sum squared errors over ticks and recipients within each direction. Divide by the same Local error and subtract from one. Use the weakest direction within the seed and average seeds equally. The intervals use 20,000 paired resamples of whole seeds, with no multiplicity adjustment. Negative savings indicate harm. Each tick contributes four recipient outcomes per path.</p>
+<p>Training covers actual active paths. Before uses the last 1,024 A–B ticks. Arrival uses the first 1,024 after C joins. Neighbors uses all four trained directions in the last 4,096 ticks. All, Switch, Steady, One and Four use both unseen directions during those final ticks. In Separate, Switch refers only to changes at A’s first unit. Stale in the Training comparison can access inactive previous readings and starts with zero evidence.</p>
+<p>All registered gates passed. Common required 40% on switches and overall, gains in both switch directions for 16/20 seeds, and positive paired lower bounds over Fast, Fixed, Stale and Relay on switches. The weakest trained direction needed 30% and a gap of at most five points below Direct. Old needed 30% on C→A switches and at most five points lost on B→A. One inversion needed 20% savings and four needed a drop of 30 points. Separate allowed 5% added error overall.</p>
+$main</details>
+<details><summary>Paired effects and absolute errors</summary>
+<p>The first four contrasts are Shared minus the named comparison on switches. All minus Four measures loss when all senders invert. The second table gives mean squared error per recipient, savings by direction and the weaker score across directions within seed. The weakest score repeats across its component paths.</p>$tests$values</details>
+<details><summary>Audit and reproduction</summary>
+<p>Regenerated all 40 lifetimes, 491,520 training ticks and 2,129,920 read-only group queries. An independent NumPy implementation reconstructed all training and probe predictions, four pooled estimates and 13 weight snapshots per lifetime. Maximum absolute discrepancy was below 0.00000024. We recalculated switch masks, first-response scores and summaries. In the first seed of each world, perturbing C’s outcome and future observations left the earlier and current predictions into C unchanged. Removing privileged weights and inverted readings left ordinary training unchanged.</p>
+<p>The first score export failed because a NumPy boolean needed conversion for JSON. We corrected serialization and rescored the same records. No run was omitted or training condition altered.</p></details></section>
+<section id="limits"><div class="kicker">04 / Exploratory diagnosis</div>
+<h2>What did the single number represent?</h2>
+<p>Its squared correlation with the hidden sign averaged 0.988 for phase senders and 0.986 for symbol senders over final Common probes. In Separate, the corresponding values against A’s first sign were 0.024 and 0.001. The state’s sign and scale need no external label to work, but its interpretation here uses the simulator’s labels.</p>
+<p>At the final checkpoint, learned directions nearly matched the true directions up to sign. Sensitivity vectors had mean length about 2.13 in each group, compared with 0.9 in the generator. Roughly 12–16% of their coefficients sat at the clipping limit. Larger weights reduce the relative influence of the 0.25 in the denominator. This could explain why Shared surpassed Known. The checkpoints alone cannot establish that explanation.</p>
+<p>With one inverted donor, Shared made more error than Local on 9.6% of phase-to-symbol probes and 8.9% of reverse probes, counting all four recipients together. The average gain hides real failures.</p>
+<details><summary>Checkpoint measurements</summary><p>Mean vector length, absolute cosine to the true vector and fraction of coefficients at ±2. At tick 4,096 C is still untrained.</p>$diag</details>
+<h3>Decision against the broader goal</h3>
+<p>Keep reciprocal evidence pooling as a candidate for shared feedback. The same small rule taught a group’s first reader to benefit from units it never met. The generator still built one global sign into every response, and we provided the exact capacity and form of the interaction. The test does not show discovery of separate causes, hierarchy across time or generalization beyond this family.</p>
+<aside>Next, test a single population in which different subsets share different changes and membership can shift. Can the units learn whose evidence applies to them while preserving the original working predictions? Compare with a global pool, a supplied grouping and equally funded direct connections.</aside>
+<p><a href="PROTOCOL.md">Protocol and diagnostic plan</a> · <a href="../../README.md">Reproduction</a> · <a href="../../EVIDENCE.md">Decision record</a></p></section></main>
+<footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../../index.html#goal">Progress toward the goal</a><span>Pattern Machine 8 · 033</span></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const el=k=>document.getElementById(k),data=JSON.parse(el('data').textContent);
+for(const s of Object.keys(data.records.Common))el('seed').add(new Option(s,s));
+data.names.forEach((m,i)=>el('model').add(new Option(m,i)));
+const fmt=x=>x.toFixed(3),vec=x=>x.map(fmt).join(', ');
+function draw(){
+ const f=+el('fault').value,m=+el('model').value,i=+el('sample').value;
+ const r=data.records[el('world').value][el('seed').value][+el('direction').value][i];
+ const y=r.y.map((v,j)=>f===2||f===1&&j===0?r.inv[j]:v);
+ const p=r.pred[f],t=r.target;
+ el('caption').textContent='Sample '+(i+1)+' / 15 · '+(i<12?'Switch':('Worst · '+['Clean','Invert first','Invert all'][i-12]));
+ el('reading').textContent='Tick '+r.t+' · '+(r.change?'A1 switched':'A1 steady')+' · Shared estimate '+fmt(r.code[f])+' · Clean estimate '+fmt(r.code[0]);
+ const extent=Math.max(2,Math.ceil(Math.max(...[...p[m],...t,...p[8]].map(Math.abs))));
+ const X=v=>488+v*305/extent;
+ let g='<g font-family="Helvetica,Arial,sans-serif" font-size="17" fill="#122e38"><text x="14" y="23" font-weight="bold">'+data.names[m]+' · four outcomes</text>';
+ for(let j=-2;j<=2;j++){
+  const v=j*extent/2,x=X(v);
+  g+='<path d="M'+x+' 38V207" stroke="'+(j?'#ced6d1':'#51666a')+'"/><text x="'+x+'" y="230" text-anchor="middle">'+v+'</text>';
+ }
+ t.forEach((v,j)=>{
+  let a=X(v),b=X(p[m][j]),z=56+43*j;
+  g+='<text x="14" y="'+(z+6)+'">Receiver '+(j+1)+'</text><path d="M'+a+' '+z+'H'+b+'" stroke="#b84425" stroke-width="2"/><path d="M'+X(p[8][j])+' '+(z-13)+'v26" stroke="#51666a" stroke-width="3"/><circle cx="'+a+'" cy="'+z+'" r="10" fill="#006e6a"/><path d="M'+b+' '+(z-8)+'l8 8-8 8-8-8Z" fill="#b84425" stroke="white"/>';
+ });
+ el('plot').innerHTML=g+'</g>';
+ el('donors').innerHTML=y.map((v,j)=>'<tr><th>'+(j+1)+'</th><td>'+vec(r.x[j])+'</td><td>'+fmt(r.y[j])+'</td><td>'+fmt(v)+'</td><td>'+vec(r.z[j])+'</td></tr>').join('');
+ el('rows').innerHTML=p.map((v,j)=>'<tr aria-current="'+(m===j)+'"><th>'+data.names[j]+'</th><td>'+vec(v)+'</td><td>'+vec(t)+'</td><td>'+(v.reduce((s,q,k)=>s+(q-t[k])**2,0)/4).toFixed(5)+'</td></tr>').join('');
+}
+for(const id of ['world','seed','model','direction','fault'])el(id).onchange=draw;
+el('sample').oninput=draw;
+function move(i){el('sample').value=i;draw()}
+el('back').onclick=()=>move((+el('sample').value+14)%15);
+el('next').onclick=()=>move((+el('sample').value+1)%15);
+el('failure').onclick=()=>{el('model').value=0;move(12+Number(el('fault').value))};
+el('toggle').onclick=()=>{el('model').value=+el('model').value===0?5:0;draw()};
+draw();
+</script></body></html>

@@ -1,0 +1,130 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>052 · One rule at two speeds</title>
+<style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.controls label{flex:1;min-width:125px} #rows td,#inputs td{font:14px var(--mono)}
+tr[aria-current=true]{background:#e0f0ed;color:var(--teal)}
+#reading{font-weight:600}.key{display:flex;gap:20px;flex-wrap:wrap;font-weight:bold}
+.verdict.held{color:#006e6a;background:#e7f2ed}
+@media(max-width:800px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#design">Design</a><a href="#results">Results</a><a href="#inspect">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 052 · 29 December 2026</div>
+<h1>Can the same unit discover useful peers at two different speeds?</h1>
+<div class="verdict partly">Partly · repeated learning helped, error timing lost</div>
+<p class="lead">One rule learned contacts and forecasts on individual readings and on slower summaries. Feeding the slower prediction back reduced lifetime error by 0.96% on motion and 1.52% on bursts with 36 sensors. A simple clock did better, saving 1.87% and 2.35%. Both worlds had hidden groups of four related sensors.</p>
+<div class="pair"><figure>$thumb<figcaption>Bursts. Each sensor reports a noisy binary state. A single recent value from a learned peer helped less than a prediction.</figcaption></figure><figure>$other<figcaption>Motion. Each sensor sees a noisy, delayed trajectory. Its own recent means already contained useful information.</figcaption></figure></div>
+<p class="note">Percent of total squared error saved relative to the fast population. Positive is better. Whiskers show descriptive 95% bootstrap intervals over twenty independent seeds. All forecasts are made before the next reading.</p></div>
+<section id="design"><div class="kicker">01 / The architectural choice</div><h2>Remove the named source</h2>
+<p>In <a href="../051/report.html">051</a> we chose the source of a message, when to send it and how many responses the population could learn. Here each sensor has two copies of the same learner. Each copy chooses three of the other sensors for itself. The only fixed vertical connection links two copies at the same address.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 940 319" role="img" aria-label="Fast units learn from readings and peers. Each sends local averages to its slower copy. Slower units choose peers separately and forecast the next average. A lower fit learns the correction to the original prediction.">
+<defs><marker id="arrow" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#81e2d3"/></marker></defs>
+<g stroke="#81e2d3" fill="#204551"><rect x="8" y="16" width="234" height="86" rx="6"/><rect x="8" y="210" width="234" height="86" rx="6"/>
+<rect x="327" y="16" width="258" height="86" rx="6" fill="#006e6a"/><rect x="327" y="210" width="258" height="86" rx="6" fill="#006e6a"/>
+<rect x="674" y="210" width="258" height="86" rx="6" fill="#784933"/></g>
+<g fill="white" font-family="Arial,sans-serif" text-anchor="middle" font-size="18">
+<text x="125" y="51">Three slow peers<tspan x="125" dy="26">Their latest means</tspan></text>
+<text x="125" y="245">Three fast peers<tspan x="125" dy="26">Their latest readings</tspan></text>
+<text x="456" y="51">Choose peers and predict<tspan x="456" dy="26">Next packet mean</tspan></text>
+<text x="456" y="245">Choose peers and predict<tspan x="456" dy="26">Next reading</tspan></text>
+<text x="803" y="245">Learn a correction<tspan x="803" dy="26">Forecast the next reading</tspan></text>
+<g fill="none" stroke="#81e2d3" stroke-width="2" marker-end="url(#arrow)"><path d="M242 59H327"/><path d="M242 253H327"/><path d="M456 210V102"/><path d="M585 253H674"/><path d="M585 59H803V210"/></g>
+<g fill="#81e2d3" font-size="16"><text x="327" y="150">Mean since last arrival<tspan x="327" dy="22">Own timing</tspan></text><text x="703" y="134">Hold forecast<tspan x="703" dy="22">until next arrival</tspan></text></g></g></svg></div>
+<figcaption>Schematic of one address. Green boxes run identical code with separate weights. The final fit uses the later error of the fast forecast to learn what to add.</figcaption></figure>
+<h3>What can a sensor learn from a neighbor?</h3>
+<p>Every set of four sensors sees one underlying process with different signs, noise and delays of 0, 5, 11 or 17 ticks. Addresses are shuffled. Motion follows a continuously moving phase whose speed changes irregularly. Bursts switch between two states after random durations. A report flips with probability 22%. Neither learner knows the grouping, the physical process or the delay.</p>
+<p>A unit predicts its next scalar from its last four values. It tests three neighbors by measuring how each improves that prediction. Every 64 local arrivals it retains the two with the best recent gains and tries one new address. A separate fit learns to combine the three proposed corrections. The upper unit repeats all these steps using locally completed averages as its observations.</p>
+<p>In <strong>Repeat</strong>, the fast unit adds up the size of each new forecast error relative to recent errors. When this total reaches eight, or after sixteen ticks, it sends the average reading since its last message. Each slower unit sees the latest four completed averages from each of its current peers and forecasts its own next average. Its lower partner holds that prediction until the next message. <strong>Regular</strong> uses the same operation every eight ticks, independent of the world's changes.</p>
+<details><summary>Learning rule, timing and resource cost</summary>
+<p>One tick is one reading per address. At origin t the learner has readings through t and predicts t+1. At a local closure the other completed means through that tick are available. Learning uses the completed targets of the previous 32 local predictions. There is no joint settling and feedback cannot influence its own clock. Each window starts just after the preceding closure, with tick one the first possible contribution. The denominator is the previous absolute fast error average with retention .98, floor .05 and initial value one. The accumulated ratio resets on closure.</p>
+<p>All forecast fits use ridge penalty one and retain .8 of previous moments per batch of 32 examples. A peer proposes the difference between joint and own-only forecasts trained over its current connection. The peer’s score becomes half the sum of .95 times its previous score and the recent mean squared error reduction. A three-weight reader fits the fast or slow residual from these proposals in rank order. The return fit predicts the original Fast error from a constant, four recent local readings and the held message, then subtracts the matched prediction without that message. Private observations always remain available.</p>
+<p>Each level stores 36 own, 300 peer and 16 combination moment entries per address, plus scores, contacts, histories and pending examples. It reads four numbers per peer per arrival if fetched in full. Cached histories can reduce traffic. At each closure one number goes up and one goes back down. The six-input correction fit stores 49 moment entries including the target. Direct sends sixteen values back and uses 484 entries. Long uses 1,444. The joint fits have quadratic storage and cubic dense solve cost in feature count. Each unit monitors three peers at either population size. Finding a useful one can take longer as the population grows.</p>
+<p>We supplied two scales, a common clock rule with fixed constants, vertical pairings, the averaging operation, the search schedule and the return fit. Each physical domain used the same algorithm with new weights. This tests reuse of a learning rule, with no evidence yet for transferring trained weights across these streams.</p></details>
+<details><summary>Ten matched forecasts</summary>
+<p><strong>Alone</strong> uses only the fast unit’s own readings. <strong>Fast</strong> adds its chosen peers, with no slow message. The others all correct that exact forecast. <strong>Self</strong> returns the slow forecast without slow peers. <strong>Forward</strong> sends the first slow peer’s last mean. <strong>Late</strong> uses the prediction from eight local arrivals ago. <strong>Fixed</strong> never replaces its first three slow contacts.</p>
+<p><strong>Repeat</strong> and <strong>Regular</strong> return predicted means. <strong>Direct</strong> returns all sixteen values used by Repeat, including the current peers’ histories. <strong>Long</strong> adds the last 32 raw readings at this sensor, even though the most recent four also enter the correction fit. Equal ridge penalties and exposure do not ensure equal regularization. Direct has to interpret changing peer slots and neither large fit has a specially tuned prior.</p></details></section>
+<section id="results"><div class="kicker">02 / Findings</div><h2>A useful forecast, a weak case for the clock</h2>
+$primary
+<p class="note">The number after each world is the sensor count. First column of estimates shows lifetime savings in percent of Fast loss. Remaining estimates are paired differences in those savings in percentage points. Brackets show the 2.5 and 97.5 percentiles of 20,000 whole-seed resamples. Sizes share observations. Sensors and ticks are never counted as independent runs.</p>
+<p>At 36 sensors Repeat improved on Fast in all twenty seeds per world. It also beat direct forwarding, an older forecast and the same slow unit without peers. Adapting the slow contacts added just 0.11 points on motion and 0.39 on bursts over leaving the first three contacts in place. Regular beat Repeat in every seed at both sizes. It updated more often, and its senders were synchronized. This test cannot tell which difference mattered.</p>
+$contacts
+<p class="note">Average completed packets through origin 9215 per sensor for Repeat. Regular had 1,151. Other columns show the fraction of the two retained contacts from the same hidden process, weighted by actual local prediction opportunities after the initial 64 arrivals. Chance is three relevant peers among all other addresses. Fixed uses its initial two slots.</p>
+<p>As the number of possible peers grew from eleven to thirty-five, useful connections became harder to find. At the larger size the upper units still selected related streams well above chance. On bursts, Fast alone lost a small amount to the private forecast at this size. Feedback lifted the combined forecast above both.</p>
+<figure class="panel"><div class="scroll">$trace</div><figcaption>Percent of Fast squared error saved over successive 256-tick windows at 36 sensors. Noise and ordering are paired. The shaded middle third has faster motion or shorter bursts. Horizontal axes show forecast origin.</figcaption><div class="key"><span style="color:#006e6a">Repeat</span><span style="color:#b84425">Self</span><span style="color:#557790">Regular · dashed</span></div></figure>
+<p>In the first 256 ticks after speed increased, Repeat raised motion error 1.21% and burst error 0.24% at 36 sensors. After the slower pace returned, it saved 1.51% and 2.60% over the final 1,536 ticks. These are measurements of recovery in a continuously learning system. We did not isolate whether old weights survived.</p>
+<h3>Is a slower forecast worth sending?</h3>
+$details
+<p class="note">Lifetime savings versus Fast. ¹ The last two columns score the same forecasts against the hidden signed trajectory or unflipped state, relative to Fast against that same signal. No learner received this target.</p>
+<p>Sending a single prediction helped more than returning the sixteen uncompressed inputs under these fit settings. Both large comparisons increased errors. A wider model with more experience or different regularization might use them better. Both domains have similar delay geometry, and adding independent groups does not increase the complexity inside each group.</p>
+<details><summary>All lifetime contrasts, positives and worst seeds</summary>$contrasts</details>
+<details><summary>Every method and period</summary><p>Start 0–1535, practiced 1536–3071, speedup 3072–3327, faster 4608–6143, back 6144–6399, late 7680–9215, life and signal 0–9215. Positive means less squared error than Fast.</p>$periods</details></section>
+<section id="inspect"><div class="kicker">03 / Replay the evidence</div><h2>When did the upper unit hear something new?</h2>
+<p>Step through a batch of predictions. The fast sensor receives new readings at each tick. The second level updates only at local closures. Switch methods to see what each one had available for the same target.</p>
+<div class="panel"><div class="controls">
+<label>World and size<select id="world"><option>Motion12</option><option>Motion36</option><option>Bursts12</option><option selected>Bursts36</option></select></label>
+<label>Seed<select id="seed"></select></label>
+<label>Batch<select id="which"><option>Initial pace</option><option>Speed increases</option><option>Faster</option><option>Pace returns</option><option selected>Final</option><option>Largest gain</option><option>Largest loss</option></select></label>
+<label>Forecast<select id="policy"></select></label></div>
+<label>Tick within batch<input id="q" type="range" min="0" max="31" value="12" step="1"></label>
+<div id="reading" aria-live="polite"></div>
+<div class="key"><span>Observed</span><span style="color:#006e6a">Fast</span><span id="chosen" style="color:#b84425">Repeat</span></div>
+<div class="scroll"><svg id="map" viewBox="0 0 938 310" role="img" aria-label="Next observation, Fast and selected prediction at thirty-two forecast origins"></svg></div>
+<p class="note">Light vertical marks show new local packets for Repeat. The dark vertical cursor is the selected tick. Values on the vertical axis are next readings or their predictions. Bursts use ±1 for binary readings.</p>
+<div class="output" id="decisionText"></div>
+<h3>Current fast inputs</h3><div class="scroll"><table class="diagnostic"><thead><tr><th>Source</th><th>Address</th><th>t − 3</th><th>t − 2</th><th>t − 1</th><th>t</th></tr></thead><tbody id="inputs"></tbody></table></div>
+<h3>Latest inputs to Repeat</h3><p id="context"></p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Source</th><th>Address</th><th>Oldest</th><th>Second</th><th>Third</th><th>Newest</th></tr></thead><tbody id="upper"></tbody></table></div>
+<p id="payload"></p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Method</th><th>Forecast</th><th>Target</th><th>Squared error</th><th>Batch MSE</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">Each row predicts the identical next reading. First five batches use address zero. The last two select the largest gain or loss of Repeat versus Fast across all 32-tick batches and sensors in this run.</p></div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep the repeated learner and the simpler clock</h2>
+<p>The same contact search and forecast rule can run at two speeds. Its upper forecasts help the original receivers without a designated source. Use regular aggregation as the working comparison. The synchronized version needs its own controls to attribute its gain to peer search. These results leave open whether higher units can discover what to encode, whether more levels help, and whether the two-scale system keeps skills across unrelated experience.</p>
+<p>All eighty runs completed. The audit reconstructed event times, histories at each receiver, trial selection, ridge updates and predictions, then compared saved samples and all batch losses. A separate pass checked contacts, paired sizes and intervals. Formatting integer counts for JSON and correcting a dimension order in the verifier required no simulation changes.</p>
+<p><a href="PROTOCOL.md">Protocol</a> · <a href="summary.json">Seed results</a> · <a href="../../README.md">Reproduction</a> · <a href="../../EVIDENCE.md">Cumulative decisions</a></p></section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><a href="#inspect">Replay a block ↑</a></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const el=k=>document.getElementById(k),val=k=>el(k).value,data=JSON.parse(el('data').textContent);
+for(const s of Object.keys(data.records))el('seed').add(new Option(s,s));
+for(const m of data.names)el('policy').add(new Option(m,m));
+el('policy').value='Repeat';
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,fmt=z=>z.toFixed(5),list=v=>v.map(x=>x.toFixed(3)).join(', ');
+function plot(curves,q,a){
+ const v=curves.flat(),lo=Math.min(...v)-.04,hi=Math.max(...v)+.04,x=i=>66+i*840/31,y=z=>248-224*(z-lo)/(hi-lo);
+ let s='<g font-family="Arial,Helvetica,sans-serif" font-size="14" fill="#122e38">';
+ for(let i=0;i<=4;i++){
+  const z=lo+(hi-lo)*i/4;
+  s+='<path d="M66 '+y(z)+'H906" stroke="#ced6d1"/><text x="59" y="'+(y(z)+5)+'" text-anchor="end">'+z.toFixed(2)+'</text>';
+ }
+ for(let i=0;i<=30;i+=5)s+='<text x="'+x(i)+'" y="272" text-anchor="middle">'+i+'</text>';
+ s+='<text x="487" y="298" text-anchor="middle">Tick within batch</text><path d="M'+x(q)+' 17V256" stroke="#64757a" stroke-dasharray="4 2"/>';
+ a.event.forEach((t,j)=>{if(t===a.t+j)s+='<path d="M'+x(j)+' 17V256" stroke="#b3d9d2"/>';});
+ curves.forEach((a,i)=>{
+  const color=['#122e38','#006e6a','#b84425'][i];
+  s+='<polyline points="'+a.map((z,j)=>x(j)+','+y(z)).join(' ')+'" stroke-width="2.3" stroke="'+color+'" fill="none"/><circle cx="'+x(q)+'" cy="'+y(a[q])+'" r="4.5" fill="'+color+'"/>';
+ });
+ el('map').innerHTML=s+'</g>';
+}
+function show(){
+ const a=data.records[val('seed')][val('world')][el('which').selectedIndex],q=+val('q'),k=el('policy').selectedIndex;
+ const y=a.raw[0].slice(32),name=data.names[k],t=a.t+q;
+ el('reading').textContent='Tick '+t+' → '+(t+1)+' · sensor '+a.j;
+ el('chosen').textContent=name;
+ plot([y,a.pred[0],a.pred[k]],q,a);
+ el('decisionText').textContent=name+' predicted '+fmt(a.pred[k][q])+' against '+fmt(y[q])+'. Hidden signal for evaluation only '+fmt(a.signal[q])+'.';
+ function row(i,peers,x){
+  return '<tr><th scope="row">'+(i?'Peer '+i:'Self')+'</th><td>'+(i?peers[i-1]:a.j)+'</td>'+x.map(z=>'<td>'+fmt(z)+'</td>').join('')+'</tr>';
+ }
+ el('inputs').innerHTML=a.raw.map((x,i)=>row(i,a.peers,x.slice(q+28,q+32))).join('');
+ el('upper').innerHTML=a.raw.map((x,i)=>row(i,a.upper[q],a.direct[q].slice(i*4,i*4+4))).join('');
+ el('context').textContent='Packet '+a.count[q]+' closed at tick '+a.event[q]+'. The upper forecast has been held for '+(t-a.event[q])+' ticks.';
+ el('payload').textContent=k<2?'No slow message.':k===8?'Direct returns all sixteen entries above.':k===9?'Long uses these 32 readings ['+list(a.raw[0].slice(q,q+32))+'].':name+' returned '+fmt(a.msg[k-2][q])+'. Its fitted correction was '+fmt(a.pred[k][q]-a.pred[0][q])+'.';
+ el('rows').innerHTML=a.pred.map((p,i)=>{
+  const e=y.map((z,j)=>(z-p[j])**2);
+  return '<tr aria-current="'+(i===k)+'"><th scope="row">'+data.names[i]+'</th>'+[p[q],y[q],e[q],mean(e)].map(z=>'<td>'+fmt(z)+'</td>').join('')+'</tr>';
+ }).join('');
+}
+document.querySelectorAll('select').forEach(s=>s.addEventListener('change',show));
+el('q').addEventListener('input',show);
+show();
+</script></body></html>

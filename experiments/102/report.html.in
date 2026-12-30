@@ -1,0 +1,123 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>102 · Four futures</title><style>$css
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}.pair figure{min-width:0}
+.controls label{flex:1;min-width:136px}.focus{background:#e1f1eb}
+#truth tr.focus{color:var(--teal);font-weight:700} @media(max-width:810px){.pair{display:block}.panel{padding:12px}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a>
+<nav><a href="#unit">Unit</a><a href="#results">Evidence</a><a href="#replay">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 102 · 29 December 2026</div>
+<h1>Can a unit spot a connection it could learn to use?</h1>
+<span class="verdict not">Learning advantage not established</span>
+<p class="lead">We gave a connection extra credit when two stretches of experience suggested the same change to a receiver. It rarely changed the decision. At 16 sites its advantage was larger with learning frozen. At 48 sites there was no clear gain from adapting. We are retiring this score.</p>
+<div class="pair"><figure>$thumb<figcaption>Measured savings of the new rule over immediate scoring on identical offers. If it recognized learning opportunities, green should rise above orange. The opposite happened here.</figcaption></figure>
+<figure>$other<figcaption>Same comparison at 48 sites, on a smaller vertical scale. These are comparisons at one decision at a time. They do not add up to a lifetime result.</figcaption></figure></div></div>
+<section id="unit"><div class="kicker">01 / An apparent contradiction</div>
+<h2>Trade now, learn later?</h2>
+<p>In <a href="../101/report.html">101</a> changing senders helped a network over a long run, yet restoring the previous wiring often helped on the next block. One explanation is that the new message is valuable only after the receiver learns how to interpret it. Another is that the rule mostly protects working connections and makes costly mistakes when it trades.</p>
+<p>Every unit forecasts its own next reading. It mixes one reading and eight incoming values, folds one coordinate by taking its absolute value and mixes again. Four outputs stay, four travel and one feeds a calibrated forecast. Once every 64 ticks forecast errors travel back through those paths. Two odd sites can then exchange the even senders on one input each. The other connections stay put.</p>
+<figure class="arch scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 270" role="img"><title>One relay receives an offer. The same state and observations go to all four branches, keeping or trading the wire with weights changing or frozen.</title>
+<g stroke="#84d4c0" stroke-width="2" fill="none">
+<rect x="15" y="75" width="216" height="104" rx="8"/><rect x="318" y="30" width="177" height="65" rx="8"/><rect x="318" y="160" width="177" height="65" rx="8"/>
+<path d="M231 127H273V62H318M273 127V192H318M495 62H538V32H590M538 62V94H590M495 192H538V162H590M538 192V224H590"/>
+<rect x="590" y="9" width="294" height="46" rx="7"/><rect x="590" y="139" width="294" height="46" rx="7"/>
+<g stroke="#fcb684"><rect x="590" y="71" width="294" height="46" rx="7"/><rect x="590" y="201" width="294" height="46" rx="7"/></g></g>
+<g text-anchor="middle" font-family="Arial,sans-serif" font-size="17" fill="#f8f7f2">
+<text x="123" y="108">Same learned weights</text><text x="123" y="134">Same carried state</text><text x="123" y="160">Same future readings</text>
+<text x="406" y="68">Keep senders</text><text x="406" y="198">Trade senders</text>
+<text x="737" y="38">Continue learning</text><text x="737" y="100">Freeze weights</text><text x="737" y="168">Continue learning</text><text x="737" y="230">Freeze weights</text>
+<text x="255" y="259" fill="#84d4c0">One decision · 32 blocks · no further trades</text></g></svg>
+<figcaption>Schematic of the diagnostic. Every branch continues to update its memory. No diagnostic outcome reaches the original learner.</figcaption></figure>
+<h3>Two ways to judge a proposed input</h3>
+<p><b>Now</b> asks whether exchanging senders would have moved each message toward the correction its listeners requested. It deducts a cost for disturbing later predictions. <b>Agree</b> also asks how the receiver could rotate that input toward its other eight coordinates. Compute the preferred rotation separately on two halves of the completed block. If they point in the same direction, the score rises.</p>
+<aside>Imagine an unused wire that carries exactly tomorrow’s answer. A predictor ignoring the wire sees no immediate gain. Two sets of examples could still tell it to change its weights in the same direction. This works in the <a href="algebra.py">minimal calculation</a>. Here the directions come from an evolving population with imperfect estimates of influence.</aside>
+<details><summary>What is learned, what is supplied and what it costs</summary>
+<p>Each odd receiver gets a random meeting partner. Both can preview the other’s 64 delivered values. Each recipient chooses the sign of each possible input by immediate utility. Both rules compare against optimized incumbent signs. Declining a trade preserves the actual signs. The Fold weights learn via one reverse sweep per block. The new score uses the same step size of 0.2 times the dot product of two half-block means. See the <a href="DESIGN.md">local derivative</a> and <a href="PROTOCOL.md">registration</a>.</p>
+<p>Each receiver compares two candidates using two eight-dimensional means per candidate, one per half, with the ordinary correction and sensitivity return. That adds 32 summary values per eligible recipient when retaining the means together, plus the per-tick calculation. The implementation retains the input gradients for replay. One extra scalar per eligible recipient per tick is previewed. The 1,811 sampled decisions required 7,244 diagnostic continuations of 2,048 ticks each, outside live training.</p>
+<p>The generator assigns signs from distant even sources to consumers two hops away through odd relays. The target arrives one tick after the forecast. Each consumer has a fixed polarity and 10% independent noise. Site 6 always needs site 4. The first hidden assignment A changes to its inverse B and returns. Two 2,048-tick visits to text and handwriting intervene. They reuse the <a href="../089/report.html">089 slices</a>. Each controlled visit lasts 224 blocks at 16 sites and 736 at 48. Wiring, meeting schedule, clocks, task positions and candidate budget are supplied. The learners receive no change labels except the Given reference. There are no resets. Updates include crossings, live scores omit the last origin of each visit.</p></details></section>
+<section id="results"><div class="kicker">02 / Four futures</div><h2>Learning reduced the apparent advantage</h2>
+<p>For each tested offer, subtract the error after trading from the error after keeping the senders. Repeat with weights frozen. The difference between those two savings measures how much learning helped the trade. Now compare the decisions of Agree and Now. When they both accept or both reject, the difference between rules is zero.</p>
+<p>They disagreed on 83 of 27,504 eligible offers at 16 sites and 1,472 of 303,696 at 48. On those rare disagreements Agree sometimes avoided damage. But its advantage did not grow with learning. At 16 sites the late interaction was negative. At 48 it was uncertain.</p>
+$fork
+<p class="note">Mean squared error saved by Agree over Now per 1,000 eligible offers. Positive interaction favors the learning hypothesis. Pair covers the two sites after the recipients, Rest covers all others. First is block 1, early 2–8, mid 9–24, late 25–32. First-block interactions are exactly zero because neither branch has yet updated its weights. Intervals are unadjusted 95% percentiles of 20,000 paired resamples of 12 worlds.</p>
+<h3>What happened to initially harmful trades?</h3>
+<p>Among sampled trades only Agree wanted, 21 hurt on the first block at 16 sites and 141 hurt at 48. By the final eight blocks, 7 and 60 respectively helped with learning enabled. The average late savings for these initially harmful trades were still negative at both sizes. Selecting on initial damage makes this a description of those cases.</p>
+$offers
+<p class="note">This table measures trade versus keep per offer, without the 1,000 multiplier. Final eight blocks, mean of within-world means where the category occurred. One small world had no Agree-only offers. Hurt first counts sampled trades with higher error. Up to 24 offers were sampled per category in each world. The policy comparison above weights each category by its actual frequency, including zero for absent categories.</p></section>
+<section id="replay"><div class="kicker">03 / Observed and alternative outcomes</div><h2>Inspect a single offer</h2>
+<div class="panel"><div class="controls"><label>Sites<select id="span"><option>16</option><option>48</option></select></label><label>World<select id="seed"></select></label><label>Decision group and origin<select id="offer"></select></label></div>
+<p id="bid"></p><figure class="scroll"><div id="graph"></div><figcaption>All-site squared error saved by trading, one point per subsequent block. Green is learning, dashed orange is frozen. Positive means the trade helped. Vertical scale changes with each offer.</figcaption></figure><p id="impact"></p>
+<label>Tick after the offer<select id="tick"><option value="0">1</option><option value="1">64</option><option value="2">65</option><option value="3">512</option><option value="4">1537</option><option selected value="5">2048</option></select></label>
+<p id="observed"></p><div class="scroll"><table class="diagnostic"><thead><tr><th>Branch</th><th>Forecast</th><th>Squared error</th></tr></thead><tbody id="branch"></tbody></table></div>
+<h3>Live forecasts from the same world</h3>
+<div class="controls"><label>Example<select id="sample"></select></label><label>Site<select id="site"><option value="0">2 · listener</option><option value="1">1 · relay</option><option value="2">6 · local task</option></select></label></div>
+<p id="label"></p><div class="scroll"><table><thead><tr><th>Rule</th><th>Private input</th><th>Forecast</th><th>Target</th><th>Squared error</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">These live examples use an independent time selector. Each rule also sees its own incoming memory. The initial example is the largest loss against Now at site 2 in the first visit of world 0 at 16 sites. Agree predicted +0.331 at tick index 7,600 and the target was −1.</p></div></section>
+<section><div class="kicker">04 / Continuous learning</div><h2>The earlier rule held up better at 48 sites</h2>
+<p><b>Magnitude</b> rewards large proposed changes regardless of agreement. <b>Exchange</b> and <b>Slope</b> are the two previous rules. They require both halves to approve a trade. Slope omits the sensitivity cost. <b>Random</b> redistributes Agree's trades among pairs. <b>Fixed</b> retains random wiring, <b>Given</b> receives correct routes and <b>Private</b> uses only its own reading.</p>
+$score
+<p class="note">Final 32 blocks per controlled visit at nonlocal consumers. Lower MSE is better. Sign error counts a zero prediction as positive. Moved measures the share of recipient ports whose sender changes after a scored block, omitting the final decision of the lifetime. The two-half acceptance requirement differs between Agree and Exchange. Only Now isolates the agreement bonus itself.</p>
+<p>At 16 sites Agree improved the full controlled average over Now by 0.040, with no clear late advantage. At 48 sites Exchange beat Agree by 0.031 [0.006, 0.057] late. The change with size in Agree’s late advantage over Now was −0.039 [−0.095, 0.009]. At equal practice it was −0.037 [−0.091, 0.010]. Neither establishes a trend. Site 6 remained useful but lost 0.0024 at 16 sites relative to Now. Both raw streams failed to show general improvement.</p>
+$returns
+<p class="note">Far covers nonlocal consumers across visits, Short covers site 6, and Life and the raw visits cover all sites. Savings subtract Agree's error from the other rule's.</p>
+<div class="panel"><h3>Inspect every window</h3>
+<div class="controls"><label>Sites<select id="range"><option>16</option><option selected>48</option></select></label><label>Window<select id="window"></select></label></div>
+<div class="scroll"><table><thead><tr><th>Unit</th><th>MSE</th><th>Private − unit [95%]</th><th>Sign error</th><th>Unit − Agree [95%]</th><th>Agree wins</th><th>Median</th><th>Worst · world</th></tr></thead><tbody id="stats"></tbody></table></div>
+<p class="note">Far pools nonlocal consumers, Relay covers odd sites and All covers the controlled population. Early covers blocks 2–8, equal covers 193–224 and late is the final 32. Wins and worst world refer to the paired advantage of Agree. On raw readings the sign is a threshold at zero.</p></div></section>
+
+<section id="decision"><div class="kicker">05 / Decision</div><h2>Keep the intervention. Retire the bonus.</h2>
+<p>The proposed score did not identify trades that became more useful because weights changed. It altered very few decisions and relied on a local approximation to a nonlinear population. This leaves open whether a different objective could anticipate learning. The next architectural decision should address the larger gap between useful local feedback and learning a computation the population can keep and reuse.</p>
+<details><summary>Audit and reproduction</summary><p>All 24 jobs replayed exactly, including all recorded branches. Independent calculations verified selected rollouts, gradients, changes in wiring, controls, reweighting and intervals. The sampling check includes the empty category at 16 sites. No failed seeds or changed criteria.</p>
+<nav><a href="PROTOCOL.md">Protocol</a><a href="DESIGN.md">Design</a><a href="../../pm8/potential.cpp">Unit</a><a href="summary.json">Scores</a><a href="../../README.md">Reproduce</a></nav></details></section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><a href="../../EVIDENCE.md">Cumulative evidence</a></footer>
+<script type="application/json" id="data">$data</script><script>
+const el=k=>document.getElementById(k),val=k=>el(k).value,n=k=>+val(k),fmt=(x,d=3)=>x.toFixed(d)
+const {z,s,names}=JSON.parse(el('data').textContent)
+const opts=(k,arr)=>el(k).replaceChildren(...arr.map((v,i)=>new Option(v,i)))
+opts('seed',Array.from({length:12},(_,i)=>'World '+i))
+opts('sample',['A','Text','B','Ink','Return'].flatMap(v=>['First','63','64','511','Last','Largest loss vs Now','Largest gain vs Now'].map(u=>v+' · '+u)))
+el('sample').value='5'
+opts('window',Object.keys(z).filter(v=>v.startsWith('16-')&&!v.endsWith('branch')).map(v=>v.slice(3)))
+el('window').value=Array.from(el('window').options).findIndex(x=>x.textContent==='Far-late')
+const record=()=>s[n('seed')*2+(n('span')===48)]
+const branches=['Learn · keep','Learn · trade','Frozen · keep','Frozen · trade']
+function reset(){
+ const v=record().cases
+ opts('offer',v.map(([c,b,l])=>['Neither','Now only','Agree only','Both'][c]+' · block '+(b+1)+' · pair '+l))
+ el('offer').value=Math.max(0,v.findIndex(a=>a[0]===2))
+}
+function diagram(){
+ const a=record(),i=n('offer'),u=a.curve[i],b=a.bid[i],ports=a.pairs[i],t=n('tick'),p=a.probes[i][t]
+ el('bid').textContent='Relays '+ports.join(' and ')+' · immediate score '+fmt(b[2],6)+' · agreement bonus '+fmt(b[3],6)+' · combined '+fmt(b[2]+b[3],6)
+ const y=u[0].map((_,j)=>[u[0][j]-u[1][j],u[2][j]-u[3][j]])
+ const limit=Math.max(.00001,...y.flat().map(Math.abs))
+ const X=j=>104+622*j/31,Y=v=>129-94*v/limit
+ let g='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 267" role="img"><title>Trade savings across the next 32 blocks. Green learning and dashed orange frozen.</title><g font-family="Arial,sans-serif" font-size="15" fill="#122e38">'
+ for(let v of [-limit,0,limit])g+='<path d="M98 '+Y(v)+'H740" stroke="#9fb7ae"/><text x="6" y="'+(Y(v)+5)+'">'+fmt(v,6)+'</text>'
+ for(let j of [0,7,15,23,31])g+='<text x="'+X(j)+'" y="249" text-anchor="middle">'+(j+1)+'</text>'
+ for(let j of [0,1])g+='<polyline fill="none" stroke="'+(j?'#b84425':'#006e6a')+'" stroke-dasharray="'+(j?'7 4':'none')+'" stroke-width="3" points="'+y.map((v,k)=>X(k)+','+Y(v[j])).join(' ')+'"/>'
+ el('graph').innerHTML=g+'</g></svg>'
+ const av=j=>y.slice(-8).reduce((s,v)=>s+v[j],0)/8
+ el('impact').textContent='Final eight blocks · with learning '+fmt(av(0),6)+' · frozen '+fmt(av(1),6)+' · interaction '+fmt(av(0)-av(1),6)
+ el('observed').textContent='Site '+((ports[0]+1)%n('span'))+' · private input '+p[0]+' · next reading '+p[1]
+ el('branch').innerHTML=branches.map((label,j)=>'<tr><th>'+label+'</th><td>'+fmt(p[j+2],5)+'</td><td>'+fmt((p[j+2]-p[1])**2,5)+'</td></tr>').join('')
+}
+function scores(){
+ const g=z[val('range')+'-'+el('window').selectedOptions[0].textContent]
+ const ci=d=>fmt(d.mean)+' ['+fmt(d.lo)+', '+fmt(d.hi)+']'
+ el('stats').innerHTML=names.map((name,i)=>{
+ let v=g.diff[i]
+ return '<tr><th>'+name+'</th><td>'+fmt(g.mse[i],5)+'</td><td>'+ci(g.gain[i])+'</td><td>'+(g.sign?fmt(g.sign[i]*100,1)+'%':'—')+'</td><td>'+(i?ci(v):'—')+'</td><td>'+(i?v.wins+'/12':'—')+'</td><td>'+fmt(v.median)+'</td><td>'+fmt(v.worst)+' · #'+v.seed+'</td></tr>'
+ }).join('')
+}
+function replay(){
+ const u=record(),j=n('site'),t=n('sample')
+ el('label').textContent='Origin '+u.t[t]+' · site '+[2,1,6][j]+' · target '+fmt(u.y[t][j])
+ el('rows').innerHTML=names.map((name,m)=>{
+ const p=u.p[t][j][m],y=u.y[t][j]
+ return '<tr><th>'+name+'</th><td>'+fmt(u.x[t][j])+'</td><td>'+fmt(p,4)+'</td><td>'+fmt(y)+'</td><td>'+fmt((p-y)**2,4)+'</td></tr>'
+ }).join('')
+}
+document.querySelectorAll('select').forEach(q=>q.addEventListener('change',()=>{if(q.id==='span'||q.id==='seed')reset();diagram();scores();replay()}))
+reset();diagram();scores();replay()
+</script></body></html>

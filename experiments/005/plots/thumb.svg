@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 232" width="520" height="232" role="img">
+<title>Missing child error over 64 ticks</title><rect width="520" height="232" rx="7" fill="#f0f5f2"/>
+<g font-family="Helvetica,Arial,sans-serif" font-size="16" fill="#122e38">
+<text x="18" y="29" font-weight="bold" font-size="18">Missing child error over 64 ticks</text><text x="17" y="66">Left only</text>
+<rect x="189" y="50" width="244" height="21" fill="#dce7e2"/>
+<rect x="189" y="50" width="116.429" height="21" fill="#6f898d"/>
+<text x="501" y="66" text-anchor="end">1.002</text><text x="17" y="106">Context only</text>
+<rect x="189" y="90" width="244" height="21" fill="#dce7e2"/>
+<rect x="189" y="90" width="116.602" height="21" fill="#6f898d"/>
+<text x="501" y="106" text-anchor="end">1.004</text><text x="17" y="146">Together</text>
+<rect x="189" y="130" width="244" height="21" fill="#dce7e2"/>
+<rect x="189" y="130" width="3.311" height="21" fill="#006e6a"/>
+<text x="501" y="146" text-anchor="end">0.028</text><text x="17" y="186">False turn</text>
+<rect x="189" y="170" width="244" height="21" fill="#dce7e2"/>
+<rect x="189" y="170" width="240.794" height="21" fill="#b84425"/>
+<text x="501" y="186" text-anchor="end">2.072</text></g></svg>

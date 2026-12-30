@@ -1,0 +1,3 @@
+# After the registered scores
+
+Event lost to Yoked at identical population step times. That comparison confounds stale messages, partial window selection and fewer distinct reports per step. Measure how often the same released event remains in place over two steps (including silence at the start), and the age in physical ticks since the most recently closed event, at each step during the final 65536 ticks of each added visit. Include fraction as old as the corresponding delay. Separate short and long sites. Average visits then groups. Use 20k whole-group paired percentile samples, seed 937. This is an availability check. It cannot determine whether the predictor learned to repeat its own old input or how much error it caused.

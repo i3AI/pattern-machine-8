@@ -1,0 +1,128 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>034 · When a sensor changes sides</title><style>$css
+.held{background:#def0ec;color:#006e6a}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pair figure{margin-bottom:0}
+.controls label{min-width:150px;flex:1}
+#rows tr[aria-current=true]{background:#def0ec;color:var(--teal)}
+#rows td,#sources td{font:14px var(--mono)}
+#plot{min-width:710px}
+#reading{margin:16px 0}
+@media(max-width:800px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#design">Setup</a><a href="#replay">Twin runs</a><a href="#results">Evidence</a><a href="#review">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 034 · 28 December 2026</div>
+<h1>Can a sensor learn which peers to trust after its signal changes?</h1>
+<div class="verdict held">Passed · recovery took time</div>
+<p class="lead">One sensor switched to a different signal. It eventually used the right peers, saving 92.0% of local error when the signals disagreed. For the first 128 ticks it made 57.8% more error than local prediction. Its three unchanged neighbors still saved 95.7%.</p>
+<div class="pair"><figure>$thumb<figcaption>Measured predictions. A1 first saw the same surprising outcome in both runs. The chart shows average savings on disagreement ticks in successive windows. Below zero, feedback hurt.</figcaption></figure>
+<figure>$effect<figcaption>Exploratory intervention. With learned weights frozen, we reversed one signal in the sending group. A 100% response would move the prediction as much in RMS magnitude as a full reversal at A1. The network learned which senders mattered.</figcaption></figure></div></div>
+<section id="design"><div class="kicker">01 / Matched lifetimes</div><h2>One reading, two explanations</h2>
+<p>Imagine a receiver tuned to the first of two stations. It hears a sudden change. Did the station switch its program, or did the receiver switch stations? The same sound can come from either event. Later readings from other receivers can tell us which one to follow.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 950 355" role="img" aria-label="At the same reading the first signal reverses in World, while A1 moves to signal two in Sensor. Later C evidence is identical yet it requires different predictions at A1.">
+<defs><marker id="end" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#81e2d3"/></marker></defs>
+<g fill="#214751" stroke="#81e2d3"><rect x="15" y="94" width="220" height="130" rx="8"/><rect x="329" y="54" width="290" height="96" rx="8"/><rect x="329" y="178" width="290" height="96" rx="8" fill="#6a3d34" stroke="#ffbf93"/><rect x="716" y="54" width="213" height="96" rx="8"/><rect x="716" y="178" width="213" height="96" rx="8"/></g>
+<g fill="none" stroke="#81e2d3" stroke-width="2.4" marker-end="url(#end)"><path d="M235 147L321 105"/><path d="M235 172L321 225"/><path d="M619 103H709"/><path d="M619 226H709"/></g>
+<g text-anchor="middle" font-size="19" fill="white">
+<g font-weight="bold"><text x="125" y="30">Before</text><text x="474" y="30">Same outcome at A1</text><text x="822" y="30">Later disagreement</text></g>
+<text x="125" y="132">Signal 1 is positive</text><text x="125" y="162">Signal 2 is negative</text><text x="125" y="200" fill="#81e2d3">A1 follows signal 1</text>
+<text x="474" y="92">World · signal 1 reverses</text><text x="474" y="121" fill="#81e2d3">A1 still follows signal 1</text>
+<text x="474" y="216">Sensor · signals stay put</text><text x="474" y="245" fill="#ffbf93">A1 now follows signal 2</text>
+<text x="822" y="93">Use the peers</text><text x="822" y="120">following signal 1</text><text x="822" y="217">Use the peers</text><text x="822" y="244">following signal 2</text>
+<text x="475" y="323" fill="#c4deda">After the fork, only A1’s outcome can differ. The other eleven readings match across runs.</text></g></svg></div>
+<figcaption>Schematic. Positive and negative refer to a hidden sign. Each unit measures a different function of that sign and its own input. The learner receives neither the sign nor the identities of the units following it.</figcaption></figure>
+<p>Each of 20 seeds gives a pair of 12,288-tick lifetimes. Group A sees four oscillating phase inputs. Group C sees four independent symbol streams. B has two of each. We expose only A with B or B with C for learning. We then ask A to predict C and C to predict A without B. These queries are read-only.</p>
+<p>For 4,096 ticks all twelve follow one changing sign, as in <a href="../033/report.html">033</a>. Then two independent signs drive different halves of each group. At tick 8,192 we first ask what A1 alone tells us about C. A1’s history is identical across the two runs, and its forecasts match exactly. Only then does the learner see B’s measurements and learn from A’s outcomes. Both runs return to a single sign at tick 10,240.</p>
+<h3>How evidence changes the next prediction</h3>
+<p>Each unit learns a private prediction from its own input. It also learns how sensitive that prediction is to each of two shared coordinates. Senders use these same sensitivities to describe their errors. Four senders together estimate a two-number correction. Each recipient applies it according to its own sensitivities, then adjusts them when its outcome arrives. A1 learns only from B. Its ability to use C is the transfer test.</p>
+<p>We call this learner <strong>Two</strong>. It has room for two influences. It receives no list of which senders to trust. The estimate can rotate or mix the two influences, so a coordinate number alone cannot tell us which physical signal a receiver follows.</p>
+<details><summary>Inputs, equations and supplied structure</summary>
+<p>Each input x has length one. Phase inputs use cosine and sine with periods uniform in 7–23 ticks and Gaussian phase jitter of SD .08. Symbols select one of four signed coordinate axes uniformly. The outcome is (b + z v) · x with independent noise of SD .06. Each unit has distinct random vectors of lengths .45 and .9 for b and v. The hidden signs switch with probability .12 except for the forced intervention. A1 begins with signal 1. Other assignments are randomized with two units per sign per group during the first split. After the fork, Sensor has only one A unit left on signal 1.</p>
+<p>The four training routes balance within each 32 ticks. B→A comes first at the intervention. The signs are (+1, −1) immediately before and after that tick. At the tick itself World has (−1, −1), Sensor has (+1, −1). Later outcomes are generated with identical sign paths and noise. Each recipient sees its own x, the shared estimate and then its outcome. No learner gets an event announcement. The clock, group graph, four-sender schedule, two-dimensional capacity and bilinear response family are supplied.</p>
+<p>Local predicts u · x. Estimate the sensitivity h = W x. Each donor sends h times its local error and the three distinct entries of h hᵀ. Sum the error vectors and solve for s using the sum of the matrices plus 0.25 I. Clip s to ±2. Predict Local + s · h. Each receiver learns W using the outer product of s and x as features. Both active groups update u on x. Add rate times prediction error times feature divided by one plus squared feature norm, then clip weights to ±2. Rates are .16 for W and .02 for u. W starts Gaussian with SD .25 and u starts at zero. No errors are propagated through a different unit’s weights.</p></details>
+<details><summary>Controls and cost</summary>
+<p><strong>Global</strong> uses the unchanged single scalar from 033. <strong>Grouped</strong> is given true memberships and uses separate scalar pools accordingly. <strong>Local</strong> cuts feedback. <strong>Late</strong> uses the preceding tick’s pooled estimate for that route, even if that group was absent from training. <strong>Old</strong> freezes the full A reader before the first split. <strong>Swap</strong> replaces just A1’s current sensitivity weights with those from its twin, leaving local predictions and every donor unchanged. These last three are read-only controls.</p>
+<p><strong>Sketch</strong> has the same 72 learned numbers as Two. It sums each sender’s input times local error, divides by two and learns a two-by-two map at the recipient. <strong>Relay</strong> fits four directional maps between neighboring groups, then predicts the intermediate evidence in B to get from A to C or back. Its B handoff uses the known input second moment. On the training pair it uses the direct map.</p>
+<p>Two needs 576 bytes at double precision. Each encounter sends 20 numbers up and two per recipient down, 1,792 payload bits. One symmetric two-by-two solve, eight matrix-vector products, eight baseline updates and four sensitivity updates suffice. No candidate search. Global uses 384 bytes and 768 bits. Sketch can send eight numbers up and eight down, 1,024 bits. Grouped adds labels and routing to Global. Relay uses 2,240 bytes and 128 matrix terms on an unseen route. With its route matrices together, eight input and eight output numbers suffice. Counts exclude transport overhead and evaluation copies. Old stores 24 additional weights. Swap requires another lifetime. The simulation computes extra probes that do not train the network.</p></details>
+</section>
+<section id="replay"><div class="kicker">02 / Recorded pairs</div><h2>Same donors, different answers</h2>
+<p>Compare the two lifetimes at exactly the same tick. Only A1’s measurement can differ after the intervention tick. The C measurements below are the entire source of peer evidence for this query. The forecast is scored before A1’s outcome is shown.</p>
+<div class="panel"><div class="controls"><label>Seed<select id="seed"></select></label><label>Predictor<select id="model"></select></label><label>Tick sample<select id="sample"></select></label></div>
+<div class="controls"><button id="back">← Earlier</button><button id="next">Later →</button><button id="failure">Worst sensor error</button><button id="toggle">Two / Swap</button></div>
+<p class="note">Samples include the next tick, a middle disagreement in each 128-tick window, a tick after reunion and the largest excess A1 error of Two over Local in each branch between the intervention and reunion.</p>
+<div id="reading" class="output" aria-live="polite"></div>
+<div class="scroll"><svg id="plot" viewBox="0 0 830 176" role="img" aria-label="Selected forecasts, target outcomes and local predictions for the twin lifetimes"></svg></div>
+<p class="note">Diamonds show the chosen forecast, circles the measured A1 outcome and vertical strokes the local predictor. The horizontal axis shows outcome units and expands to fit.</p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Peer</th><th>Input</th><th>Outcome in both runs</th><th>Actual signal</th></tr></thead><tbody id="sources"></tbody></table></div>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Model</th><th>World prediction</th><th>Target</th><th>Squared error</th><th>Sensor prediction</th><th>Target</th><th>Squared error</th></tr></thead><tbody id="rows"></tbody></table></div>
+<details><summary>What the very first observation revealed</summary><p id="initial"></p><p>The single-donor probe used Two before any other reading at the intervention. Every paired forecast matched. A label at this point would express an assumption about the cause.</p></details></div></section>
+<section id="results"><div class="kicker">03 / Registered evidence</div><h2>Learning was selective, recovery was slow</h2>
+<p>When the two signals disagreed late in the split, A1 saved 95.9% of local squared error in World and 92.0% in Sensor. All 20 seeds improved in each case. Replacing only A1’s sensitivity weights with its twin’s increased error to 3.04 and 3.36 times Local respectively. Giving the correct membership to Grouped saved 95.2% and 94.7%.</p>
+<p>In Sensor, A1 added 57.8% error over the first 128 ticks after the intervention. On just the disagreements in the first bin it added 192%. The first of two successive bins with at least 40% savings began at a median of 512 ticks, ranging from 256 to 640. Every World run met that criterion in the first bin. A2–A4 still saved 95.7% over the first 128 ticks in Sensor.</p>
+<p>Across the full groups, using the weaker unseen direction for each seed, Sensor saved 91.4% [90.1, 92.2] late in the changed period. Global saved 45.5% and Relay saved 72.7%. On the A1 disagreement subset alone Relay came much closer, at 90.8%. The stronger claim concerns the whole group, where Two also beat Relay in World by 18.1 points.</p>
+<p><strong>What survived?</strong> Before the split, Two saved 97.9% on the weaker direction. After reunion it saved 96.3% in World and 94.3% in Sensor. The unchanged early A reader again saved 95.9% on C→A in both cases, down about two points. During the changed period it had saved only 40.9% and 46.0%. An old reader can recover without being continuously useful.</p>
+<details><summary>Thresholds, intervals and all windows</summary>
+<p>Each score is one minus total squared error divided by the total Local squared error for that seed, window and target. For full groups take the lower of A→C and C→A per seed. Average the 20 seeds equally. Brackets give descriptive 95% intervals from 20,000 paired resamples of seeds. Each seed supplies both branches. Negative savings indicate increased error.</p>
+<p>All planned gates passed in both branches. Require 85% on settled common periods, 50% on both settled splits and a positive paired lower bound over Global, Sketch and Relay late in the changed period. On late disagreements require 40% A1 savings, wins in 16/20 seeds, a positive lower bound over Swap, Late and Global, and 40% with Grouped. Require 40% on A2–A4 early. Old must save 75% on C→A after reunion and lose at most ten points from its pre-split score.</p>
+<p>Common, Split, Changed and Return use the final 1,024 ticks of each regime. Split start and Reunion are the first 128 after those changes. Next is tick 8,193. Early begins there and lasts 128 ticks. Disagree includes only Changed ticks on which the signs differ. Ticks count group queries across seeds per direction. Lifetime includes all ticks. The recovery bins start at tick 8,192, one tick earlier than Early.</p>
+$summary</details>
+<details><summary>All models, directions and mean squared errors</summary>
+<p>Active uses the actual training route before each update. Other columns are read-only predictions. A1 and its unchanged neighbors receive C’s evidence. The first six numbers are savings. MSE is mean squared error per recipient. The Old and Swap controls act only where the indicated recipient is present.</p>$metrics</details>
+<details><summary>Paired differences and individual recovery times</summary><p>Differences are Two minus the comparison in savings, except Old change, which compares the first reader after reunion to its own pre-split score. Recovery offsets give the start of the first two consecutive 128-tick bins with at least 40% A1 savings on disagreements. No seed was omitted.</p>$differences$recoveries</details>
+<h3>Why a single-tick percentage can mislead</h3>
+<p>At tick 8,193 the registered mean of the individual A1 savings was −282.8% for World and −201.8% for Sensor. A very small Local error of 0.000158 in World made the ratio unstable. Here are the underlying measurements and two exploratory summaries.</p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Case</th><th>Two MSE</th><th>Local MSE</th><th>Better seeds</th><th>Median saved</th><th>Pooled savings</th></tr></thead><tbody><tr><th>World</th><td>0.0291</td><td>0.3504</td><td>18 / 20</td><td>94.6%</td><td>91.7%</td></tr><tr><th>Sensor</th><td>1.1892</td><td>0.3886</td><td>1 / 20</td><td>−215.4%</td><td>−206.0%</td></tr></tbody></table></div>
+<p>The pooled figure divides error sums across seeds. The median treats each seed as one vote on the typical size of the effect. Both point to the same practical limitation. After the private change the old mapping usually led to the wrong answer at the very next tick.</p>
+<details><summary>Independent replay and audit</summary><p>We regenerated 40 lifetimes and checked all 491,520 training encounters, 983,040 unseen group queries, the isolated probes, schedules, paired inputs, branch differences, codes and weight snapshots. A separate implementation using matrix solves reconstructed every prediction to within 0.00000012. Changing recipient outcomes and future data for seed 83400 did not change prior forecasts. Removing membership labels left ordinary predictions intact. We checked disagreement masks, raw losses, summaries and the paired Swap interval. No run was excluded.</p></details>
+</section>
+<section id="review"><div class="kicker">04 / Exploratory evidence</div><h2>Did the unit actually change whom it followed?</h2>
+<p>A failure after exchanging weights might just mean that the twins’ internal coordinate systems drifted apart. To check the behavior directly we froze each learner at three points. We replayed the same final split inputs and reversed one hidden signal at a time in C alone. The table compares the root mean square change in A1’s forecast with the size of a full reversal of A1’s own signal.</p>
+$diagnosis
+<p>In Sensor, the response to the first signal fell from 91.8% to 3.2% while the response to the second rose from 3.1% to 91.2%. World stayed sensitive to the first signal. These are retrospective measurements of dependence. They use the simulator’s labels only for the intervention and do not demonstrate that the learner can name the cause of a change.</p>
+<h3>Decision against the broader goal</h3>
+<p>Keep the two-coordinate reciprocal update. The same weights supported selective prediction between groups that never trained together, adaptation of one recipient, and reuse of the original common relationship. Those abilities coexist in this implementation.</p>
+<p>We supplied a two-coordinate capacity, synchronized groups and the same family of response laws. A long adjustment period remains. We have yet to show that units can use this shared information to predict later events when current peers are silent. The next test will withhold current peer outcomes. A slower predictor must help an existing receiver before new evidence arrives and beat a direct predictor with comparable history.</p>
+<p><a href="PROTOCOL.md">Protocol and diagnostic plan</a> · <a href="../../EVIDENCE.md">Decision record</a> · <a href="../../README.md">Reproduction</a></p></section></main>
+<footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../../index.html#goal">Progress toward the goal</a><span>Pattern Machine 8 · 034</span></footer>
+<script type="application/json" id="data">$data</script><script>
+const el=k=>document.getElementById(k),data=JSON.parse(el('data').textContent),fmt=v=>v.toFixed(3),vec=x=>x.map(fmt).join(', ');
+for(const seed of Object.keys(data.records))el('seed').add(new Option(seed,seed));
+data.names.forEach((m,j)=>el('model').add(new Option(m,j)));
+function options(){
+ const idx=+el('sample').value||0;
+ el('sample').replaceChildren();
+ data.records[el('seed').value].rows.forEach((r,j)=>{
+ const label=j===0?'Next tick':j===17?'After reunion':j===18?'Worst World':j===19?'Worst Sensor':'Window '+j;
+ el('sample').add(new Option(label+' · '+r.t,j))});
+ el('sample').value=idx;
+ draw();
+}
+function draw(){
+ const a=data.records[el('seed').value],m=+el('model').value;
+ const r=a.rows[+el('sample').value],p=r.pred,y=r.y;
+ el('initial').textContent='At tick 8192 A1 read '+fmt(a.first)+' in both runs. Given A1 alone, Two predicted the same four C outcomes in both runs ('+vec(a.initial)+').';
+ el('reading').textContent='Tick '+r.t+' · A1 input ('+vec(r.x)+') · '+(r.t>=10240?'One shared signal':'Signals '+r.sign.join(' and '))+' · '+data.names[m];
+ const bound=Math.max(2,Math.ceil(Math.max(...[...y,p[0][5],p[1][5],p[0][m],p[1][m]].map(Math.abs))));
+ const X=v=>487+v*305/bound;
+ let g='<g font-family="Helvetica,Arial,sans-serif" font-size="17" fill="#122e38"><text x="12" y="23" font-weight="bold">'+data.names[m]+' · A1 outcome</text>';
+ for(let j=-2;j<=2;j++){
+ const v=j*bound/2,x=X(v);
+ g+='<path d="M'+x+' 36V138" stroke="'+(j?'#ced6d1':'#51666a')+'"/><text x="'+x+'" y="163" text-anchor="middle">'+v+'</text>';
+ }
+ y.forEach((v,j)=>{
+ const b=X(p[j][m]),a=X(v),z=60+53*j;
+ g+='<text x="12" y="'+(z+6)+'">'+['World','Sensor'][j]+'</text><path d="M'+a+' '+z+'H'+b+'" stroke="#b84425" stroke-width="2"/><path d="M'+X(p[j][5])+' '+(z-15)+'v30" stroke="#51666a" stroke-width="3"/><circle cx="'+a+'" cy="'+z+'" r="11" fill="#006e6a"/><path d="M'+b+' '+(z-8)+'l8 8-8 8-8-8Z" fill="#b84425" stroke="white"/>';
+ });
+ el('plot').innerHTML=g+'</g>';
+ el('sources').innerHTML=r.donors.map((v,j)=>'<tr><th>C'+(j+1)+'</th><td>'+vec(r.source[j])+'</td><td>'+fmt(v)+'</td><td>'+r.labels[j]+'</td></tr>').join('');
+ el('rows').innerHTML=data.names.map((v,j)=>'<tr aria-current="'+(j===m)+'"><th>'+v+'</th>'+y.map((t,k)=>'<td>'+fmt(p[k][j])+'</td><td>'+fmt(t)+'</td><td>'+((p[k][j]-t)**2).toFixed(5)+'</td>').join('')+'</tr>').join('');
+}
+el('model').onchange=el('sample').onchange=draw;
+el('seed').onchange=options;
+function move(j){el('sample').value=j;draw()}
+el('back').onclick=()=>move((+el('sample').value+19)%20);
+el('next').onclick=()=>move((+el('sample').value+1)%20);
+el('failure').onclick=()=>{el('model').value=0;move(19)};
+el('toggle').onclick=()=>{el('model').value=+el('model').value===0?8:0;draw()};
+options();
+</script></body></html>

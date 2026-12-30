@@ -1,0 +1,1534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research notebook · Pattern Machine 8</title>
+<style>
+:root {
+  --paper:#f8f7f2; --ink:#122e38; --teal:#006e6a; --red:#b84425;
+  --line:#ced6d1; --dim:#51666a; --pale:#e7eeea;
+  --mono:'SFMono-Regular',Consolas,monospace;
+}
+* { box-sizing:border-box }
+html { scroll-padding-top:20px }
+body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+header,main,footer { width:min(1180px,92%); margin:auto }
+header,footer,.row,nav { display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap }
+header { padding:21px 0; border-bottom:1px solid var(--line) }
+footer { margin-top:72px; padding:26px 0 50px; border-top:1px solid var(--line); font-size:14px }
+a { color:var(--teal); text-underline-offset:4px }
+nav a,.brand,.entry { text-decoration:none; color:inherit }
+a:hover { color:var(--red) }
+.brand { display:flex; align-items:center; gap:10px; font-size:18px; font-weight:650; letter-spacing:-.5px }
+nav { font-size:14px; font-weight:550 }
+h1,h2,h3,p { margin:0 0 1em }
+h1,h2,h3 { font:normal clamp(40px,5.5vw,76px)/1.03 Georgia,serif; letter-spacing:-.045em; margin-bottom:24px }
+h2 { font-size:clamp(32px,3.6vw,48px); margin-bottom:20px }
+h3 { font-size:30px; line-height:1.13; margin:10px 0; letter-spacing:-.02em }
+.kicker,.tag,th,.verdict { font:600 12px/1.5 var(--mono); letter-spacing:.085em; text-transform:uppercase }
+.kicker { color:var(--red); margin-bottom:18px }
+.tag { color:var(--dim) }
+.hero,.entry { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:4% }
+.hero { padding:56px 0 48px }
+.hero p { font:normal 21px/1.5 Georgia,serif }
+figure { margin:0; min-width:0; background:var(--ink); border-radius:6px; padding:18px 22px }
+figure svg,img { display:block; width:100%; height:auto }
+figcaption { font-size:14px; line-height:1.55; color:#b9d5d1; margin-top:10px }
+section { padding:42px 0; border-top:1px solid var(--line) }
+section > p:last-child { margin:0 }
+table { width:100%; border-collapse:collapse; font-size:15px }
+th,td { text-align:left; padding:11px 12px; border-bottom:1px solid var(--line); vertical-align:top }
+th { background:var(--pale); letter-spacing:.03em }
+td:first-child { font-weight:600; width:26% }
+.row { align-items:baseline; gap:0 16px; margin-bottom:20px }
+.row h2 { margin:0 }
+.empty,.entry { background:white; border-left:4px solid var(--teal); padding:28px 32px; margin-bottom:16px }
+.empty { color:var(--dim) }
+.entry { grid-template-columns:1.5fr 1fr; transition:box-shadow .2s; overflow-wrap:anywhere }
+.entry > div:only-child { grid-column:1/-1; max-width:850px }
+.entry:hover { box-shadow:0 5px 22px #183a4515; color:inherit }
+.entry:hover .more { text-decoration:underline }
+.entry .more { font-size:15px; color:var(--teal); font-weight:650 }
+.entry p { font-size:16px; color:var(--dim) }
+.verdict { display:inline-block; padding:6px 12px; border-radius:4px; margin:0 0 14px; border:1.5px solid; color:var(--dim); background:var(--pale) }
+.partly { color:#8a4b00; background:#fdf1dc }
+.held { color:#00524f; background:#dff0ec }
+.not { color:#8f2f16; background:#f8e4dc }
+.review { margin:25px 0 36px; padding:25px; background:white; border-top:3px solid var(--teal) }
+.review > p { max-width:95ch }
+.review-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; margin:22px 0 }
+.review-grid div { padding-top:14px; border-top:1px solid var(--line) }
+.review-grid h4 { font-size:18px; margin:0 0 8px }
+.review-grid p { margin:0; font-size:16px }
+@media(max-width:800px) {
+  .review-grid { grid-template-columns:1fr; gap:15px }
+  .review { padding:16px }
+  #goal td { overflow-wrap:anywhere }
+  .hero,.entry { grid-template-columns:1fr; gap:22px }
+  .hero { padding:36px 0 }
+  figure,.entry,.empty { padding:16px }
+  header { gap:12px }
+  nav { gap:16px; font-size:13px }
+  section { padding:30px 0 }
+  body { font-size:16px }
+  th,td { padding:9px; font-size:14px }
+  footer { margin-top:24px }
+}
+</style>
+</head>
+<body id="top">
+<header>
+  <a class="brand" href="#top">
+    <svg width="35" height="32" viewBox="0 0 36 32" aria-hidden="true">
+      <path d="M3 26 10 15 17 26M19 26 26 15 33 26M10 15 18 4 26 15" fill="none" stroke="#006e6a" stroke-width="2.3"/>
+      <circle cx="18" cy="4" r="3.4" fill="#b84425"/>
+      <path d="M10 15H26" stroke="#122e38" stroke-width="2.5"/>
+    </svg>
+    Pattern Machine 8
+  </a>
+  <nav><a href="#goal">Goal</a><a href="#experiments">Experiments</a><a href="README.md">Run it</a></nav>
+</header>
+<main>
+  <div class="hero">
+    <div>
+      <div class="kicker">Research notebook &nbsp; / &nbsp; Pattern Machine 8</div>
+      <h1>How patterns become predictions</h1>
+      <p>Can the same learning rule discover a melody in a stream of notes and use the melody to predict the next note?</p>
+      <a href="#experiments">See the experiments ↓</a>
+    </div>
+    <figure>
+      <svg viewBox="0 0 540 300" role="img" aria-labelledby="diagram">
+        <title id="diagram">Illustration of a repeating phrase. After motifs A, B and A, the learner predicts motif B and its four notes in orange.</title>
+        <defs>
+          <g id="rise">
+            <path d="M0 0 26 -18 52 0 78 -36" fill="none" stroke="currentColor" stroke-width="2.5"/>
+            <circle r="5"/><circle cx="26" cy="-18" r="5"/><circle cx="52" r="5"/><circle cx="78" cy="-36" r="5"/>
+          </g>
+          <g id="fall">
+            <path d="M0 0 26 18 52 36 78 54" fill="none" stroke="currentColor" stroke-width="2.5"/>
+            <circle r="5"/><circle cx="26" cy="18" r="5"/><circle cx="52" cy="36" r="5"/><circle cx="78" cy="54" r="5"/>
+          </g>
+        </defs>
+        <g fill="#c4deda" font-family="monospace" font-size="13" letter-spacing="1.6">
+          <text x="16" y="20">PHRASES</text><text x="16" y="114">MOTIFS</text><text x="16" y="211">NOTES</text>
+        </g>
+        <g stroke="#355560" fill="none">
+          <path d="M16 230H524M16 248H524M16 266H524M16 284H524"/>
+          <path d="M144 224V290M270 224V290M396 224V290" stroke-dasharray="3 4"/>
+        </g>
+        <g fill="#1d4750" stroke="#5fc9c1" stroke-width="1.5">
+          <rect x="22" y="32" width="244" height="43" rx="5"/>
+          <rect x="274" y="32" width="244" height="43" rx="5" stroke-dasharray="5 4"/>
+          <rect x="22" y="126" width="118" height="43" rx="5"/>
+          <rect x="148" y="126" width="118" height="43" rx="5"/>
+          <rect x="274" y="126" width="118" height="43" rx="5"/>
+          <rect x="400" y="126" width="118" height="43" rx="5" stroke="#ff9068" fill="#3b4143" stroke-dasharray="5 4"/>
+        </g>
+        <g font-family="Georgia,serif" font-size="23" text-anchor="middle" fill="#f8f7f2">
+          <text x="144" y="62">A B</text><text x="396" y="62">A <tspan fill="#ff9068">B</tspan></text>
+          <text x="81" y="156">A</text><text x="207" y="156">B</text><text x="333" y="156">A</text>
+          <text x="459" y="156" fill="#ff9068">B</text>
+        </g>
+        <g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path stroke="#5fc9c1" d="M81 219V181m-5 6 5-6 5 6M207 219V181m-5 6 5-6 5 6M333 219V181m-5 6 5-6 5 6M81 119 122 84m-9 1 9-1-2 9M207 119 166 84m9 1-9-1 2 9M333 119 374 84m-9 1 9-1-2 9"/>
+          <path stroke="#ff9068" d="M418 84 459 119m-9-1 9 1-2-9M459 179V217m-5-6 5 6 5-6"/>
+        </g>
+        <g color="#5fc9c1" fill="currentColor">
+          <use href="#rise" x="42" y="284"/><use href="#fall" x="168" y="230"/><use href="#rise" x="294" y="284"/>
+        </g>
+        <use href="#fall" x="420" y="230" color="#ff9068" fill="currentColor" stroke-dasharray="5 4"/>
+      </svg>
+      <figcaption>Illustration · The first twelve notes suggest a repeating phrase. The phrase predicts the four orange notes.</figcaption>
+    </figure>
+  </div>
+  <section id="idea">
+    <h2>What are we trying to find out?</h2>
+    <p>A melody can start on a different note and still sound familiar. What does a learner need to remember to recognize it? Pattern Machine explores whether a network of identical learning units can discover which differences matter, from the pitch of a single note to the shape of a whole phrase.</p>
+  </section>
+  <section id="goal">
+    <h2>Where we are against the goal</h2>
+    <p>We want a biologically inspired learning rule that can operate at many scales. We are testing whether units that learn together can still use each other’s predictions as their inputs change.</p>
+    <article class="review" id="review">
+      <div class="kicker">Program review · 28 December 2026 · Experiments 001–024</div>
+      <h3>A working two-level learner. Can it accumulate skills?</h3>
+      <p>We can learn a useful intermediate message from a later consequence. We have yet to see one learner discover the events in an unbroken stream, group them into patterns and use those patterns to predict the next ambiguous observation after learning something else.</p>
+      <div class="review-grid">
+        <div><h4>Running together</h4>
+        <p>Two units learn which readings to combine. Later outcomes help select the right window. A context unit can influence that choice before a response arrives. In <a href="experiments/024/report.html">024</a> it often helped too late. We verified which code ran in both directions.</p></div>
+        <div><h4>Demonstrated separately</h4>
+        <p><a href="experiments/009/report.html">Finding connections</a>, <a href="experiments/013/report.html">requesting evidence</a>, <a href="experiments/016/report.html">retaining competing rules</a>, <a href="experiments/017/report.html">detecting events</a> and <a href="experiments/019/report.html">reusing familiar shapes</a> each have evidence. These mechanisms have yet to work together in the current hierarchy.</p></div>
+        <div><h4>Still supplied by us</h4>
+        <p>Recent trials specified the roles, clock ratio, candidate windows and transfer rule. Pitch and motion shared an underlying program. Refits revisit thousands of observations. Generality across different processes and economical growth with depth remain open.</p></div>
+      </div>
+      <p><strong>Decision after 024.</strong> Pause the six-window experiments. On a continuous stream, teach a second pattern and bring the first back without announcing the change. Can a slower prediction help immediately on return, beyond what a direct predictor with similar memory can do?</p>
+      <p><strong>Update after <a href="experiments/025/report.html">025</a>.</strong> The learner used older associations immediately after interference. One memory working on detected changes did almost as well as two working at different rates. We still need evidence that a second level discovers a useful pattern beyond the first level’s reach.</p>
+      <p><strong>Update after <a href="experiments/026/report.html">026</a>.</strong> A learned summary helped combine familiar cues in new ways. But the strong return to an old rule concealed poor learning of a new one. Both abilities must be tested in the same lifetime.</p>
+      <p><strong>Update after <a href="experiments/027/report.html">027</a>.</strong> We tested both rules from copies of one final memory. Stable codes for whole patterns helped when meanings agreed. Sharing parts of patterns hurt. Changing the interpretation of the same query still defeated the learner on paths.</p>
+      <p><strong>Update after <a href="experiments/028/report.html">028</a>.</strong> A learner used earlier errors to decide where to separate two interpretations. On conflicting tones it retained both rules. On conflicting paths even a specialist with the right context fell short. The local prediction itself sometimes pulled a useful longer forecast away from the answer.</p>
+      <h3>Program review after <a href="experiments/029/report.html">029</a></h3>
+      <p><strong>What carries forward?</strong> A short memory can supply errors that teach a longer link. Both rules persist on some streams, and reversing a current input changes the forecast in the right direction even when an earlier cue also matters. The absolute answer can still be wrong. Earlier demonstrations of sensor attribution, adaptive wiring and active observation remain separate.</p>
+      <p><strong>What limits the claim?</strong> Experiments 025–029 used supplied change detection and timing. The latest tests used two renderings of one grammar, one switch and a chosen history window. Context storage grows with additional interpretations. We have yet to show that the same unit repeated at several scales discovers useful abstractions or improves prediction economically across unrelated streams.</p>
+      <p><strong>Update after <a href="experiments/030/report.html">030</a>.</strong> We removed the event detector and clock. On two different processes, a second unit could predict some of the first unit’s errors. A single learner using both time windows saved more error overall, yet failed badly when a wave slowed again. We will keep the original readings available and test whether a shared message helps when each unit has only part of the evidence.</p>
+      <p><strong>Update after <a href="experiments/031/report.html">031</a>.</strong> Two sensors could reconstruct one another without ever training together. Applying two learned translations through a predicted intermediate reading saved 72–76% of error. Sharing one code instead failed when the intermediate sensor was weaker. Good local predictions left the scale of an unseen relationship ambiguous.</p>
+      <p><strong>Update after <a href="experiments/032/report.html">032</a>.</strong> A later measurement helped a learner reject misleading routes. Using that same measurement to learn a direct prediction cost less and gave better answers. We will leave route selection here. The stronger test of a shared abstraction is whether evidence from several units lets another change its forecast before it receives any new outcome of its own.</p>
+      <h3>Program review after <a href="experiments/033/report.html">033</a></h3>
+      <p><strong>What now works together?</strong> Several units can turn local errors into one estimate and use it to correct predictions in a group they never trained with. An early reader remained useful after a new group arrived. Under a shared change the learned estimate helped immediately, even when the recipients had different input types.</p>
+      <p><strong>What is still supplied?</strong> We specified a single common influence, how it interacts with local inputs and when evidence arrives. Four agreeing sensor faults still look like a real change. These twelve units have yet to discover which peers share a cause or how long the relationship lasts. The temporal memory, active observation and connection selection from earlier work remain separate.</p>
+      <p><strong>Update after <a href="experiments/034/report.html">034</a>.</strong> The units learned which peers to use when two signals varied independently. One receiver learned to follow a different signal while its neighbors kept making useful forecasts. Its median recovery took 512 ticks. Feedback still relies on other units that have already seen their outcomes at the same instant.</p>
+      <p><strong>Update after <a href="experiments/035/report.html">035</a>.</strong> A slower unit learned a new timing rule while one group was disconnected. The group could use that rule on its first query back. The learner still applied forecasts when timing carried no information, and it struggled when an older rule returned.</p>
+      <p><strong>Update after <a href="experiments/036/report.html">036</a>.</strong> One early measurement could correct part of a forecast while another part stayed useful to an absent reader. A sudden timing change still hurt the unobserved sensors. The learner relied on receiving complete measurements later.</p>
+      <p><strong>Update after <a href="experiments/037/report.html">037</a>.</strong> The network could learn from two measured outcomes each tick. Storing a forecast after correcting it helped bridge missing readings. The strongest version has yet to show that its earliest readers keep working. All versions still rely on randomly assigned observations.</p>
+      <h3>Program review after <a href="experiments/038/report.html">038</a></h3>
+      <p><strong>What works together?</strong> The units learn from two outcomes per tick, use a slow forecast to interpret a partial reading and remember the result. Earlier readers remain useful. A sensor can also learn to bid for attention based on whether its measurement helps a different unit.</p>
+      <p><strong>What still limits the claim?</strong> No acquisition policy passed both worlds. When a faulty sensor was imposed on the system, accepting the reading could be worse than relying on the forecast alone. Six experiments have used the same family of responses to two hidden signals. We still supply the private inputs, group roles and clock.</p>
+      <p><strong>Update after <a href="experiments/039/report.html">039</a>.</strong> We removed the supplied current inputs. The same slow predictor followed changes in a chain of springs. On traffic, shuffling the measurements in time actually improved its score. Most of the apparent gain came from correcting a changing average. The learner still receives a fixed set of reference sensors.</p>
+      <p><strong>Update after <a href="experiments/040/report.html">040</a>.</strong> When each receiver had its own readings and could hear three peers, local competition found useful connections on springs. On traffic it found more physical neighbors but failed to outperform random wiring. A replay showed that adding a second prediction could make the first one worse.</p>
+      <h3>Program review after <a href="experiments/041/report.html">041</a></h3>
+      <p><strong>What transferred?</strong> A receiver can learn three weights for changing groups of predictions. Frozen weights from the other simulator helped in all 20 runs in each direction, retaining 74% and 86% of the benefit of same-domain weights. Private sensory learning remained specific to each world.</p>
+      <p><strong>How much evidence is enough?</strong> A threshold is useful for deciding whether to adopt a mechanism. Effect sizes and their uncertainty tell us what was learned. For example, the traffic reader saved 29.1% on new groups. Its extra gain over the strongest peer was only 0.34 points with an interval from −0.07 to +0.71. More seeds at twelve sensors would narrow uncertainty at that size. They would tell us little about larger networks.</p>
+      <p><strong>Update after <a href="experiments/042/report.html">042</a>.</strong> At 132 potential contacts the same rule looked weak after 32 blocks and competitive after 384. On traffic it saved 21.5% and 50.4% of private error respectively. After a change it saved just 16.4% late in the new regime. More practice closed much of the initial gap, but adapting with only three live connections remained expensive.</p>
+      <p><strong>Update after <a href="experiments/043/report.html">043</a>.</strong> Every sensor now learns, and a peer can suggest a new connection. After remapping, asking helped on springs by 0.06 points with 12 learners and 3.93 points with 72. On traffic the larger population found more contacts on the correct road, but the forecast gain over random trials was uncertain.</p>
+      <p><strong>Update after <a href="experiments/044/report.html">044</a>.</strong> A slower predictor learned from the later benefit of trying a peer. After a change across rings, its copied rule gave fresh receivers little advantage over random trials. Using recent correlations directly helped in both worlds. The slow learner rated strong correlations too poorly during practice.</p>
+      <h3>Program review after <a href="experiments/045/report.html">045</a></h3>
+      <p><strong>What now works together?</strong> A sensor can use the forecast errors of its changing listeners to decide whether to reverse its readings. Shared evidence reduced four-block error by 37.6% on springs and 38.9% on traffic after local polarity changes. It made fewer mistaken repairs to unaffected sensors even when it missed more actual reversals.</p>
+      <p><strong>Where does this stop working?</strong> We supplied a choice between two signs. With simultaneous changes in traffic direction and sensor polarity the benefit fell to 3.6%. The network still needs a way to discover other useful interpretations and to preserve them across changes.</p>
+      <p><strong>Update after <a href="experiments/046/report.html">046</a>.</strong> Each sensor learned how to recombine three mixed signals using errors reported by its listeners. Even readers with frozen contacts and weights benefited. Restoring the original readings exposed a cost. The frozen readers with a learned correction made more than twice the squared error of their unchanged twins during the first block back.</p>
+      <p><strong>Update after <a href="experiments/047/report.html">047</a>.</strong> Sensors can choose partners without knowing which signals mixed. Old readers benefited, but the role of feedback reversed across worlds. A closer look at traffic showed that even wrong partners could correct a persistent offset. The live learners gained little over continuous adaptation on raw inputs.</p>
+      <p><strong>Update after <a href="experiments/048/report.html">048</a>.</strong> When a hidden rhythm changed two different physical systems together, errors in one helped predict fluctuations in the other. Even a frozen reader could still use the messages. Spring forecasts improved overall, but the traffic correction moved the average prediction too far.</p>
+      <p><strong>Update after <a href="experiments/049/report.html">049</a>.</strong> Teaching the slower learner through the errors of the forecasts it changed helped in both directions after practice. Traffic error rose 29% in the first sixteen blocks and 1.06% over the full run. A frozen copy handled the interruption poorly, then beat the adapting learner in all twenty runs in the first sixteen blocks back.</p>
+      <h3>Program review after <a href="experiments/050/report.html">050</a></h3>
+      <p><strong>What now works together?</strong> Sensors choose peers and make local forecasts. Their errors teach slower units to predict how the next readings should affect those forecasts. Two groups formed by comparing past errors, and separate receivers learned to use their predictions. Across active lifetimes they reduced error by 4.41% on springs and 1.06% on traffic.</p>
+      <p><strong>When did size matter?</strong> With group membership supplied, one teacher per map cost 0.21% on traffic, four saved 0.81%, and twelve saved 1.19%. The physical worlds stayed the same size. We still gave the population two possible responses and stable teachers. The original traffic receivers lost 20.68% in their first sixteen blocks.</p>
+      <p><strong>Update after <a href="experiments/051/report.html">051</a>.</strong> Every receiver now teaches as it predicts. The population learned a new delay in both domains. When an earlier relation returned after 96 blocks, slowing updates preserved it on springs alone. On traffic even a protected copy needed help choosing the right response. We are leaving the update rule here and revisiting how the higher level forms.</p>
+      <p><strong>Update after <a href="experiments/052/report.html">052</a>.</strong> The same predictive unit now chooses neighbors at two speeds. The slow forecast helped the original sensors in a moving signal and a stream of noisy binary bursts. A simple eight-tick clock beat timing based on accumulated error in every run. We supplied the two levels and what to average. The units still need to show that these predictions can guide decisions.</p>
+      <p><strong>Update after <a href="experiments/053/report.html">053</a>.</strong> A unit learned which command could change a later reading. It used the same forecast to choose a command and improve its next prediction. When the old wiring returned, the learner needed time to recover. The goal and possible commands were supplied.</p>
+      <p><strong>Update after <a href="experiments/054/report.html">054</a>.</strong> The first time several goals arrived together, learned connections let the motors combine requests in one pass. The earlier single-goal skill remained useful. The goals still named the sensors directly.</p>
+      <p><strong>Update after <a href="experiments/055/report.html">055</a>.</strong> After the controls changed, learning from visible intermediate sensors let the population steer a hidden outcome. The route through those sensors was learned. The sensors themselves were supplied.</p>
+      <p><strong>Update after <a href="experiments/056/report.html">056</a>.</strong> Each replacement learned a six-number message during its overlap with the previous sensor bank. The original reader could still use it to guide actions after all original sensors were gone, even when storage switched to queues or the reverse.</p>
+      <p><strong>Update after <a href="experiments/057/report.html">057</a>.</strong> The new sensors never met their predecessors. Learning to predict past motor commands gave them a common reference. The original reader recovered, but its improved estimates made little difference to action choice.</p>
+      <p><strong>Update after <a href="experiments/058/report.html">058</a>.</strong> Two learners used each other’s predictions to act under cues that only the other had practiced. Combining that information with local predictions helped on familiar cues and hurt on unfamiliar ones.</p>
+      <p><strong>Update after <a href="experiments/059/report.html">059</a>.</strong> Predicting what sensors should see helped a second learner choose actions after its own feedback stopped. When the sequence changed, fresh readings alone worked better at first. The extra benefit of comparing readings with expectations was small after recovery.</p>
+      <p><strong>Update after <a href="experiments/060/report.html">060</a>.</strong> Both agents now live with their own actions. When the teacher’s sensors changed and the reader lost feedback, the original reader still chose useful commands. It often misjudged the level those commands would reach.</p>
+      <p><strong>Update after <a href="experiments/061/report.html">061</a>.</strong> A teacher learned to use a substitute after the reader lost feedback. Raw readings identified the same substitute. Translated motor predictions stayed useful when the substitute’s own sensors changed.</p>
+      <p><strong>Update after <a href="experiments/062/report.html">062</a>.</strong> When actors learned to predict each other’s messages, an earlier reader could still act on unfamiliar requests after every source changed. When only the reader’s hidden motor effects reversed, the group had no way to tell.</p>
+      <p><strong>Update after <a href="experiments/063/report.html">063</a>.</strong> Two units learned when to replace their memories from the error in a later prediction. Their rule transferred between pitches and moving points with the same cue wiring. Sending back how much the slower unit wrote let the faster unit keep its own record of earlier contributions.</p>
+      <p><strong>Update after <a href="experiments/064/report.html">064</a>.</strong> When both units had to learn what to store from the same mixed readings, neither linked model beat copying the last answer over a full run. Giving them the value mapping recovered much of the timing skill.</p>
+      <p><strong>Update after <a href="experiments/065/report.html">065</a>.</strong> The same passive reading could mean that a sensor moved or that the world moved. One reversible action revealed enough of the difference for an existing controller to keep working. If the motors changed too, the distinction could disappear. Whether ordinary movements can give the same information remains open.</p>
+      <p><strong>Update after <a href="experiments/066/report.html">066</a>.</strong> With stable motors and initial practice, ordinary movements kept the original reader useful after a sensor rotation. The best small-world predictor failed in the larger oscillating world. Learning the change in each reading worked at both sizes, with costly mistakes before recovery.</p>
+      <p><strong>Update after <a href="experiments/067/report.html">067</a>.</strong> One controller learned through two kinds of motion and kept using its first reader. Averaging a prediction with incomplete readings cut action cost during gaps by 4–12%. A more detailed correction through the changing sensor map could make matters worse.</p>
+      <p><strong>Update after <a href="experiments/068/report.html">068</a>.</strong> Learning which movements reliably changed the sensors preserved abilities the first goal never required. A second reader learned from 32 examples. Its better predictions did not always translate into better control after a sensor turn.</p>
+      <p><strong>Update after <a href="experiments/069/report.html">069</a>.</strong> Two controllers learned a common signal from what happened when they moved. An idle controller could use its partner’s signal before moving again. Independent changes made the warning harmful. Once both controllers chose their own movements, the signal weakened and both lost to doing nothing.</p>
+      <p><strong>Update after <a href="experiments/070/report.html">070</a>.</strong> Comparing two predictions for the action actually taken restored sustained control. When the model kept learning, teaching from the revised belief beat teaching from the earlier guess. A model frozen after practice still did better. Both settings were already familiar.</p>
+      <p><strong>Update after <a href="experiments/071/report.html">071</a>.</strong> One controller learned three unfamiliar motor responses after practice. It stored a response when it predicted subsequent movements better than every saved alternative. Returning responses were useful within 32 steps. In Drift, costly first encounters still made moving worse than idling over the full lifetime.</p>
+      <p><strong>Update after <a href="experiments/072/report.html">072</a>.</strong> A controller could use several memories together after a few movements in an unfamiliar combination. It beat choosing a single memory in 62 of 64 paired tests. Over a full lifetime, choosing one memory cost less in all four conditions. The controller’s choices changed what it learned next.</p>
+      <p><strong>Update after <a href="experiments/073/report.html">073</a>.</strong> A forecast from a slower unit helped a faster unit keep about 63–64% of the useful items its neighbor would request, while storing only a quarter of each scan. The benefit over random storage nearly vanished when the same scans were shuffled. Transfer depended on a shared context and coordinated changes.</p>
+      <p><strong>Update after <a href="experiments/074/report.html">074</a>.</strong> A fresh sequence of movements let the unit recognize a stored experience through unfamiliar sensors and use it to choose an action. The old reader still worked. The simpler rule won when sensors emphasized the same movements. Changing that emphasis reversed the ranking in a separate replay. We still supply the movements and the boundaries between objects.</p>
+      <p><strong>Update after <a href="experiments/075/report.html">075</a>.</strong> One movement can do a job and provide evidence for recognizing a memory later. The learner discovered which movement directions preserve its predicted work. At higher load, varying how it worked only when the job repeated paid for the extra effort. We supplied that rule and the encounter boundaries.</p>
+      <p><strong>Update after <a href="experiments/076/report.html">076</a>.</strong> A change in what a movement did helped the unit decide what belonged in one memory. Through sensor replacement, these memories guided better choices than overlapping windows at the same slot count. The unit still received a fixed time scale and a separate request phase.</p>
+      <p><strong>Update after <a href="experiments/077/report.html">077</a>.</strong> The learner kept acting while it wrote and retrieved memories. On a third visit it benefited from a previous encounter even though the object’s contents kept changing. Keeping the newest records worked best overall. Learned priority helped after long absences.</p>
+      <p><strong>Update after <a href="experiments/078/report.html">078</a>.</strong> A slow prediction learned from other individuals helped before a new object’s first payoff. With 24 families, errors from recalling a particular visit nearly canceled that gain against the cue alone. On later visits both sources helped.</p>
+      <p><strong>Update after <a href="experiments/079/report.html">079</a>.</strong> An expectation that helped on a new individual did not give a reliable head start on a different task. The learner still needed access to the underlying movement evidence, especially with 24 families.</p>
+      <p><strong>Update after <a href="experiments/080/report.html">080</a>.</strong> A prediction from neighboring sites helped resolve an ambiguous measurement. A compact reader given the same history was competitive on the next decision. When familiar dynamics returned, even a perfect reading left a burst of errors.</p>
+      <p><strong>Update after <a href="experiments/081/report.html">081</a>.</strong> Neighboring units combined old predictions to anticipate a new arrangement two steps ahead. Choosing a common episode was better when the entire arrangement returned together. Both strategies made costly mistakes immediately after a switch.</p>
+      <p><strong>Update after <a href="experiments/082/report.html">082</a>.</strong> Sensors on different rings discovered useful partners by comparing which old maps worked. A slower prediction guided recall and improved both forecast horizons. Shared evidence still hurt on private changes, and the sensors needed a common clock.</p>
+      <p><strong>Update after <a href="experiments/083/report.html">083</a>.</strong> Sensors with different memory histories could help each other through a three-number message when given a useful partner. When they chose their own partners, only binary sensors benefited on average at one tick. Matching past experiences by date helped both rings find useful partners.</p>
+      <p><strong>Update after <a href="experiments/084/report.html">084</a>.</strong> A learner used a prediction to decide where to look, then used it again to interpret what it saw. The choice helped on new objects at six families but lost its advantage at 24. Memory of previous visits remained useful at both loads.</p>
+      <p><strong>Update after <a href="experiments/085/report.html">085</a>.</strong> A completed encounter can change which units learn from an earlier choice. That improved lifetime payoff across both orders and loads. It did little for the first decision on an unfamiliar object. Whole movement patterns were often more useful than a single shared direction.</p>
+      <p><strong>Update after <a href="experiments/086/report.html">086</a>.</strong> A worker tracked several unfinished jobs and predicted their effect on a reserve. It followed new requests even as delivery times changed. It gave up over a quarter of its immediate payoff on those requests. The need, its sensor and its priority were supplied.</p>
+      <p><strong>Update after <a href="experiments/087/report.html">087</a>.</strong> The worker learned which combination of mixed readings predicted discomfort. Applying its current interpretation to past measurements improved decisions at both panel sizes. It sometimes followed the right signal backwards after a change and lost utility when an old need returned.</p>
+      <p><strong>Update after <a href="experiments/088/report.html">088</a>.</strong> The worker could move to expose a difference between two interpretations of its internal readings. This widened their disagreement even when the relevant reserve could not move. It made the worker worse off in both domain orders at both panel sizes. Keep learning from ordinary work and leave forced probing out of the controller.</p>
+      <p><strong>Update after <a href="experiments/089/report.html">089</a>.</strong> With two readings out of eight, choosing a view helped on handwriting and hurt on text. Long visits reduced absolute error in both. After switching back, the same learner initially made large errors that disappeared from the final averages. On identical inputs, separating the two sources in memory helped both, but the evaluator supplied the separation.</p>
+      <p><strong>Update after <a href="experiments/090/report.html">090</a>.</strong> Neighbors sometimes warned a unit which memory would be useful again. On delayed returns this beat choosing from local experience, but a single pooled predictor did better than either. With identical readings, using the warning to decide which memory learned clearly helped in only one of four settings.</p>
+      <p><strong>Update after <a href="experiments/091/report.html">091</a>.</strong> The group kept an earlier controller useful when its members changed sensors and motors in stages. When all changed together, the members agreed again but the controller did worse than idling. A single transformation restored control in a diagnostic that used hidden information.</p>
+      <p><strong>Update after <a href="experiments/092/report.html">092</a>.</strong> The helper stopped acting before the group had learned a useful message. Repeating its first commands once let it learn from a delayed total. It then helped an earlier controller recover after every actor changed. When only the helper changed, it relearned its own job while misleading that controller. The extra activity was an exploratory intervention.</p>
+      <p><strong>Update after <a href="experiments/093/report.html">093</a>.</strong> No helper shared both changes affecting the controller. The controller benefited from both groups on a combination it had never encountered while learning. It beat the best single peer, yet could not reliably beat idling. Its forecasts often pointed in the wrong direction.</p>
+      <p><strong>Architectural reset in <a href="experiments/094/report.html">094</a>.</strong> Can one local objective organize a population? Each unit tried a different memory and learned from how it changed listeners’ forecasts. The learned codes fit their local context on both streams. The population still paid a large cost on returning to familiar data. <a href="experiments/094/report.html#paper">Paper review and design rationale</a>.</p>
+      <p><strong>Update after <a href="experiments/095/report.html">095</a>.</strong> A bit traveled through units with no private use for it. Returning a preference through each unit’s actual response let four sites learn a joint computation. At eight links even simple forwarding failed. The replay shows where a signal survives and where its influence stops.</p>
+      <p><strong>Update after <a href="experiments/096/report.html">096</a>.</strong> A single unit learned to switch a distant forecast between two sources. Replaying the other learned map redirected that forecast. A wider message helped, but the network still struggled when the rule returned and on raw text.</p>
+      <p><strong>Update after <a href="experiments/097/report.html">097</a>.</strong> Feedback helped units decide which older computation to restore. After 64 observations of a returning rule, local choices saved 48.58% of the distant listener’s error over the next 448 predictions. Restoring a whole earlier network saved 59.27%. The first 64 predictions got worse.</p>
+      <p><strong>Update after <a href="experiments/098/report.html">098</a>.</strong> Two restored operations helped the same listener answer a new question with fixed weights. Independent retrieval beat a whole-network choice. A linear reader trained on the same evidence could do about as well using the forecasts of several past networks.</p>
+      <p><strong>Update after <a href="experiments/099/report.html">099</a>.</strong> When some signals could stay and others travel, the same units learned to use evidence at different delays. At eight links a linear learner predicted better. Remembering when to listen and deciding which signal to trust are separable achievements.</p>
+      <p><strong>Update after <a href="experiments/100/report.html">100</a>.</strong> At four links the network learned to let one message decide how to use two others, even when all three originated together. Longer practice made the difference visible. At eight links the candidates reached the listener but the cue barely affected the answer.</p>
+      <p><strong>Update after <a href="experiments/101/report.html">101</a>.</strong> Relays found some useful senders by listening to the corrections of downstream consumers. At 48 sites this beat permanent random wiring. Most useful routes were still missing, and the first block after a trade often got worse.</p>
+      <p><strong>Update after <a href="experiments/102/report.html">102</a>.</strong> A proposed test for future learning picked some useful contacts. Freezing learning made its advantage larger at 16 sites. We dropped the proposed bonus.</p>
+      <p><strong>Update after <a href="experiments/103/report.html">103</a>.</strong> Returning corrections coordinated learning times. Preserving that order helped prediction at all three sizes. The schedules settled almost immediately and left many paths unable to carry a lesson all the way back.</p>
+      <p><strong>Update after <a href="experiments/104/report.html">104</a>.</strong> A relay can remember everything needed for its own immediate update and still change a sender’s lesson. Private inputs helped estimate missing feedback well enough to improve later forecasts, even though the individual estimates were poor.</p>
+      <p><strong>Update after <a href="experiments/105/report.html">105</a>.</strong> A prediction learned without action practice can guide a first intervention. At four links the reverse calculation picked which hidden input to change and in which direction. At eight links it usually ignored the cue.</p>
+      <p><strong>Update after <a href="experiments/106/report.html">106</a>.</strong> At 64 sites the learned memory could use an earlier cue better, yet it weakened the information the cue selected. Keep the original private return path. The eight-link failure persists even when the cue arrives later.</p>
+      <p><strong>Update after <a href="experiments/107/report.html">107</a>.</strong> Independent populations could use one another’s signals before joint practice. Passing descriptions of upstream effects improved the original listener’s forecasts when it kept its own cue pathway. Transferring that pathway too preserved useful actions but impaired forecasts.</p>
+      <p><strong>Update after <a href="experiments/108/report.html">108</a>.</strong> The same operation can pass evidence between three clocks. Training internal units to predict incoming messages erased the distant sensor skill. Even after the sensor readings changed independently, the messages remained remarkably similar.</p>
+      <p><strong>Update after <a href="experiments/109/report.html">109</a>.</strong> A new unit can be inserted into a working delay with no initial disturbance. A local calculation predicted the effect of opening its silent paths on feedback already available, yet the chosen openings impaired later forecasts.</p>
+      <p><strong>Update after <a href="experiments/110/report.html">110</a>.</strong> A controller pursuing a repeated goal still made good choices in many worlds, while its forecasts on independent readings became nearly constant. Diverse goals preserved better predictions. We need an independent test of what a controller still knows.</p>
+      <p><strong>Update after <a href="experiments/111/report.html">111</a>.</strong> Varying commands preserved useful predictions and control over a different input. Weak requests led to more exploration, but the timing advantage disappeared at the larger size. The best way to decide when to explore remains open.</p>
+      <p><strong>Update after <a href="experiments/112/report.html">112</a>.</strong> A ring of predictors began to put related sensors together, yet at 64 sites useful pairings seldom lasted. The extra structure helped forecasting at 16 sites only. A comparison supplied with the correct delay did much better.</p>
+      <p><strong>Update after <a href="experiments/113/report.html">113</a>.</strong> When a forecast becomes accurate, its error gives little reason to keep the inputs it needs. Sending actual outcomes backward helped 64 sites protect useful neighbors and release obsolete ones. At 16 sites the network settled early. The advantage did not carry over to natural streams.</p>
+      <p><strong>Update after <a href="experiments/114/report.html">114</a>.</strong> A hierarchy can divide a forecast so its local errors add up to exactly what went wrong at the sensors. The full gradient still lost the distant relationship. Training each unit on its own part kept more of that signal.</p>
+      <p><strong>Update after <a href="experiments/115/report.html">115</a>.</strong> Separate directions for offering evidence and receiving predictions enabled seven levels to use a distant relationship. The rule inferred both directions from private experience. That inference broke when some local signals weakened.</p>
+      <p><strong>Update after <a href="experiments/116/report.html">116</a>.</strong> Even with no useful one-step clue inside either half, two initially weak routes learned from each other. The units measured how their readings related to changes outside their own group. Random measurements weakened with scale.</p>
+      <p><strong>Update after <a href="experiments/117/report.html">117</a>.</strong> At 32 sensors the units held a signal when waiting helped and transmitted another immediately. At 128, repeated memory operations suppressed the present signal enough that the spatial directions were also lost.</p>
+      <p><strong>Update after <a href="experiments/118/report.html">118</a>.</strong> One previous sample at each receiver restored useful prediction at seven levels. Learned memory often tracked the correct sign even where the distant signal contributed little.</p>
+      <p><strong>Update after <a href="experiments/119/report.html">119</a>.</strong> Predictive relationships sorted eight sensors. At 128 even accurate information about those relationships left almost half the routes changing every 512 ticks.</p>
+      <p><strong>Update after <a href="experiments/120/report.html">120</a>.</strong> Aligning message coordinates preserved more useful prediction as the tree grew. At 128 sensors the gains on two directions were overwhelmed by errors across the rest.</p>
+      <p><strong>Update after <a href="experiments/121/report.html">121</a>.</strong> Scaling each forecast by its past usefulness restored a net gain at 128 sensors. After useful signals moved, the bottom groups took over. Simple pair prediction still did better on local structure.</p>
+      <p><strong>Update after <a href="experiments/122/report.html">122</a>.</strong> Predicting locally first kept the ability to handle nearby signals. For two distant effects a single upper correction beat a series of corrections using the same maps. The intermediate predictions helped on returning ink and hurt on text.</p>
+      <p><strong>Update after <a href="experiments/123/report.html">123</a>.</strong> The learner discovered when two predictions had to move in opposite directions. It lost access to the relevant signals at 128 sensors. A single change at the top usually worked better than changing all levels.</p>
+      <p><strong>Update after <a href="experiments/124/report.html">124</a>.</strong> The most useful context depended on where change happened. Comparing nearby moments worked better at 32 sensors than a message from each parent did. The larger population lost the signal.</p>
+      <p><strong>Update after <a href="experiments/125/report.html">125</a>.</strong> Receivers favored peer rules from the same data format, yet applying those rules harmed later predictions on prose, code and ink. The accepted steps often looked good only on the block used to choose them.</p>
+      <p><strong>Update after <a href="experiments/126/report.html">126</a>.</strong> A rule left idle through 32,768 observations sometimes helped at a different site. The evidence for transfer to a new stream was confined to handwriting at the two larger sizes.</p>
+      <p><strong>Update after <a href="experiments/127/report.html">127</a>.</strong> A second predictive tree learned where to inspect despite unpredictable signs. On returning text its choices reduced hidden loss while its prior forecasts deteriorated.</p>
+      <p><strong>Update after <a href="experiments/128/report.html">128</a>.</strong> One prediction tree learned to seek evidence for neighbors. As the population grew, about three quarters of the extra target error came from cases where the learner had seen the useful reading.</p>
+      <p><strong>Update after <a href="experiments/129/report.html">129</a>.</strong> Changing who teaches a unit removed a local prediction failure with width. Learning both sides of the connection helped distant predictions, with a remaining cost on recordings.</p>
+      <p><strong>Update after <a href="experiments/130/report.html">130</a>.</strong> A second copy of the tree anticipated rule changes from other sites. The gain grew with width when sites shared a single cause. The extra correction slightly hurt prior skills.</p>
+      <p><strong>Update after <a href="experiments/131/report.html">131</a>.</strong> With eight simultaneous causes a fixed prediction tree outperformed a compact global predictor. Learned swaps found meaningful partners but impaired forecasts.</p>
+      <p><strong>Update after <a href="experiments/132/report.html">132</a>.</strong> Sites sent messages at different rates when signal persistence changed. Synchronized reporting at the very same population steps produced much better collective forecasts.</p>
+      <p><strong>Update after <a href="experiments/133/report.html">133</a>.</strong> One prediction of changing relationships also guided sensing. It helped through several concurrent processes and hurt just after a switch. The benefit shrank with width.</p>
+      <p><strong>Update after <a href="experiments/134/report.html">134</a>.</strong> A third copy helped the sensors while predicting its own changes worse than zero. The gain grew with width but a moving average won in every group.</p>
+      <p><strong>Update after <a href="experiments/135/report.html">135</a>.</strong> The receiving unit’s lesson lost to forecasting a normalized change directly. That simpler predictor beat smoothing in every group and lost at reversals in every group.</p>
+      <p><strong>Update after <a href="experiments/136/report.html">136</a>.</strong> One scalar per connection helped anticipate fresh changes in a neighbor’s prediction rule. The sender did better by tracking its own variation than by learning from a reply. Its useful direction was unusually prominent.</p>
+      <p><strong>Update after <a href="experiments/137/report.html">137</a>.</strong> The same four-input unit learned at three rates. Its slowest neighbors anticipated changes in a relation between rules. The learned inspection policy hurt on those changes, and the older trees remain stronger on earlier tasks.</p>
+      <a href="EVIDENCE.md">Read the evidence and decision record →</a>
+    </article>
+    <h3>What individual experiments established</h3>
+    <table>
+      <thead><tr><th scope="col">Capability</th><th scope="col">After experiment 137</th></tr></thead>
+      <tbody>
+        <tr><td>Choosing which forecasts to use</td><td><strong>Partial.</strong> In 121 local credit tracked changing groups and beat pooling across the population. A top-only rule still won on sparse signals. The hierarchy lost to physical pairs on local persistence.</td></tr>
+        <tr><td>Sharing the remaining error</td><td><strong>Partial.</strong> In 122 each level learned from the errors below. At 128 sensors distant targets improved, yet small losses on other channels left the hierarchy behind a pair predictor. The need for middle levels remains open.</td></tr>
+        <tr><td>Inferring how a rule changes</td><td><strong>Partial.</strong> In 123 the same population inferred a hidden relationship from proposed weight changes at 8 and 32 sensors. The benefit disappeared at 128. Abstractions remain limited by which evidence travels upward.</td></tr>
+        <tr><td>Using feedback to select evidence</td><td><strong>Did not hold.</strong> In 124 a common message helped with shared reversals at 32. A simpler temporal comparison worked across distinct changes too. Both lost earlier skills at 128.</td></tr>
+        <tr><td>Borrowing what a peer has learned</td><td><strong>Did not hold.</strong> In 125 selective transfer beat pooling at both larger sizes. Keeping private forecast weights worked better on all three returning sources.</td></tr>
+        <tr><td>Memory across sites</td><td><strong>Partial.</strong> In 126, dormant predictors sometimes helped after an interruption. The overall gain over stationary pairs shrank with population size. On text the single private predictor still won.</td></tr>
+        <tr><td>Choosing evidence</td><td><strong>Partial.</strong> In 127, predicting the cost of missed readings nearly halved error on the controlled response pairs at 128 sensors. No scaling gain. Direct access to raw readings still helped the cost predictor on natural streams.</td></tr>
+        <tr><td>Local credit for evidence</td><td><strong>Partial.</strong> In 128, predicted effects alone were competitive with signed feedback. The policy helped neighboring predictions, hurt on recordings and lost 127’s ability to handle predictable risk.</td></tr>
+        <tr><td>Learning across distance</td><td><strong>Partial.</strong> In 129, a sibling view protected nearby predictions. A learned return path also served distant targets, though the old root still won there at 128 sensors.</td></tr>
+        <tr><td>Predicting how rules will change</td><td><strong>Partial.</strong> In 130, a second spatial population observed proposed fixes and forecast changes elsewhere, using a supplied clock and a shared hidden process.</td></tr>
+        <tr><td>Learning the graph of changes</td><td><strong>Open.</strong> In 131, sites grouped by shared cause. Keeping their old connections still produced better predictions.</td></tr>
+        <tr><td>Teaching by use</td><td><strong>Rejected.</strong> The extra target in 135 penalized forecasts at 32 and 128 sensors. Prediction of normalized changes remains promising for stable relationships. Transfer and anticipation of reversals remain open.</td></tr>
+        <tr><td>A scalar reply</td><td><strong>Conditional.</strong> One learned scalar approached the result of 64 values after adaptation in 136. The effect survived eight concurrent processes with supplied neighborhoods. It did not grow with width, and some earlier forecasts deteriorated.</td></tr>
+        <tr><td>A fixed-size prediction unit</td><td><strong>Partial.</strong> Under supplied wiring and clocks, 137 preserved predictive relationships through two learned four-number interfaces. Disconnecting slow peers or freezing the interfaces erased most of the benefit. Wider networks handled more processes without a rising advantage. Active sampling and earlier skills remain open.</td></tr>
+        <tr><td>Repeating the computation through time</td><td><strong>Partial.</strong> In 134 a learned correction propagated across three clocks. Local smoothing was more useful and the third tree hurt at changes. Predicting a message accurately and making it useful remain different questions.</td></tr>
+        <tr><td>Using a prediction to choose evidence</td><td><strong>Partial.</strong> In 133 the same slow forecast guided both predictions and learning through the unit’s own choices. Access improved on average but fell below chance after switches. Random sensing still won on recordings.</td></tr>
+        <tr><td>Choosing when to communicate</td><td><strong>Unsolved.</strong> In 132, individual release decisions tracked persistence but impaired anticipation. A shared interval still mattered.</td></tr>
+        <tr><td>Preserving a moving code</td><td><strong>Partial.</strong> In 120, two aligned coordinates beat sign and axis matching in both scrambled layouts. At 128 sensors the complete forecast still lost to zero. Text and ink did not show a consistent advantage.</td></tr>
+        <tr><td>Discovering spatial groups</td><td><strong>Open.</strong> In 119 local exchanges raised prediction error at 32 and 128 sensors. Even the privileged grouping rule lost at depth. Preserve the existing computation when wiring changes or remove the need for fixed partners.</td></tr>
+        <tr><td>Using history at the receiver</td><td><strong>Partial.</strong> In 118 short history helped both learn what to send and make a prediction. At 128 sensors learning a longer timescale lost to fixed short memory on both simple delays. On extended histories the forecast could exploit a local shortcut.</td></tr>
+        <tr><td>Choosing when to retain a signal</td><td><strong>Partial.</strong> In 117 the same rule adapted to reversed delays at five levels. At seven levels its joint error was near 1, while supplied timing gave 0.42. Retaining the immediate path remains important.</td></tr>
+        <tr><td>Learning across spatial scales</td><td><strong>Partial.</strong> In 116 sites learned a seven-level prediction using outside evidence. This also worked when some local signals weakened. A single distant effect was supplied in each direction. No reliable transfer to raw text or ink. Grouping and timing were supplied.</td></tr>
+        <tr><td>Keeping useful relationships</td><td><strong>Partial.</strong> In 113 at 64 sites, 85.6% of new correct pairs stayed for sixteen meetings, versus 40.6% at the same movement rate using errors. Few correct pairs were found.</td></tr>
+        <tr><td>Discovering sensory organization</td><td><strong>Partial.</strong> In 112, predictions and their consequences helped sites choose sensors. At 64 sites only 35 of 997 new correct pairs stayed together through sixteen more rounds.</td></tr>
+        <tr><td>Regulating exploration</td><td><strong>Open.</strong> In 111, using request strength beat a visit-wide shuffle at 16 sensors only. Independent noise reached more goals at both sizes.</td></tr>
+        <tr><td>Learning from the consequences of action</td><td><strong>Partial.</strong> In 110 one predictor acted and learned continuously. The repeated goal impaired forecasts on alternatives at both sizes. Loss of a different control was initially clear only at 80 sensors.</td></tr>
+        <tr><td>Growing a new computation</td><td><strong>Open.</strong> In 109 exact insertion kept old forecasts. The extra paths stayed silent under ordinary learning. Forcing them open hurt both short and distant skills.</td></tr>
+        <tr><td>Learning across scales</td><td><strong>Open.</strong> In 108 a trained middle layer helped the current forecast when left connected. A flat delay still did better at four links. No clear advantage at eight links or on both raw streams. Clocks and groups were supplied.</td></tr>
+        <tr><td>First contact between learners</td><td><strong>Partial.</strong> In 107 a common description of changes transferred some skills at both sizes. The experiment supplied corresponding positions and froze the maps. Whole computations remain difficult to exchange.</td></tr>
+        <tr><td>Learning when evidence should arrive</td><td><strong>Open.</strong> In 106 the learned cells beat frozen cells at 64 sites but lost to simpler memory at both sizes. No evidence yet that a hierarchy of useful timescales emerges.</td></tr>
+        <tr><td>Using prediction for action</td><td><strong>Partial.</strong> In 105 a single decision reached 80.5% and 83.8% of goals at four links. The experiment supplied the choices, goal and timing. Maintaining this ability while acting remains open.</td></tr>
+        <tr><td>Learning through missing feedback</td><td><strong>Partial.</strong> In 104, private evidence beat relying on the transmitted message alone. An inexpensive fit on the inputs rivaled the dedicated projection. The long task remained weak, and text still favored private forecasts.</td></tr>
+        <tr><td>Coordinating when units learn</td><td><strong>Partial.</strong> In 103 a local release rule preserved 41–53% of the synchronized learner’s late distant gain over cutting the correction channel. The timing stopped changing within 109 ticks. No evidence yet of learned time scales in the world.</td></tr>
+        <tr><td>Recognizing an opportunity to learn</td><td><strong>Open.</strong> In 102, some initially costly trades paid off later. Agreement between two local learning signals failed to identify gains attributable to subsequent learning across two network sizes.</td></tr>
+        <tr><td>Choosing a sender for another listener</td><td><strong>Partial.</strong> In 101 a relay with an unpredictable future selected useful contacts for its neighbor. Only one of eight message coordinates could change partners, with supplied pairings. No reliable improvement with population size or transfer across both raw streams.</td></tr>
+        <tr><td>Letting messages control one another</td><td><strong>Partial.</strong> In 100, folding one learned mixture enabled a choice that a private switch cannot make. A rectifier also worked. The effect depended on path length, waiting time and prior experience. General retention remains open.</td></tr>
+        <tr><td>Learning when to use a reading</td><td><strong>Partial.</strong> In 099, the strongest average effect of changing a reading moved from two to six extra ticks with the task. At eight links and two extra ticks only half the worlds peaked correctly. The ring, available memory and learning clock were supplied.</td></tr>
+        <tr><td>Combining old operations on one path</td><td><strong>Partial.</strong> In 098, restoring two local decisions reduced error on a previously unseen combination. Removing either one hurt. Historical forecasts also contained enough information for a competitive linear reader. No immediate transfer or general advantage over combining outputs.</td></tr>
+        <tr><td>Using feedback to recall a computation</td><td><strong>Partial.</strong> In 097 independently chosen snapshots improved recovery over continued learning by 38.26 points. The unchanged short route survived. Coordinated recall won on whole-world returns. The archive clock was supplied and raw text still favored a private predictor.</td></tr>
+        <tr><td>Choosing among distant signals</td><td><strong>Partial.</strong> In 096 wider orthogonal messages raised savings from 8.70% to 43.73% at the distant listener. Changing one learned map exposed the other prediction. The cue, sign gate, ring and reverse calculation were supplied. Immediate reuse, self-organized timing and gains from more units remain open.</td></tr>
+        <tr><td>Cooperation across several links</td><td><strong>Partial.</strong> In 095 a distributed combination cut endpoint error by 31.65% at four links and whole-population error by 6.19%. Gains disappeared at eight links. The computation uses a supplied directed ring, two signs and a synchronized reverse pass. Longer-range learning and immediate retention remain open.</td></tr>
+        <tr><td>Learning what to communicate</td><td><strong>Local specialization.</strong> In 094, identical units learned from neighbors’ preferences on a fixed graph. At 128 units, individual error fell 5.69% on handwriting and 0.043% on text vs frozen codes. Growth helped the handwriting ensemble more than its members. Transfer on return failed. Recursive credit, emergent scales and self-organized wiring remain open.</td></tr>
+        <tr><td>Combining evidence from several sources</td><td><strong>Partial.</strong> In 093, removing either relevant group hurt more than removing an equal number of other peers. Predicting from recent fits helped more than using the persistent fits. All contacts and shared timing were supplied. Reliable control of a new combination and autonomous discovery of the underlying causes remain open.</td></tr>
+        <tr><td>Using another controller’s experience</td><td><strong>Recovery under supplied conditions.</strong> In the 092 diagnostic, delayed totals from one active controller helped a second controller without outcome feedback. Across the final 640 choices, the second saved 0.073–0.102 in mean squared error over idling after simultaneous replacement. Feedback hurt in every seed when only the first controller’s motors reversed. Deciding where to apply a lesson remains open.</td></tr>
+        <tr><td>Keeping an earlier reader useful</td><td><strong>Depends on the timing of change.</strong> With staggered replacement, acting on neighbors’ predicted motor effects saved 4.8–17.0% over idling across four settings. Projected sensor readings came close with 12 actors. No method established how to recover the old meaning after simultaneous replacement without outside evidence.</td></tr>
+        <tr><td>Sharing evidence about what to learn</td><td><strong>Conditional.</strong> In 090, a population learned to anticipate the effects of shared changes across bits and pixels. It struggled when a change was private. The two available memories and full network were supplied. The evidence supports keeping advice separate from the authority to update a memory.</td></tr>
+        <tr><td>Keeping predictions across raw streams</td><td><strong>Recovery only.</strong> After long visits, return error exceeded isolated learners by 8% on text bits and 18% on handwriting pixels. In the last 512 forecasts the gaps were near zero. The steering rule failed to generalize.</td></tr>
+        <tr><td>Learning through deliberate movements</td><td><strong>Conditional.</strong> Variation during useful work helped in 075. In 088, deliberately testing rival predictions cost 0.24–0.45 utility per active choice compared with staying still. Even on choices without a movement, the worker showed no reliable gain.</td></tr>
+        <tr><td>Discovering a useful internal signal</td><td><strong>Partial.</strong> A delayed error magnitude helped the worker extract a useful level from 8 or 32 mixed readings. The larger panel improved average alignment in both orders. Tracking what actions change was a strong alternative. Priorities and a scalar error model remain supplied.</td></tr>
+        <tr><td>Regulating a delayed need</td><td><strong>Partial.</strong> The worker used forecasts from two timescales to reduce squared error on new targets by 45–54%. Memory and active sensing still helped after release. Immediate recovery remains uncertain. Experiment 087 removed direct access to the level.</td></tr>
+        <tr><td>Revising the meaning of a past action</td><td><strong>Partial.</strong> The same actor used later movements to update its slow predictors while retaining useful visit memory. Recognizing a new object from a few movements remains unreliable. Grouping objects by similar responses helped without recovering their exact families.</td></tr>
+        <tr><td>Choosing evidence for an action</td><td><strong>Conditional.</strong> A learner with two learning rates chose one of four readings using only past movements and feedback from actions. Supplying the true family in replay helped much more than supplying all sensor labels for training. Learning that grouping is still open.</td></tr>
+        <tr><td>Communication across private memories</td><td><strong>Partial.</strong> Units learned to interpret predictions across independent memory replacement schedules. Partner selection remained sensitive to timing and scale. The units still share a physical clock, and the observer has no control over its next input.</td></tr>
+        <tr><td>Discovering who can guide recall</td><td><strong>Partial across two scales.</strong> The same local fit estimated readings and predicted which memories would help next. Continuous and binary sensors found new partners after reassignment. Search missed more opportunities in larger rings. No action or independent clocks yet.</td></tr>
+        <tr><td>Combining memories across neighbors</td><td><strong>Conditional.</strong> At 16 and 96 sites, independent recall helped predict unfamiliar two-hop paths in continuous and binary streams. Twelve recent samples alone came close. The population has yet to discover when to recall together. Connections and the memory clock were supplied.</td></tr>
+        <tr><td>Using context to interpret a measurement</td><td><strong>Useful, with limits.</strong> On springs and traffic, noisy cues and a wider prediction could correct each other. At 12 and 48 sites the learner eventually recovered its earlier performance. It missed the first 128 ticks’ preservation target in both worlds. We supplied the wiring, exact gap size and delayed answers.</td></tr>
+        <tr><td>Reusing a prediction for a different task</td><td><strong>Limited transfer.</strong> The first controller kept using forecasts and recent visits while a second reader learned from sparse payoffs. That reader had no reliable advantage over learning directly from movement effects. Richer teaching still favored direct evidence. The attachment kept the original weights separate.</td></tr>
+        <tr><td>Transfer to new individuals</td><td><strong>Conditional on shared effects.</strong> A continuous movement description supported transfer without family labels. The same learner still used fresh episodes. Generalization to a new prediction task and discovery of the relevant coordinates remain open.</td></tr>
+        <tr><td>Using and renewing memories</td><td><strong>Useful without a reset.</strong> A learned reader combined current evidence with past visits on one stream. False matches cost something on new objects. The original reader stayed useful over full periods of changed sensors. Immediate gains were uncertain after some switches. Transfer to new identities remains open.</td></tr>
+        <tr><td>Grouping experience into memories</td><td><strong>Held within a scan.</strong> Local predictions organized previously unseen motor relationships without object markers. A slower prediction guided retention and the original reader still worked. Storage still clears between scans.</td></tr>
+        <tr><td>Learning through purposeful action</td><td><strong>Partial.</strong> In one continuing life across two content streams, directed movement variation raised recognition on repeated jobs from 1–2% to 53–56% through a sensor change. The original reader still guided choices. The work map stayed fixed and each encounter had twelve steps.</td></tr>
+        <tr><td>Recognizing a memory through action</td><td><strong>Partial.</strong> With 16 or 64 arrivals, memory guided by a slower forecast saved 32–33% of the loss from choosing blindly through a sensor change. The benefit disappeared when the same movements no longer produced related effects. Each decision used 306 or 1,170 free probes.</td></tr>
+        <tr><td>Remembering for a neighbor</td><td><strong>Held with predictable requests.</strong> Both units learned from their own outcomes and exchanged a forecast and a usefulness score. The rule worked for moving points and tones. The scan clock, address matching and common tag frame were supplied.</td></tr>
+        <tr><td>Combining learned responses</td><td><strong>Useful at first encounter.</strong> A second predictor learned how stored responses contributed to a recent observation. Combining them helped with new mixtures of familiar changes. Unrelated changes remained costly. The environment made the individual effects additive.</td></tr>
+        <tr><td>Acquiring new responses</td><td><strong>Acquisition and reuse held.</strong> A six-slot memory kept the original reader useful through changes with four and twelve controllable dimensions. Memory helped on returns. Initial mistakes were expensive and the reader, motion law and observable directions stayed fixed. <a href="experiments/071/report.html">071</a></td></tr>
+        <tr><td>Interpreting a completed action</td><td><strong>Sustained control held.</strong> Both units kept using their first reader under switching motor effects. They learned private settings without labels and exchanged one number. Shared changes rewarded the link. Under independent changes even a random guess sometimes helped by changing the first action. Two alternatives and separate practice were supplied. <a href="experiments/070/report.html">070</a></td></tr>
+        <tr><td>Using another controller’s experience</td><td><strong>Brief benefit under shared change.</strong> Sharing reduced handoff costs by 7.0% and 4.6% at 12 and 32 motors. Changing only the message on the same state had a smaller effect. The shared practice schedule and the choice of partner were supplied. <a href="experiments/069/report.html">069</a></td></tr>
+        <tr><td>Discovering useful movements</td><td><strong>Transfer held conditionally.</strong> With 32 motors the controller retained about nine directions without knowing how many mattered. Random directions still gave better joint control when oscillation came first and the sensors changed.</td></tr>
+        <tr><td>Forecasts during missing readings</td><td><strong>Partly held.</strong> The aligned forecast helped the acting controller across both sizes and orders. The mixing weight and motor identities were supplied. Brief losses persisted when both motion and sensing reverted.</td></tr>
+        <tr><td>Learning from ordinary movement</td><td><strong>Recovery held.</strong> An existing reader kept guiding self-chosen actions without a special test pulse. In the larger oscillating world its cost averaged .483 against .779 for idling, but rose to 2.885 in the first 128 ticks after rotation.</td></tr>
+        <tr><td>Testing a sensor through action</td><td><strong>Held with stable motors.</strong> A pulse chosen by prediction error saved 60–64% of squared error on the difference between paired targets. Forecasts helped guide pulses during oscillation. During drift a simple check of the last value was competitive.</td></tr>
+        <tr><td>Discovering what to store</td><td><strong>Did not hold.</strong> Without separate cue and content channels the learned value projections became unstable. Even supplying the exact write times failed. Keep the timing result conditional on dependable value coordinates.</td></tr>
+        <tr><td>Learning which events matter</td><td><strong>Held within a supplied hierarchy.</strong> Tracking which fast memories still affected the slower unit reduced transfer error by 45–55% over private traces alone. Both streams used the same hidden rule and cue wiring. No event labels entered learning.</td></tr>
+        <tr><td>Preserving a shared meaning</td><td><strong>Held with staggered changes.</strong> After every source changed sensors and motor effects, the original reader’s cost fell 18.1–44.7% relative to keeping the initial translations. Actors shared an event and a clock. Two thirds kept their maps at each change.</td></tr>
+        <tr><td>Discovering a replacement teacher</td><td><strong>Held with overlap.</strong> The original reader acted on a new link among 4 or 32 candidates. Translating predicted effects cut action cost by 26.5–35.4% over raw readings. A matching candidate, overlap and switch time were supplied.</td></tr>
+        <tr><td>Acting while teaching</td><td><strong>Control survived.</strong> With the teacher relearning all its sensors, the reader saved 31–44% over idling across the entire interruption. Forecasts of both command outcomes passed the full comparison only with Store reading. The agent pair and clock were supplied.</td></tr>
+        <tr><td>Predicting sensory evidence</td><td><strong>Held after adaptation.</strong> Correcting a motor forecast from early sensor discrepancies cut the partner’s late action cost by 0.46–1.41% over a single combined fit. Fresh readings alone won in every seed just after reversal. The learner received all sensors after choosing and trained on random actions.</td></tr>
+        <tr><td>Sharing predictions about actions</td><td><strong>Two-way transfer held.</strong> On unfamiliar cues the peer’s predicted motor effects lowered action cost by 18.5–41.2% over local predictions. The combined reader could not reliably beat idling on unfamiliar storage cues. The two learners shared cue identities, a hidden relationship and randomized practice.</td></tr>
+        <tr><td>Learning from action effects</td><td><strong>Late recovery held.</strong> After a complete sensor swap, predicting previous motor commands reduced late forecast error by 1.8–14.9% over command history alone. The action benefit was just 0.10–0.34%. Early losses outweighed it in three settings. Stable motor effects and randomized practice were supplied.</td></tr>
+        <tr><td>Replacing every sensor</td><td><strong>Held for control.</strong> Four handoffs preserved useful actions with no outcome feedback. Copying the previous message also worked. Slow correction helped next-tick prediction in storage but raised error by about 3.7% in queues. The overlap, code width and outcome relationship were supplied.</td></tr>
+        <tr><td>Transfer during missing feedback</td><td><strong>Held at eight levels.</strong> After rewiring, Open saved 0.2282 and 0.0783 squared units over direct prediction in storage and queues. Direct won with stable wiring. A fully connected two-stage fit had the lowest mean cost in both conditions.</td></tr>
+        <tr><td>Combining goals</td><td><strong>Held for control.</strong> Combining requests beat acting on one, idling, random actions and shifting the same commands to other motors at 4 and 16 levels. A fully connected fit won at 16. Slow feedback raised fast prediction error by 0.20% in the larger queue.</td></tr>
+        <tr><td>Choosing actions</td><td><strong>Partial.</strong> Acting on a slow forecast saved 22.0% of target error in storage and 10.2% in a queue over random actions. Doing nothing saved 16.3% and 3.0%. A fast forecast did better in storage. A simple predictor given all motor connections won in both worlds.</td></tr>
+        <tr><td>Repeating the unit across scales</td><td><strong>Held for forecasting.</strong> At 36 sensors, local timing saved 0.96% of motion error and 1.52% of burst error. A regular clock saved 1.87% and 2.35%. The upper level learned useful contacts without knowing which sensors shared a source.</td></tr>
+        <tr><td>Learning without separate teachers</td><td><strong>Mixed.</strong> After learning the delay, two shared maps saved 7.54% on springs and 2.05% on traffic. When the original relationship returned instead, the same update cost 2.60% and 3.00% over the first sixteen blocks. The message source remained fixed.</td></tr>
+        <tr><td>Sharing learned responses</td><td><strong>Held with stable teachers.</strong> In its first sixteen blocks using shared predictions, a new population saved 3.25% on springs and 1.27% on traffic. Its fast learners had already practiced. Two shared fits replaced 24 separate fits per domain.</td></tr>
+        <tr><td>Learning from local outcomes</td><td><strong>Held after practice.</strong> Feedback reduced total error by 5.05% on springs and 2.17% on traffic before the interruption, then by 4.71% and 1.99% late after recovery. Each receiver stored 1,332 values for the slow fit. The earlier objective used 117.</td></tr>
+        <tr><td>Cross-domain feedback</td><td><strong>Partial.</strong> The slower learner reduced centered error by 2.75% on springs and 3.65% on traffic. Total error fell 2.38% on springs and rose 5.86% on traffic. The shared cause, route and block timing were supplied.</td></tr>
+        <tr><td>Discovering groups</td><td><strong>Partial.</strong> With 35 possible partners, listener feedback saved 5.6% and 30.1% of frozen reader error on springs and traffic. The corresponding live savings were −0.4% and 1.1%. The search schedule and form of the correction were supplied.</td></tr>
+        <tr><td>Preserving a learned interpretation</td><td><strong>Held for local mixtures.</strong> Live learners saved 33.5% on springs and 34.1% on traffic in the first four mixed blocks. We supplied the groups of three and required length-preserving corrections. Concurrent traffic changes erased the benefit.</td></tr>
+        <tr><td>Feedback about sensor changes</td><td><strong>Held for polarity.</strong> Sharing evidence improved on local repair by 5.0 points on springs and 32.6 on traffic. When only physics changed, it tied direct adaptation on springs and added 0.7% error on traffic.</td></tr>
+        <tr><td>Transferring input selection</td><td><strong>Failed.</strong> After remapping, fresh receivers saved 10.82% of error on springs and 9.43% on traffic with an inherited rule. Direct comparison saved 20.45% and 22.22% with the same previews. Even this stronger policy was vulnerable on return.</td></tr>
+        <tr><td>Learning from peers’ choices</td><td><strong>Conditional.</strong> With memory for three contacts, asking a peer saved 23.2% of private error on springs and 9.4% on traffic after remapping at 72 units. Knowing group membership saved 41.9% and 26.6%. Neither learner preserved its performance immediately.</td></tr>
+        <tr><td>Scaling contact search</td><td><strong>Depends on experience and change.</strong> After long practice the gap between 11 and 132 candidates was 3.3 points on springs and 1.4 on traffic. Late after a joint sensor and world change it reached 23.4 and 31.4. The larger pool cost twelve times the memory for connections. Each physical system stayed the same size.</td></tr>
+        <tr><td>Combining unfamiliar predictions</td><td><strong>Partial transfer.</strong> The same local fit learned a reader for new trios. It saved 42.9% on springs and 29.1% on traffic. Adding an agreement statistic increased sensitivity to near copies. The rank convention was supplied.</td></tr>
+        <tr><td>Finding predictive neighbors</td><td><strong>Mixed.</strong> Learned contacts saved 52.7% on springs and 16.3% on traffic. Fixed contacts saved 19.1% and 17.5%. Search used one of three connections. Each receiver still tracked all eleven candidates.</td></tr>
+        <tr><td>Forecasts from raw readings</td><td><strong>Failed across domains.</strong> Before any new reading, the shared state saved 9.30% on springs and 3.94% on traffic. Direct history saved 16.58% and 8.61%. Only 7/20 and 4/20 runs improved across the full set of retention checks.</td></tr>
+        <tr><td>Choosing training observations</td><td><strong>Mixed.</strong> Choosing measurements by their benefit to another sensor saved 50.3% on unseen outcomes with a fault, versus 33.8% for random choice. The first common return query saved 9.28%, below the 10% limit. Independent sampling remains the default.</td></tr>
+        <tr><td>Learning from incomplete observations</td><td><strong>Held with random sampling.</strong> The learner saved 49.3% of error on three outcomes it never saw. Remembering its corrected estimate added 7.3 points on the hidden signal of an offline group. It still made more errors than the current reading alone near abrupt changes.</td></tr>
+        <tr><td>Combining evidence and prediction</td><td><strong>Selective correction held.</strong> With one early reading, an offline group saved 74.4% of error. Combining both signals with two weights fitted afterward saved 69.2%. On clear reversals the affected sensors saved 92.8% and the others saved 58.2%. All tests used one two-signal world.</td></tr>
+        <tr><td>Temporal transfer</td><td><strong>Useful before recalibration.</strong> A returning reader saved 76.8% of pooled error on the first tick. On shuffled streams, feedback added 5.6% error. The reader still received its current private input. We supplied the clock and the group that provided the history.</td></tr>
+        <tr><td>Changing relationships</td><td><strong>Selective but slow.</strong> A changed sensor initially made 57.8% more error than local prediction. On late disagreements it saved 92.0%. An earlier reader recovered when the signals reunited. The network had room for two influences and knew when to combine evidence.</td></tr>
+        <tr><td>Shared feedback</td><td><strong>Works for one common cause.</strong> On the first affected tick, four peer outcomes cut error by 97.6% versus local prediction and a relay cut it by 86.9%. A single inverted sensor left 56.6% savings across all final ticks. Four inversions raised error to 3.95 times local error.</td></tr>
+        <tr><td>Choosing a route</td><td><strong>Useful with temporal continuity.</strong> Checking a later reading saved 39.3% of error on waves and 33.9% on reservoirs. Direct learning saved 42.8% and 41.7% with a quarter of the weights. The selector sometimes trusted unrelated signals and missed real relationships after shuffling.</td></tr>
+        <tr><td>Connecting unseen pairs</td><td><strong>Works with a supplied route.</strong> A relay learned from AB and BC alone improved both A→C and C→A in all 80 lifetimes. A shared code worked in 39 of 40 ordinary lifetimes and none with a weaker B.</td></tr>
+        <tr><td>Prediction across time windows</td><td><strong>Depth did not earn its cost.</strong> A longer unit reading short-term errors reduced loss by 11.4% on waves and 4.0% on a reservoir. A single predictor with the same 90 weights saved 45.4% and 10.9%. Widths were supplied. Learning continued on every tick.</td></tr>
+        <tr><td>Combining evidence</td><td><strong>Conditional.</strong> Training a longer link on local errors beat fitting two complete predictions by 30.7 points on new reference pairs. The latter tracked the extra input but lost earlier information. The residual learner saved only 3.3–4.5% over copying across all training ticks.</td></tr>
+        <tr><td>Choosing a context</td><td><strong>Partial.</strong> Replaying past and recent errors helped the learner decide when to use two predictors. On conflicting probes it recognized 95–99% of contexts. The weaker rule saved 75–76% on tones and 10–13% on paths. The extra memory was allocated in advance.</td></tr>
+        <tr><td>Using two rules together</td><td><strong>Conditional.</strong> With compatible meanings, a learned message using stable pattern codes saved error on both rules in 79 of 80 runs. On paths the weaker rule saved 29.5–32.9% depending on training order. With conflicting meanings it lost 22.8–31.5%.</td></tr>
+        <tr><td>Unseen combinations</td><td><strong>Partial.</strong> A two-number message improved predictions for new combinations over a larger table by 37.7 points on tones and 47.3 on paths. During the intervening path rule it saved only 8.0% over repeating the last reading. The delay range and message size were supplied.</td></tr>
+        <tr><td>Reuse after interference</td><td><strong>Strong with predictable timing.</strong> After 96 competing sequences, a bounded event memory helped cut first-return error by 70.6% on tones and 76.0% on paths. The gain fell below 1% when the ending came one tick earlier. Whole-stream savings were 8.3% and 5.3%.</td></tr>
+        <tr><td>Anticipation</td><td><strong>Failed the first-response test.</strong> Context recognized 58–60% of switches. A rule based on recent errors accepted too few warnings. It cut accuracy to 28% and made 15–20% more error than predicting zero at the first affected outcome. It limited losses when context reversed.</td></tr>
+        <tr><td>Continuous learning</td><td><strong>Partial.</strong> Senders and listeners learned together without a scheduled handoff. All 80 working listeners recovered after an interruption. Only 45 first readers met the 30% savings target on both sides of the break, and none met it immediately on return.</td></tr>
+        <tr><td>Reusing a relation</td><td><strong>Shared cue and clock.</strong> A rule learned from pitch weighted a new movement history, saving 94.0% of local error. The reverse saved 96.2%. A joint regression did slightly better. When the two streams secretly needed opposite choices, the copied rule made about four times the local error.</td></tr>
+        <tr><td>Pattern transfer</td><td><strong>Familiar shapes.</strong> Retrieving sequences of prediction errors saved 73–84% of error on unfamiliar combinations of pattern, offset and speed in generated melodies and stylus paths. The first listener still saved 67–74%. Every query searched 2,032 examples. Transfer to entirely new patterns remains open.</td></tr>
+        <tr><td>Revising the past</td><td><strong>Conditional.</strong> Later evidence helped choose between two possible histories. Testing a hidden repeat gained 35.8 points on signs and 31.8 on angles averaged across causes. Mixing forecasts too early lost 27.6 and 14.4 points during sustained faults. We supplied the repeat hypothesis.</td></tr>
+        <tr><td>Grouping observations</td><td><strong>Known period.</strong> Comparing predictions for six possible windows found the right endpoint on 75–83% of transfer queries. The earlier reader saved 63–66% of error. In the first 12 queries after a shift, Search made about 13% more error than predicting zero.</td></tr>
+        <tr><td>Temporal abstraction</td><td><strong>Partial.</strong> Changes in a learned code let a slower unit update without a supplied event clock. At unfamiliar speeds its predictions added 2.2–5.4 points of error savings on signs and 12.7–24.8 on angles beyond timing alone. Repeated signs hid event boundaries. The trigger rule was supplied.</td></tr>
+        <tr><td>Long-term memory</td><td><strong>Selective.</strong> With two slots for three rules, replay kept the frequent old rule alongside the new one in 18/20 product seeds and 16/20 sum seeds. It needed 208 KiB of past observations. Two usefulness scores did better on sums but missed the target on products. Both usually lost the rarer rule.</td></tr>
+        <tr><td>Abstraction</td><td><strong>Two synthetic settings.</strong> Predictive projections captured an angular relationship and a delayed symbolic relation. On unseen symbol combinations, teaching with a neighbor’s unaided error saved 72.7% of its forecast error. The receiver and feature family were supplied.</td></tr>
+        <tr><td>Message scale</td><td><strong>Conditional.</strong> After motion training, keeping weight length stable preserved the response to loud and quiet inputs. The earliest reader saved 54.2% on loud transfer. After pitch training it saved only 20.7%. No unit could distinguish identical readings caused by a louder world or an amplified sensor before learning from new outcomes.</td></tr>
+        <tr><td>Learning from a final outcome</td><td><strong>Partial.</strong> Two copies of the same operation learned linked choices without a measured intermediate answer. Together they saved 92–96% of error after transfer under shared rules. With both choices signed, earlier readers saved only 14.1% in one direction and lost 30.7% in the other.</td></tr>
+        <tr><td>Learning across levels</td><td><strong>Two levels.</strong> Pairing the listener’s error with a second sender’s message let both learn. The first listener saved 59.5% of error on signs and 59.4% on angles. We supplied the pair and staged the initial fits. Without alignment, the listener was worse off in 34 of 40 runs.</td></tr>
+        <tr><td>Independent evidence</td><td><strong>Conditional.</strong> With three independent views, a peer check cut forecast error from 0.282 to 0.082 during a private sensor fault. Shared faults were indistinguishable from world changes.</td></tr>
+        <tr><td>Feedback</td><td><strong>Conditional.</strong> On unannounced weak readings, a forecast from five previous cycles improved a second listener’s savings by 18.9 points on signs and 20.4 on angles. On clear reversals it cost 20.7 and 15.8 points. Keep the original message available.</td></tr>
+        <tr><td>Active observation</td><td><strong>Partial.</strong> Timing one check per eight ticks by learned benefit saved 4.9% and 4.7% of joint error on signs and angles. The second listener saved 17.0% and 16.2%. The action had a learnable cue. Simpler rules temporarily won when that cue changed.</td></tr>
+        <tr><td>Reuse</td><td><strong>Selective.</strong> A new listener saved 43.6% of error on the teachers’ common signal and almost none on their difference. Four lower-precision coordinates preserved both under the same 12-bit budget.</td></tr>
+        <tr><td>Connections</td><td><strong>Conditional.</strong> One rule learned which two of six neighbors to use on symbolic and motion streams. The original stable link survived all 80 changes. Individual probes failed when the inputs mattered only jointly.</td></tr>
+        <tr><td>Generality</td><td><strong>Partial.</strong> The same projection and selection rule saved 55.5% of error on symbols and 58.4% on motion after initial search. Both tasks combined influences additively.</td></tr>
+        <tr><td>Scale</td><td><strong>Open.</strong> Pooled screening found the hidden pair in 20/20 runs with 64 inputs and 8/20 with 256. It reduced comparisons while still reading every input.</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:20px">Can the learner discover what it can influence when the strongest signals shared by its sensors are distractions?</p>
+  </section>
+  <section id="experiments">
+    <!-- Generated by build_index.py -->
+    <div class="row"><h2>Experiments</h2><span class="tag">137 experiments</span></div>
+    <a class="entry" href="experiments/137/report.html"><div>
+      <span class="kicker">Experiment 137 · 29 December 2026</span>
+      <h3>Can the same four inputs carry a reading and a change in a prediction rule?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>One four-input unit repeated at three rates learned to anticipate a change in a relationship between changing rules. Disconnecting the slowest neighbors or freezing the learned code erased most of the benefit. Uniform sampling worked better here, and older learners still won on returning recordings.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/137/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/136/report.html"><div>
+      <span class="kicker">Experiment 136 · 29 December 2026</span>
+      <h3>Can one number tell a neighbor how its prediction rule will change?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>A single number per contact carried enough information to anticipate changes in a neighbor’s prediction rule. Learning from the neighbor’s reply hurt. A simpler sender that tracked its own most variable direction came close to full transmission in a world where that direction was unusually informative.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/136/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/135/report.html"><div>
+      <span class="kicker">Experiment 135 · 29 December 2026</span>
+      <h3>Can a unit teach its neighbor the operation it needs?</h3>
+      <span class="verdict not">Did not hold</span>
+      <p>Teaching the upper unit to correct just the directions its neighbor used made forecasts worse than simply predicting a normalized change. The simpler rule beat both moving averages, yet lost its advantage just when the relationship reversed.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/135/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/134/report.html"><div>
+      <span class="kicker">Experiment 134 · 29 December 2026</span>
+      <h3>Can a third copy predict how two relationships will change together?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>A third tree helped the sensors even though its own forecast was worse than zero. The gain grew with width. A moving average at each site did better in every group, and the third tree hurt at reversals.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/134/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/133/report.html"><div>
+      <span class="kicker">Experiment 133 · 29 December 2026</span>
+      <h3>Can an anticipated change tell a unit where to look?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>Using a slow forecast to choose evidence improved later predictions across several changing relationships. The same rule picked the wrong input more often just after a switch and lost to random sensing on prose, code and handwriting pooled by type.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/133/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/132/report.html"><div>
+      <span class="kicker">Experiment 132 · 29 December 2026</span>
+      <h3>Can a site tell when it has enough evidence to send a message?</h3>
+      <span class="verdict not">Did not hold</span>
+      <p>Sites sent more messages when relationships lasted longer, even after their roles reversed. Those choices made collective prediction worse. Having everyone report together at the same population steps recovered most of the fixed clock’s benefit.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/132/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/131/report.html"><div>
+      <span class="kicker">Experiment 131 · 29 December 2026</span>
+      <h3>Can changes in prediction rules tell units who belongs together?</h3>
+      <span class="verdict not">Did not hold</span>
+      <p>The units found partners that shared the same hidden cause. Moving those connections still made predictions worse than leaving the tree alone. With eight causes, a fixed tree beat a single global predictor, and a tree given the correct arrangement did better again.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/131/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/130/report.html"><div>
+      <span class="kicker">Experiment 130 · 29 December 2026</span>
+      <h3>Can one unit anticipate a change in its rule from changes elsewhere?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>Yes. A second copy of the same tree predicted how local rules would need to change. More sites increased the benefit. Removing advance evidence erased it. The world supplied one common hidden cause, and the extra corrections slightly hurt earlier skills.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/130/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/129/report.html"><div>
+      <span class="kicker">Experiment 129 · 29 December 2026</span>
+      <h3>Can a unit learn which signals matter on both sides of a connection?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>The tree kept its nearby predictions as it grew from 16 to 128 sensors. Simply listening to a sibling explained that gain. Learning what to send back down mattered when the source was far away. The old tree still did best on distant signals and on the return to recordings at 128 sensors.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/129/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/128/report.html"><div>
+      <span class="kicker">Experiment 128 · 29 December 2026</span>
+      <h3>Can a site learn to look for evidence that helps a neighbor?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>Yes, when one sensor reliably predicted a neighbor’s next reading. The sites learned to inspect it even when its signal was weaker than a distraction. A simpler estimate based on connection strength was competitive. The same policy hurt on real streams.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/128/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/127/report.html"><div>
+      <span class="kicker">Experiment 127 · 29 December 2026</span>
+      <h3>Can a learner know where to look when it cannot predict what it will see?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>A second copy of the predictor learned where mistakes would be costly. It nearly halved hidden error on a controlled task. On real streams, selective inspection sometimes made the next forecasts worse. A simpler use of raw readings beat the proposed rule.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/127/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/126/report.html"><div>
+      <span class="kicker">Experiment 126 · 29 December 2026</span>
+      <h3>Can a predictor find a new use after another unit lets it go?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>Some unused rules survived a long interruption and helped on handwriting streams they had never seen. The population also made many harmful switches. With 128 sensors, moving the rules had no clear overall advantage over keeping two at each site.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/126/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/125/report.html"><div>
+      <span class="kicker">Experiment 125 · 29 December 2026</span>
+      <h3>Can a unit tell when to borrow a peer’s prediction rule?</h3>
+      <span class="verdict not">Did not hold</span>
+      <p>The units strongly preferred peers working with the same kind of data. Borrowing still raised future error on prose, code and handwriting. Even matching offers tended to change the receiver’s rule too much.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/125/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/124/report.html"><div>
+      <span class="kicker">Experiment 124 · 29 December 2026</span>
+      <h3>Can a parent teach its children to keep a signal whose effect keeps reversing?</h3>
+      <span class="verdict not">Did not hold</span>
+      <p>Direct parent feedback helped at eight sensors. At 32, a simpler test of whether a relationship persisted across nearby moments did better in all three changing worlds. At 128, every learned forecast lost to silence in those worlds.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/124/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/123/report.html"><div>
+      <span class="kicker">Experiment 123 · 29 December 2026</span>
+      <h3>Can one prediction error tell a unit how to change a different prediction?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>At 32 sensors, a unit learned when two responses should change in opposite directions. At 128 the effect nearly vanished. The top unit alone beat the combined corrections in both settings.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/123/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/122/report.html"><div>
+      <span class="kicker">Experiment 122 · 29 December 2026</span>
+      <h3>Does a forecast improve when every level corrects the one below?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>Keeping the full local prediction recovered most of a lost skill. A single upper correction beat a sequence of corrections in the two mixed worlds. The extra levels helped on returning ink and hurt on text.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/122/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/121/report.html"><div>
+      <span class="kicker">Experiment 121 · 29 December 2026</span>
+      <h3>Can each unit tell when its prediction helps everyone?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>A local measure of past usefulness turned a population loss into a gain. As the useful signals moved, different units took over. The same hierarchy still missed much of what simple pairs predicted on their own.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/121/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/120/report.html"><div>
+      <span class="kicker">Experiment 120 · 29 December 2026</span>
+      <h3>Can a message change without confusing its reader?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>Yes in the controlled worlds. Keeping each new pair of axes close to the old pair helped more as the tree grew. At 128 sensors the important directions improved, yet average error across all sensors exceeded the expected error of predicting zero. Text and ink showed no consistent advantage.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/120/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/119/report.html"><div>
+      <span class="kicker">Experiment 119 · 29 December 2026</span>
+      <h3>Can units discover which signals should share a wire?</h3>
+      <span class="verdict not">Did not hold</span>
+      <p>Eight sensors sorted into recognizable groups. At 128, almost half the routes changed every 512 ticks. Even giving units the true predictive relationships produced orderly groups without reliable forecasts.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/119/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/118/report.html"><div>
+      <span class="kicker">Experiment 118 · 29 December 2026</span>
+      <h3>Can the receiver choose how much history to use?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>Sending the current signal and keeping a single previous sample at the receiver restored useful prediction through seven levels. Learning a longer memory was less reliable. The top unit sometimes picked the right timescale even when it barely used the distant signal.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/118/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/117/report.html"><div>
+      <span class="kicker">Experiment 117 · 29 December 2026</span>
+      <h3>Can the same unit learn when to wait and when to transmit?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>With 32 sensors the network learned to hold one signal and pass another immediately, even after their jobs switched. At 128 sensors both forecasts fell close to chance. The larger network could solve the problem when given the right timing.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/117/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/116/report.html"><div>
+      <span class="kicker">Experiment 116 · 29 December 2026</span>
+      <h3>How can a unit discover a distant use for a signal?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>Two weak routes learned to help each other. When one-step correlations within each half offered no clue, a measurement drawn from the network’s own changing directions revealed a distant relationship through seven levels. Random measurements lost most of their value at scale. Neither rule transferred reliably to the raw streams.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/116/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/115/report.html"><div>
+      <span class="kicker">Experiment 115 · 29 December 2026</span>
+      <h3>Should a unit send the same feature it needs help predicting?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>Learning two directions from a unit’s own history enabled a prediction across seven levels. It worked when all hidden signals carried equal predictive strength. Weakening some of them broke the result, even though the distant signal stayed strong.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/115/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/114/report.html"><div>
+      <span class="kicker">Experiment 114 · 29 December 2026</span>
+      <h3>Can units learn which part of a prediction to delegate?</h3>
+      <span class="verdict not">Did not hold</span>
+      <p>The hierarchy accounted for every bit of sensory error. Training it on that exact objective improved average forecasts while losing the relationship between distant sensors. A simpler rule that learned from each unit’s own error preserved more of that relationship.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/114/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/113/report.html"><div>
+      <span class="kicker">Experiment 113 · 29 December 2026</span>
+      <h3>What tells a predictor to keep a useful neighbor?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>Sending outcomes backward helped 64 sites keep useful neighbors, let go of obsolete ones and predict better. At 16 sites the same rule stopped moving too soon to beat error feedback. It lost to fixed placement on text and handwriting.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/113/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/112/report.html"><div>
+      <span class="kicker">Experiment 112 · 29 December 2026</span>
+      <h3>Can a population discover where its sensors belong?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>At 16 sites, letting sensors trade places improved prediction. At 64, the network found more correct neighbors than a fixed shuffle but made worse forecasts. Most useful pairs soon broke apart.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/112/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/111/report.html"><div>
+      <span class="kicker">Experiment 111 · 29 December 2026</span>
+      <h3>Can the strength of a request tell a unit when to explore?</h3>
+      <span class="verdict not">Did not hold</span>
+      <p>Weak requests prompted more exploration, and the controller kept its ability to predict alternatives. Shuffling the same explorations across a visit erased the apparent timing advantage at 80 sites. When the task took longer, weak signals prompted so many reversals that a simpler random rule achieved more goals.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/111/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/110/report.html"><div>
+      <span class="kicker">Experiment 110 · 29 December 2026</span>
+      <h3>Can a predictor keep its options when it chooses its own experience?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>Pursuing one goal made the resulting observations easier to predict. On fresh readings, the same controller forecast worse than always predicting zero in every world. It could often still use a different control. The evidence for losing that ability was clear at 80 sites and inconclusive at 16.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/110/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/109/report.html"><div>
+      <span class="kicker">Experiment 109 · 29 December 2026</span>
+      <h3>Can a network tell when to open a silent path?</h3>
+      <span class="verdict not">Did not hold</span>
+      <p>A local calculation could tell whether opening a path would have helped on a block already seen. Earlier evidence predicted the sign of the next change in only 5 of 12 worlds at 16 sensors and 7 of 12 at 80. Leaving the existing delay alone worked better at both sizes.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/109/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/108/report.html"><div>
+      <span class="kicker">Experiment 108 · 29 December 2026</span>
+      <h3>Does predicting internal messages help a network understand its world?</h3>
+      <span class="verdict not">Did not hold</span>
+      <p>Adding an internal prediction objective erased a distant forecasting skill at both sizes. The internal forecasts looked accurate even when we scored them against messages driven by different readings. That replay implicates shared internal dynamics, though it cannot identify the cause.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/108/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/107/report.html"><div>
+      <span class="kicker">Experiment 107 · 29 December 2026</span>
+      <h3>Can a listener understand a sender it has never met?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>A description of how messages respond to input changes let independently trained units cooperate without joint practice. When the listener’s side still processed the cue, the new team reached 85% and 79% of its goals. Moving the cue to the donor side preserved useful actions, but forecast error was as high as with the new wires disconnected.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/107/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/106/report.html"><div>
+      <span class="kicker">Experiment 106 · 29 December 2026</span>
+      <h3>Can connections learn which moments should meet?</h3>
+      <span class="verdict not">Did not hold</span>
+      <p>At 64 sites, learning when to release stored evidence beat leaving the same memory fixed in all 12 worlds. The simpler original unit and a bank of fixed delays both predicted better at both sizes. Forcing every private signal through extra memory cost the network information it needed sooner.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/106/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/105/report.html"><div>
+      <span class="kicker">Experiment 105 · 29 December 2026</span>
+      <h3>Can a predictor steer a choice it never practiced?</h3>
+      <span class="verdict held">Held at four links</span>
+      <p>A network trained only to forecast learned enough to choose which hidden input to change. One reverse pass reached 80.5% and 83.8% of requested outcomes at two population sizes. The benefit disappeared at eight links. Each choice was a single intervention with supplied options and a deadline.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/105/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/104/report.html"><div>
+      <span class="kicker">Experiment 104 · 29 December 2026</span>
+      <h3>Can a unit remember the lesson its message left out?</h3>
+      <span class="verdict partly">Private evidence helped</span>
+      <p>Predicting a missing correction from private evidence improved distant forecasts at all three sizes. The simplest private fit was competitive. A calculation that perfectly preserved a relay’s own immediate update still changed the update one link upstream.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/104/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/103/report.html"><div>
+      <span class="kicker">Experiment 103 · 29 December 2026</span>
+      <h3>Can a neighbor’s correction tell a unit when to learn?</h3>
+      <span class="verdict partly">Coordination emerged early</span>
+      <p>Units that timed their updates together predicted distant signals better than units given the same schedules in random order. All 36 networks settled into fixed rhythms within 109 ticks. Most long teaching paths still broke, and a centrally timed learner did better.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/103/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/102/report.html"><div>
+      <span class="kicker">Experiment 102 · 29 December 2026</span>
+      <h3>Can a unit spot a connection it could learn to use?</h3>
+      <span class="verdict not">Learning advantage not established</span>
+      <p>We gave a connection extra credit when two stretches of experience suggested the same change to a receiver. It rarely changed the decision. At 16 sites its advantage was larger with learning frozen. At 48 sites there was no clear gain from adapting. We are retiring this score.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/102/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/101/report.html"><div>
+      <span class="kicker">Experiment 101 · 29 December 2026</span>
+      <h3>Can a relay choose a sender for somebody else?</h3>
+      <span class="verdict partly">Indirect learning at 48 sites · most routes missed</span>
+      <p>A relay learned to favor messages that helped the next listener, even though its own readings were unpredictable. With 48 sites, exchanging connections reduced late error by 0.086 compared with fixed random wiring. The smaller network’s result was uncertain, and supplying the routes still worked much better.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/101/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/100/report.html"><div>
+      <span class="kicker">Experiment 100 · 29 December 2026</span>
+      <h3>Can one message change how a unit uses another?</h3>
+      <span class="verdict partly">Yes at four links · lost at eight</span>
+      <p>Three sensors spoke at once. A network with one learned reflection per site used one reading to choose between the other two. It took prolonged practice. At eight links, both candidate readings still reached the listener, but changing the cue barely moved its forecast.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/100/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/099/report.html"><div>
+      <span class="kicker">Experiment 099 · 29 December 2026</span>
+      <h3>Can a unit learn how long to hold evidence before sending it on?</h3>
+      <span class="verdict partly">Learned timing · uneven use of the cue</span>
+      <p>The network learned to use readings from the right moment even when the required wait changed. In all four settings, disturbing that moment changed forecasts most on average. But a simpler linear learner matched or beat it in three settings. Remembering the right time was easier than deciding which reading mattered.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/099/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/098/report.html"><div>
+      <span class="kicker">Experiment 098 · 29 December 2026</span>
+      <h3>Can two old decisions make a new prediction together?</h3>
+      <span class="verdict partly">Both sites mattered · simpler explanation survives</span>
+      <p>With learning disabled except for choosing old computations, a ring of predictors handled a combination it had never seen. Undoing either of two local choices raised error. Independent choices beat restoring one whole network, but a linear reader of old forecasts matched their performance.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/098/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/097/report.html"><div>
+      <span class="kicker">Experiment 097 · 29 December 2026</span>
+      <h3>Can a neighbor tell a unit which computation to bring back?</h3>
+      <span class="verdict partly">Faster recovery · worse first guesses</span>
+      <p>Once feedback arrived, units that could retrieve earlier computations saved 48.58% of a distant listener’s error against a private predictor. Continued learning alone saved 10.32%. Before that feedback the retrieval network made larger errors. A centralized replay recovered faster, and raw text still favored the private predictor.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/097/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/096/report.html"><div>
+      <span class="kicker">Experiment 096 · 29 December 2026</span>
+      <h3>Can a unit learn which distant signal another unit will need?</h3>
+      <span class="verdict partly">A learned switch · limited transfer</span>
+      <p>A ring of 16 predictors learned to select between two signs seven or eight steps away. With eight numbers per message, it cut the listener’s error by 43.73%. Swapping one unit’s learned map redirected the forecast. On raw text the same population lost 0.51%, and it stumbled when an old rule returned.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/096/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/095/report.html"><div>
+      <span class="kicker">Experiment 095 · 29 December 2026</span>
+      <h3>Can a unit learn to carry evidence it has no use for?</h3>
+      <span class="verdict partly">Cooperation through four links · stalled at eight</span>
+      <p>Four units learned to combine private signs into one bit that cut a distant listener’s forecast error by 31.65%. The intervening units gained nothing on their own predictions. At eight links the benefit disappeared, even though a supplied one-bit solution still saved 63.73%.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/095/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/094/report.html"><div>
+      <span class="kicker">Experiment 094 · 29 December 2026</span>
+      <h3>Can neighbors teach a unit what to remember and send?</h3>
+      <span class="verdict partly">Local credit worked · interference remained</span>
+      <p>At 128 units, letting listeners judge alternative messages reduced individual forecast error by 5.69% on handwriting and 0.043% on text compared with freezing the code. Moving learned codes between units with identical sensory inputs hurt. Larger groups showed no consistent gain per unit across both streams.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/094/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/093/report.html"><div>
+      <span class="kicker">Experiment 093 · 29 December 2026</span>
+      <h3>Can a controller use two changes that no peer sees together?</h3>
+      <span class="verdict partly">Both sources mattered · control fell short</span>
+      <p>The controller combined evidence from two groups without being told which peers mattered. With a new combination of changes, it beat the best single peer in all four settings on average. It never reliably beat doing nothing in that condition.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/093/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/092/report.html"><div>
+      <span class="kicker">Experiment 092 · 29 December 2026</span>
+      <h3>Can one controller&#x27;s delayed outcome preserve another controller&#x27;s skill?</h3>
+      <span class="verdict partly">Startup failure · conditional recovery</span>
+      <p>The helper stopped acting in the registered test. Repeating its first 32 commands once let it learn from delayed totals. Its feedback then helped a disconnected controller recover after all actors changed, but misled that same controller when only the helper changed. The recovery is exploratory.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/092/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/091/report.html"><div>
+      <span class="kicker">Experiment 091 · 29 December 2026</span>
+      <h3>Does a frozen controller need its neighbors to predict action effects?</h3>
+      <span class="verdict partly">Useful under staggered changes</span>
+      <p>After all actors had changed in stages, the original controller saved 4.8–17.0% in cost over idling. When everyone changed together, it did worse than idling in every setting on average. Predicting action effects beat predicting future sensations, but ordinary sensory readings came close in larger groups.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/091/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/090/report.html"><div>
+      <span class="kicker">Experiment 090 · 29 December 2026</span>
+      <h3>Should a neighbor&#x27;s forecast change which memory learns?</h3>
+      <span class="verdict not">No general benefit</span>
+      <p>When a familiar change reached a unit after its neighbors, their advice helped it pick a memory. A single predictor that ignored the distinction still did better on those returns. Letting advice change what the unit learned yielded a clear gain on identical readings in only one of four settings.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/090/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/089/report.html"><div>
+      <span class="kicker">Experiment 089 · 29 December 2026</span>
+      <h3>Can one forecast tell a unit where to look and what to believe?</h3>
+      <span class="verdict not">Did not hold across domains</span>
+      <p>Choosing a second reading helped predict unfamiliar handwriting and hurt prediction of text bits. The larger problem came on return. After long visits, the learner made 18% more error on handwriting than a copy that had seen only handwriting. By the final 512 forecasts that gap had almost disappeared.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/089/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/088/report.html"><div>
+      <span class="kicker">Experiment 088 · 29 December 2026</span>
+      <h3>Can a worker learn what matters by moving where its predictions disagree?</h3>
+      <span class="verdict not">Did not hold</span>
+      <p>The movements made two explanations disagree more. They cost 0.24–0.45 utility per active choice compared with staying still, and later decisions showed no reliable benefit. This worker already receives feedback from ordinary jobs.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/088/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/087/report.html"><div>
+      <span class="kicker">Experiment 087 · 29 December 2026</span>
+      <h3>Can a worker discover what to regulate from discomfort alone?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>A worker learned a useful combination of mixed sensor readings. Reinterpreting its recent history improved decisions at both panel sizes. When the need changed, the worker sometimes read the right signal backwards.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/087/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/086/report.html"><div>
+      <span class="kicker">Experiment 086 · 29 December 2026</span>
+      <h3>Can a worker anticipate a need while earlier actions are still taking effect?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>A forecast of delayed consequences cut squared error on new requests by 45–54% across four settings. The worker gave up 28–30% of immediate payoff to do it. We supplied the need and the way to weigh it against work.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/086/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/085/report.html"><div>
+      <span class="kicker">Experiment 085 · 29 December 2026</span>
+      <h3>Can a unit learn what objects share by revisiting a past movement?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>Learning from completed encounters improved lifetime payoff in all four settings. It did little for the first decision on a new object. A learner that kept whole movement patterns often beat one built to extract a single shared direction.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/085/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/084/report.html"><div>
+      <span class="kicker">Experiment 084 · 29 December 2026</span>
+      <h3>Can the same prediction choose a sensor and interpret its reading?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>With six object families, choosing a sensor helped on a new object even before its first payoff. With 24 families that advantage disappeared. The learner still benefited from remembering past visits at both loads.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/084/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/083/report.html"><div>
+      <span class="kicker">Experiment 083 · 29 December 2026</span>
+      <h3>Can sensors share predictions without sharing memory addresses?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>A three-number message helped binary sensors choose among their own memories. It hurt continuous sensors. Both did better when they could compare the dates of past experience. With an appropriate partner supplied, translation helped both.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/083/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/082/report.html"><div>
+      <span class="kicker">Experiment 082 · 29 December 2026</span>
+      <h3>Can one sensor predict which memories another should use?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>A continuous sensor and a binary sensor could help each other by reporting when old predictions worked. The population learned useful connections and improved both forecast horizons. Shared evidence also misled sensors undergoing private changes.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/082/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/081/report.html"><div>
+      <span class="kicker">Experiment 081 · 29 December 2026</span>
+      <h3>Can neighbors combine old predictions in a new arrangement?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>Neighbors that recalled different episodes predicted unfamiliar combinations more accurately. When a familiar arrangement returned intact, sharing one choice worked better. The units needed several observations to recognize the change.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/081/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/080/report.html"><div>
+      <span class="kicker">Experiment 080 · 29 December 2026</span>
+      <h3>Can a prediction from context tell two ambiguous readings apart?</h3>
+      <span class="verdict partly">Partly held · context helped, continuity failed</span>
+      <p>A forecast from nearby sensors helped identify the higher reading. Fresh evidence also corrected wrong forecasts. A flat learner with similar resources was competitive on the next choice, and the returning world caused a sharp burst of errors.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/080/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/079/report.html"><div>
+      <span class="kicker">Experiment 079 · 29 December 2026</span>
+      <h3>Can a prediction learned for one purpose accelerate learning another?</h3>
+      <span class="verdict not">Did not hold · keep movement evidence available</span>
+      <p>The old forecast helped a new learner more than a random compression with six families. It gave no reliable head start over the underlying movement evidence. With 24 families, the learner using that evidence made better choices on new individuals in both stream orders.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/079/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/078/report.html"><div>
+      <span class="kicker">Experiment 078 · 29 December 2026</span>
+      <h3>Can experience with one object help on the first choice for another?</h3>
+      <span class="verdict partly">Partly held · transfer depends on the comparison</span>
+      <p>A slow forecast improved first choices over recent memory in all four settings. With 24 families, the combined learner did about as well as the current cue alone. On new objects a mistaken memory could cancel the benefit of a useful forecast.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/078/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/077/report.html"><div>
+      <span class="kicker">Experiment 077 · 29 December 2026</span>
+      <h3>Can one memory keep learning without being told when to read or write?</h3>
+      <span class="verdict partly">Partly held · recency won overall</span>
+      <p>The learner used past encounters to make better choices while it continued forming new memories. It even benefited on third and later visits, when an older memory could be misleading. Keeping the newest records won overall. Learned priority helped when an object returned after a long absence.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/077/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/076/report.html"><div>
+      <span class="kicker">Experiment 076 · 29 December 2026</span>
+      <h3>Can a change in what movement does tell a unit what belongs together?</h3>
+      <span class="verdict held">Held · useful grouping without object markers</span>
+      <p>A learner grouped a stream of movements by how well one prediction explained their effects. When sensors changed, those memories reduced decision regret by 0.179–0.211 per choice compared with overlapping windows. The original reader still worked. The learner still knew when storage ended and a request began.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/076/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/075/report.html"><div>
+      <span class="kicker">Experiment 075 · 29 December 2026</span>
+      <h3>Can the same movement do a job and build a memory?</h3>
+      <span class="verdict partly">Partly held · exploration had a price</span>
+      <p>When jobs repeated, varying movement in directions that preserved the predicted output raised recognition through new sensors from 1–2% to 53–56%. When jobs varied, ordinary work already supplied useful evidence. At 64 objects, exploring only on repeats paid for itself at the chosen price. The rule for when to explore was supplied.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/075/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/074/report.html"><div>
+      <span class="kicker">Experiment 074 · 29 December 2026</span>
+      <h3>Can movement reveal a familiar object through unfamiliar sensors?</h3>
+      <span class="verdict partly">Partly held · recognition survived</span>
+      <p>A learner used the effects of movement to retrieve a memory and choose an action. It reduced regret by 32–33% after the sensors and response law changed. A simpler comparison did better in the planned test. An exploratory check showed why the choice depends on what the sensors preserve.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/074/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/073/report.html"><div>
+      <span class="kicker">Experiment 073 · 29 December 2026</span>
+      <h3>Can a slower unit teach a faster one what to remember before it asks?</h3>
+      <span class="verdict held">Held · with predictable context</span>
+      <p>A forecast from the slower unit helped the faster one keep about 63–64% of the useful items later requested, with room for only a quarter of each scan. Learning from prediction gains beat counting requests in both streams and at both sizes. Shuffling the same scans erased almost all of the advantage over random storage.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/073/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/072/report.html"><div>
+      <span class="kicker">Experiment 072 · 29 December 2026</span>
+      <h3>Can a controller combine memories to handle a situation it has never seen?</h3>
+      <span class="verdict partly">Partly held · short tests favored combination</span>
+      <p>With the same six memory slots, combining predictions beat choosing a single response in all four short tests of unfamiliar combinations. Over a full lifetime, choosing one response cost less in every condition. A severe failure in one small world also made combination worse on average than staying still in that test.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/072/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/071/report.html"><div>
+      <span class="kicker">Experiment 071 · 29 December 2026</span>
+      <h3>Can a controller learn an unfamiliar response and recognize it when it returns?</h3>
+      <span class="verdict held">Held · acquisition and reuse</span>
+      <p>After practicing with just one motor response, a controller learned three more and quickly reused them without a change signal. All planned tests passed. The first encounters were costly enough that doing nothing was cheaper over a full lifetime in one of the two worlds.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/071/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/070/report.html"><div>
+      <span class="kicker">Experiment 070 · 29 December 2026</span>
+      <h3>Can the outcome of an action teach a unit what situation it was in?</h3>
+      <span class="verdict partly">Partly held · revision helped, freezing helped more</span>
+      <p>Two controllers learned to interpret their own actions and stayed useful after practice. Updating from the outcome beat learning from the initial guess. Freezing the model after practice worked better still. An unrelated message sometimes helped by provoking a more informative movement.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/070/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/069/report.html"><div>
+      <span class="kicker">Experiment 069 · 29 December 2026</span>
+      <h3>Can one controller warn another that actions have changed?</h3>
+      <span class="verdict partly">Partly held · the warning helped briefly</span>
+      <p>When two systems changed together, a message from the last one to move reduced the other&#x27;s cost at handoff. The warning hurt when changes were independent. Neither controller kept working reliably once both resumed moving.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/069/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/068/report.html"><div>
+      <span class="kicker">Experiment 068 · 29 December 2026</span>
+      <h3>Can a controller discover a useful movement before it has a job?</h3>
+      <span class="verdict partly">Partly held · transfer survived, control depended on motion</span>
+      <p>The controller saved movements that reliably changed what it sensed. They helped it learn a second task from 32 examples, even though the first task had no use for them. Better predictions did not guarantee better control when the sensors turned.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/068/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/067/report.html"><div>
+      <span class="kicker">Experiment 067 · 29 December 2026</span>
+      <h3>Can a forecast fill in a reading while the controller recalibrates?</h3>
+      <span class="verdict partly">Partly held · a simple blend works</span>
+      <p>When half the channels went dark, averaging the available evidence with a forecast cut action cost by 4–12%. The same controller kept learning as its sensors and the motion law changed. Sending a detailed prediction back through the changing sensor map sometimes made control worse.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/067/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/066/report.html"><div>
+      <span class="kicker">Experiment 066 · 29 December 2026</span>
+      <h3>Can ordinary movement keep a sensor calibrated?</h3>
+      <span class="verdict partly">Partly held · recovery takes time</span>
+      <p>The controller learned from the change in a reading after it moved. That kept its original reader useful across both sizes and both kinds of motion. The first movements after a sensor rotation were often worse than doing nothing. The motors themselves stayed stable.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/066/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/065/report.html"><div>
+      <span class="kicker">Experiment 065 · 29 December 2026</span>
+      <h3>Can one action separate a sensor change from a world change?</h3>
+      <span class="verdict partly">Partly held · stable motors</span>
+      <p>Two causes gave exactly the same passive reading. One reversible pulse let the original controller recover 60–64% of the difference between their hidden outcomes, measured by squared error saved. Forecasts helped choose where to probe during oscillation. A simpler check was competitive during drift.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/065/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/064/report.html"><div>
+      <span class="kicker">Experiment 064 · 29 December 2026</span>
+      <h3>Can two memories learn different jobs from the same mixed stream?</h3>
+      <span class="verdict not">Did not hold</span>
+      <p>Two linked memories could learn when to write if given the right values. When they also had to learn which values to store, neither arrangement beat copying the previous answer over a full run. The failures included large, unstable predictions.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/064/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/063/report.html"><div>
+      <span class="kicker">Experiment 063 · 29 December 2026</span>
+      <h3>Can two units learn what to keep without being told when events happen?</h3>
+      <span class="verdict held">Held · shared cue wiring</span>
+      <p>Two units learned when to replace a memory from the error in a later prediction. A copy of their rule worked on a second stream that never returned answers. The streams had independent contents and arrival times, but shared the same hidden rule and cue wiring.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/063/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/062/report.html"><div>
+      <span class="kicker">Experiment 062 · 29 December 2026</span>
+      <h3>Can a group keep a shared meaning when every member changes?</h3>
+      <span class="verdict held">Held · staggered changes</span>
+      <p>Every source got new sensors and new motor effects. By predicting one another’s messages, the group kept an unchanged reader acting on unfamiliar requests. After the last group changed, its action cost was 18–45% lower than with fixed translations. The reader still lost to idling in five of sixteen runs in the hardest setting.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/062/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/061/report.html"><div>
+      <span class="kicker">Experiment 061 · 29 December 2026</span>
+      <h3>Can a learner find a replacement for a teacher that goes blind?</h3>
+      <span class="verdict held">Held · with overlap</span>
+      <p>The teacher found a substitute among 4 or 32 acting learners after its reader stopped receiving feedback. Raw readings found the same substitute. Translating predicted motor effects cut the reader’s action cost by 26.5–35.4% over translating readings, mostly because the substitute later had to relearn its sensors.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/061/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/060/report.html"><div>
+      <span class="kicker">Experiment 060 · 29 December 2026</span>
+      <h3>Can a learner keep teaching while acting for itself?</h3>
+      <span class="verdict partly">Partly · control survived</span>
+      <p>Both learners pursued their own goals. When the teacher’s sensors changed and the reader lost outcome feedback, the reader still cut its action cost by 31–44% over idling. It could estimate how a command would change the result, but often misjudged where the result would land.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/060/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/059/report.html"><div>
+      <span class="kicker">Experiment 059 · 29 December 2026</span>
+      <h3>Can a prediction about actions tell a sensor what to expect?</h3>
+      <span class="verdict held">Held · after adaptation</span>
+      <p>A learner predicted what its sensors should see, then corrected its forecast from the third that arrived early. A second learner used that message to choose actions without seeing its own outcomes. The correction beat a single prediction fit by 0.46–1.41% late in the run. Just after the world changed, relying on fresh readings alone worked better.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/059/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/058/report.html"><div>
+      <span class="kicker">Experiment 058 · 29 December 2026</span>
+      <h3>Can two learners teach each other how to act on unfamiliar cues?</h3>
+      <span class="verdict partly">Partly · transfer worked, combining evidence failed in storage</span>
+      <p>Each learner could act on a cue that only the other had practiced. Translating the other’s prediction cut action cost by 18.5–41.2% compared with local learning alone. Adding the learner’s own estimate helped on familiar cues but weakened transfer in both directions.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/058/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/057/report.html"><div>
+      <span class="kicker">Experiment 057 · 29 December 2026</span>
+      <h3>Can a learner recover the meaning of its sensors from its own actions?</h3>
+      <span class="verdict held">Held · late recovery</span>
+      <p>A replacement sensor bank learned to speak to the original reader without ever meeting the old bank. Late forecasts beat command history alone by 1.8–14.9%. Better forecasts barely changed actions, and the initial mistakes usually cost more than the later gains saved.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/057/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/056/report.html"><div>
+      <span class="kicker">Experiment 056 · 29 December 2026</span>
+      <h3>Can a controller keep a skill when every original sensor has retired?</h3>
+      <span class="verdict partly">Partly · control survived, feedback depended on the world</span>
+      <p>The original controller could still steer hidden outcomes after four sensor replacements, even when storage became a queue or the reverse. Each replacement learned from a period of overlap. Simply copying the previous message also worked. Using the message to correct fast predictions hurt in queues.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/056/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/055/report.html"><div>
+      <span class="kicker">Experiment 055 · 29 December 2026</span>
+      <h3>Can a learner steer a hidden outcome after its controls change?</h3>
+      <span class="verdict held">Held · learned routes transferred control</span>
+      <p>The learner used visible intermediate readings to act on a new goal while its outcome sensor was offline. After rewiring, it beat the direct predictor in both worlds. With unchanged wiring, the direct predictor did better. A fully connected two-stage fit had the lowest average cost in all four settings.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/055/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/054/report.html"><div>
+      <span class="kicker">Experiment 054 · 29 December 2026</span>
+      <h3>Can a population meet several goals together on the first try?</h3>
+      <span class="verdict partly">Partly · joint control held, feedback slipped at scale</span>
+      <p>After working toward one goal at a time, the learner combined requests immediately in both worlds. At 16 levels a predictor given every motor connection did better. In the larger queue, using slow forecasts to correct fast ones raised prediction error by 0.20%.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/054/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/053/report.html"><div>
+      <span class="kicker">Experiment 053 · 29 December 2026</span>
+      <h3>Can a forecast guide action when the effect comes later?</h3>
+      <span class="verdict partly">Partly · useful control, no general advantage for slow choices</span>
+      <p>A sensor learned to steer its own later readings without being told which of four controls worked. Acting on an eight-tick forecast cut target error by 22.0% in a storage system and 10.2% in a queue versus random actions. An immediate forecast did better in storage. Giving a simple learner direct access to every control worked best in both worlds.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/053/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/052/report.html"><div>
+      <span class="kicker">Experiment 052 · 29 December 2026</span>
+      <h3>Can the same unit discover useful peers at two different speeds?</h3>
+      <span class="verdict partly">Partly · repeated learning helped, error timing lost</span>
+      <p>One rule learned contacts and forecasts on individual readings and on slower summaries. Feeding the slower prediction back reduced lifetime error by 0.96% on motion and 1.52% on bursts with 36 sensors. A simple clock did better, saving 1.87% and 2.35%. Both worlds had hidden groups of four related sensors.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/052/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/051/report.html"><div>
+      <span class="kicker">Experiment 051 · 29 December 2026</span>
+      <h3>Can a population keep a response that nobody needs for a while?</h3>
+      <span class="verdict partly">Partly · preservation depended on the world</span>
+      <p>When every receiver also taught the shared responses, an old response deteriorated during 96 blocks without its usual evidence. Giving less influence to rarely selected responses preserved useful spring predictions. Traffic still lost accuracy. Freezing the earlier maps protected them, but receivers struggled to recognize when to use them.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/051/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/050/report.html"><div>
+      <span class="kicker">Experiment 050 · 29 December 2026</span>
+      <h3>Can receivers discover which forecasts to learn together?</h3>
+      <span class="verdict held">Held with two available responses</span>
+      <p>Receivers learned to share two responses to the same message. Across their active lifetimes they saved 4.41% of forecast error on springs and 1.06% on traffic. New receivers benefited within sixteen blocks. The first traffic receivers paid a 20.68% penalty over their opening sixteen blocks. We supplied two alternatives and a shared rhythm.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/050/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/049/report.html"><div>
+      <span class="kicker">Experiment 049 · 29 December 2026</span>
+      <h3>Should a slow unit learn from the errors its prediction causes?</h3>
+      <span class="verdict held">Held after practice on a reliable link</span>
+      <p>Learning from actual forecast errors made feedback useful in both directions between springs and traffic. The original method predicted correction weights. The new one learned the same number of weights by measuring their effect on forecasts. Early mistakes still made total traffic error 1.06% worse over the full lifetime.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/049/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/048/report.html"><div>
+      <span class="kicker">Experiment 048 · 29 December 2026</span>
+      <h3>Can errors in one world help predict changes in another?</h3>
+      <span class="verdict partly">Partial · fluctuations improved in both directions</span>
+      <p>Traffic errors helped spring sensors predict motion, and spring errors helped traffic sensors track fluctuations. Both effects survived controls for local evidence. But the traffic correction shifted the average forecast enough to increase total error by 5.86%. Both simulations shared a hidden rhythm by design.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/048/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/047/report.html"><div>
+      <span class="kicker">Experiment 047 · 29 December 2026</span>
+      <h3>Can sensors discover which signals to combine for their listeners?</h3>
+      <span class="verdict partly">Partial · useful for frozen readers</span>
+      <p>Searching 35 possible partners helped existing readers after signals mixed. Feedback from listeners improved the search in traffic but hurt it on springs. Once the readers kept learning, the average benefit of the search was small. Most of the traffic gain survived even when every true partner was blocked.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/047/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/046/report.html"><div>
+      <span class="kicker">Experiment 046 · 29 December 2026</span>
+      <h3>Can a sensor learn how to undo a mixture from its listeners?</h3>
+      <span class="verdict held">Held for orthogonal mixtures</span>
+      <p>When three readings were mixed together, feedback from other learners helped a sensor infer a correction. Forecast error fell by about a third in both worlds. Even receivers with frozen weights and connections could use the corrected signals. When the original readings returned, the correction could hurt.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/046/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/045/report.html"><div>
+      <span class="kicker">Experiment 045 · 29 December 2026</span>
+      <h3>Can other learners tell a sensor when to reinterpret its readings?</h3>
+      <span class="verdict held">Held for local polarity changes</span>
+      <p>When six of 36 sensors reversed polarity, feedback from the units using their readings helped cut forecast error by 38% on springs and 39% on traffic. The network could only choose between two signs. When traffic also reversed direction, the benefit fell to 3.6%.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/045/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/044/report.html"><div>
+      <span class="kicker">Experiment 044 · 28 December 2026</span>
+      <h3>Can one learner teach another where to listen?</h3>
+      <span class="verdict not">Did not hold · direct similarity won</span>
+      <p>After the sensors changed addresses, a new receiver gained little from inheriting a learned rule for choosing its inputs. Picking the strongest recent correlation instead saved an extra 9.62 points on springs and 12.79 on traffic. Both rules could preview eight peers.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/044/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/043/report.html"><div>
+      <span class="kicker">Experiment 043 · 28 December 2026</span>
+      <h3>Can a sensor find better connections by asking a peer?</h3>
+      <span class="verdict partly">Partly held · depends on the world</span>
+      <p>After sensors changed addresses, asking a trusted peer helped on springs at 72 units. At 12 units the benefit was close to zero. On traffic, suggestions often led to the right road, but the advantage over random search was uncertain.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/043/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/042/report.html"><div>
+      <span class="kicker">Experiment 042 · 28 December 2026</span>
+      <h3>Can more practice offset a twelvefold increase in potential neighbors?</h3>
+      <span class="verdict partly">Partly held · fragile after change</span>
+      <p>With enough practice, a receiver searching 132 addresses nearly matched one searching 11 in a stable world. After conditions changed, the larger search fell behind by 23.4 points on springs and 31.4 on traffic. Each receiver could hear only three peers at a time.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/042/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/041/report.html"><div>
+      <span class="kicker">Experiment 041 · 28 December 2026</span>
+      <h3>Can a receiver combine predictions it has never heard together?</h3>
+      <span class="verdict partly">Partly held · useful transfer</span>
+      <p>A receiver learned three weights for predictions ranked by past usefulness. On new groups of familiar sensors it saved 42.9% of spring error and 29.1% of traffic error. The strongest peer alone did almost as well in traffic. Giving the reader a measure of agreement made it more vulnerable to echoes.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/041/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/040/report.html"><div>
+      <span class="kicker">Experiment 040 · 28 December 2026</span>
+      <h3>Can a sensor discover which neighbors predict its future?</h3>
+      <span class="verdict partly">Partly held · useful on springs</span>
+      <p>Learning whom to hear saved 52.7% of prediction error on simulated springs, compared with 19.1% for fixed contacts. On traffic, sensors found more physical neighbors but saved only 16.3%, against 17.5% for fixed contacts. Every sensor could always see its own readings.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/040/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/039/report.html"><div>
+      <span class="kicker">Experiment 039 · 28 December 2026</span>
+      <h3>Can the shared state forecast a raw stream before a reading arrives?</h3>
+      <span class="verdict not">Did not hold · direct history won</span>
+      <p>The shared forecast cut error by 9.3% on simulated springs and 3.9% on traffic. A direct predictor with the same number of temporal weights saved 16.6% and 8.6%. Shuffling traffic improved the shared score, so the gain alone gives little evidence that the network learned the motion of a queue.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/039/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/038/report.html"><div>
+      <span class="kicker">Experiment 038 · 28 December 2026</span>
+      <h3>Can a learner choose what to measure without losing earlier skills?</h3>
+      <span class="verdict partly">Mixed · no policy met every requirement</span>
+      <p>Choosing the reading that helped another unit cut error by 50.3% on unseen outcomes when a sensor failed. Random sampling saved 33.8%. But when both learners had to use the same sensor on a returning group’s first query, the learned policy saved 9.28%, below the 10% requirement.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/038/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/037/report.html"><div>
+      <span class="kicker">Experiment 037 · 28 December 2026</span>
+      <h3>Can a population learn when the missing readings never arrive?</h3>
+      <span class="verdict held">Held · remembering estimates helped</span>
+      <p>Yes. With only two outcomes per tick, the network cut error by 49.3% on three other readings it never received. Remembering a corrected forecast helped most when an earlier measurement was missing. A comparison with eight training outcomes still saved 73.5%.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/037/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/036/report.html"><div>
+      <span class="kicker">Experiment 036 · 28 December 2026</span>
+      <h3>Can one reading correct just part of a forecast?</h3>
+      <span class="verdict held">Held · selective correction</span>
+      <p>Yes, when two influences vary independently. Reversing one influence and revealing a clear reading let the network save 92.8% of local error on the affected sensors. It still saved 58.2% on the others. The network received all four reference readings after each prediction, so it could learn from complete evidence.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/036/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/035/report.html"><div>
+      <span class="kicker">Experiment 035 · 28 December 2026</span>
+      <h3>Can a group use a prediction rule learned while it was offline?</h3>
+      <span class="verdict partly">Transfer held · unreliable without temporal structure</span>
+      <p>While four sensors were disconnected, the rest of the network learned a new timing pattern. The unchanged receivers used it immediately. They cut pooled error by 76.8% on the first return tick, before seeing a new outcome. Shuffling time exposed a weakness. Feedback added 5.6% error, above the 5% limit.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/035/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/034/report.html"><div>
+      <span class="kicker">Experiment 034 · 28 December 2026</span>
+      <h3>Can a sensor learn which peers to trust after its signal changes?</h3>
+      <span class="verdict held">Passed · recovery took time</span>
+      <p>One sensor switched to a different signal. It eventually used the right peers, saving 92.0% of local error when the signals disagreed. For the first 128 ticks it made 57.8% more error than local prediction. Its three unchanged neighbors still saved 95.7%.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/034/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/033/report.html"><div>
+      <span class="kicker">Experiment 033 · 28 December 2026</span>
+      <h3>Can one group detect a change in time to help another group’s first prediction?</h3>
+      <span class="verdict held">Passed · one common cause</span>
+      <p>Four measured outcomes let a second group correct its predictions before seeing any of its own outcomes. A single learned signal cut first-response error by 97.6% versus local prediction. The groups had never trained together. They shared a clock and one hidden cause. Four sensors making the same mistake could still fool the network.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/033/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/032/report.html"><div>
+      <span class="kicker">Experiment 032 · 28 December 2026</span>
+      <h3>Can a later measurement tell us which prediction route to trust?</h3>
+      <span class="verdict not">Routes learned · direct prediction won</span>
+      <p>Checking predictions against the next measurement helped a network choose among four routes. It saved 39.3% of squared error on waves and 33.9% on reservoirs. Learning a direct prediction from the same delayed evidence saved 42.8% and 41.7%. When we shuffled time, the route selector almost always stayed silent.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/032/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/031/report.html"><div>
+      <span class="kicker">Experiment 031 · 28 December 2026</span>
+      <h3>Can two sensors predict each other without ever training together?</h3>
+      <span class="verdict not">Shared code failed · keep the relay</span>
+      <p>Yes, by predicting a missing intermediate reading. The relay saved 72–76% of squared error across all four conditions. A shared code worked with equal sensor gains but failed in every run when the intermediate sensor received half the signal. Both approaches needed 18 weights and the same packet budget.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/031/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/030/report.html"><div>
+      <span class="kicker">Experiment 030 · 28 December 2026</span>
+      <h3>Can an upper unit predict the next mistake from past mistakes alone?</h3>
+      <span class="verdict not">Failed · keep the original readings available</span>
+      <p>A second unit reading only prediction errors cut total error by 11.4% on waves and 4.0% on a filling reservoir. A single predictor with the same 90 weights cut it by 45.4% and 10.9%. Its advantage came with a sharp loss when the wave slowed again.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/030/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/029/report.html"><div>
+      <span class="kicker">Experiment 029 · 28 December 2026</span>
+      <h3>Should a longer history predict the entire change or just what the local forecast missed?</h3>
+      <span class="verdict not">Independent forecasts failed · keep residual learning</span>
+      <p>Learning two complete forecasts and combining them lost 30.7 percentage points against learning a correction on the original tasks. The new learner responded to a second sensor but often lost the earlier cue. It missed the acceptance criteria in all eight conditions.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/029/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/028/report.html"><div>
+      <span class="kicker">Experiment 028 · 28 December 2026</span>
+      <h3>Can prediction errors tell a learner when to separate two rules?</h3>
+      <span class="verdict partly">Useful separation on tones · paths fell short</span>
+      <p>When query meanings conflicted, switching readers saved 75–76% of the weaker rule’s error on tones but only 10–13% on paths. The learner recognized the right context on 95% of conflicting path probes. Even a specialist given the true rule saved only 17–18%.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/028/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/027/report.html"><div>
+      <span class="kicker">Experiment 027 · 28 December 2026</span>
+      <h3>Can one memory still use both rules after learning the second?</h3>
+      <span class="verdict not">Overlapping parts failed · stable whole patterns helped conditionally</span>
+      <p>Sharing parts of earlier patterns increased error on the weaker rule in every condition. Stable codes for whole patterns saved 64–74% on tones and 30–33% on paths when query meanings stayed the same. Changing those meanings broke the advantage on paths.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/027/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/026/report.html"><div>
+      <span class="kicker">Experiment 026 · 28 December 2026</span>
+      <h3>Can a learner combine familiar cues in a way it has never seen?</h3>
+      <span class="verdict partly">New combinations worked · learning the second rule fell short</span>
+      <p>After a competing rule, a learned two-number summary cut error on unseen combinations by 54.2% for tones and 71.6% for paths. On paths the learner had barely learned the competing rule. It saved only 8.0% there, below the 30% requirement.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/026/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/025/report.html"><div>
+      <span class="kicker">Experiment 025 · 28 December 2026</span>
+      <h3>Can a learner reuse an old pattern the first time it returns?</h3>
+      <span class="verdict held">Return criteria passed · timing remains fragile</span>
+      <p>After 96 competing sequences, event memory cut error on the first returning ending by 70.6% for tones and 76.0% for paths. Across every tick it saved only 8.3% and 5.3%. Moving the ending one tick earlier erased almost all of the return benefit.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/025/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/024/report.html"><div>
+      <span class="kicker">Experiment 024 · 28 December 2026</span>
+      <h3>Can context warn a reader before the first consequence of a change?</h3>
+      <span class="verdict not">Missed the anticipation criteria</span>
+      <p>A moving direction gave the network advance warning. The context unit picked the right window on about 60% of switches. The rule for deciding when to trust it cut that to 28%. At the first affected outcome, the guarded forecasts made 15–20% more error than predicting zero.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/024/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/023/report.html"><div>
+      <span class="kicker">Experiment 023 · 28 December 2026</span>
+      <h3>Can slower predictions reveal which fast readings belong together?</h3>
+      <span class="verdict held">Passed in both directions · period supplied</span>
+      <p>Comparing six possible windows against later outcomes identified the correct endpoint on 75–83% of transfer queries. The original reader still saved 63–66% of error. The learner knew how often to predict, and a sudden shift made its forecasts worse than zero for much of the transition.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/023/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/022/report.html"><div>
+      <span class="kicker">Experiment 022 · 28 December 2026</span>
+      <h3>Can a sender keep its messages stable without hiding a real change?</h3>
+      <span class="verdict partly">Passed on motion · missed on pitch</span>
+      <p>Keeping the sender’s weights at a consistent strength preserved changes in real amplitude for motion-trained readers. Normalizing the messages themselves made quiet inputs sound too loud. With pitch training, the earliest reader had learned too little to meet the same test.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/022/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/021/report.html"><div>
+      <span class="kicker">Experiment 021 · 28 December 2026</span>
+      <h3>Can two units learn linked choices from one final outcome?</h3>
+      <span class="verdict partly">Both learned · earlier readers lost access</span>
+      <p>Two units learned which readings mattered without seeing the correct intermediate answer. Together they saved 92–96% of forecast error on a second stream with the same rules and clock. When both choices could reverse the sign, an earlier reader often misread the newer messages.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/021/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/020/report.html"><div>
+      <span class="kicker">Experiment 020 · 28 December 2026</span>
+      <h3>Can a unit learn which earlier reading to reuse?</h3>
+      <span class="verdict held">Transfer passed in both directions</span>
+      <p>A rule learned from pitch told a second listener which movement readings mattered. The reverse worked too. On new combinations of cues, the transferred rule saved 94–96% of forecast error. Both listeners shared the same hidden rule and clock. A joint regression was slightly more accurate.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/020/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/019/report.html"><div>
+      <span class="kicker">Experiment 019 · 28 December 2026</span>
+      <h3>Can a unit recognize a pattern at a new starting point and speed?</h3>
+      <span class="verdict held">Passed all four transfer tests</span>
+      <p>Remembering sequences of prediction errors helped the same learning rule forecast the next note or movement. It saved 73–84% of the local listener’s error on withheld combinations of pattern and starting point. The shapes themselves were familiar, and the unit searched 2,032 past examples on every arrival.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/019/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/018/report.html"><div>
+      <span class="kicker">Experiment 018 · 28 December 2026</span>
+      <h3>Can a later reading reveal a missed event?</h3>
+      <span class="verdict partly">Later evidence helped · early averaging failed</span>
+      <p>Keeping two possible histories improved forecasts in all 40 paired runs on average across causes. A sustained sensor fault exposed the cost of acting too soon. The unit mixed the two forecasts while the evidence still fit either story, losing 27.6 points on signs and 14.4 on angles.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/018/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/017/report.html"><div>
+      <span class="kicker">Experiment 017 · 28 December 2026</span>
+      <h3>Can a unit keep time when the pattern changes speed?</h3>
+      <span class="verdict partly">Passed 3 of 4 tests · fast signs failed retention</span>
+      <p>A change in a learned signal told a slower unit when to update. Its predictions helped at both unfamiliar speeds. Much of the gain came from timing alone, and the original listener fell behind on fast signs. Repeating the same sign pair could hide a whole event.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/017/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/016/report.html"><div>
+      <span class="kicker">Experiment 016 · 28 December 2026</span>
+      <h3>Which prediction should a unit keep when memory is full?</h3>
+      <span class="verdict held">Replay passed · a single score worked on sums</span>
+      <p>With two slots and three competing rules, replaying a small sample of past observations preserved the more frequent old rule alongside the new one in both worlds. A single usefulness score per prediction was cheaper and worked better on sums. Both strategies usually lost the rarer rule.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/016/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/015/report.html"><div>
+      <span class="kicker">Experiment 015 · 28 December 2026</span>
+      <h3>Can a unit learn a competing rule and remember the first one?</h3>
+      <span class="verdict partly">Partial · useful memory, unreliable retention</span>
+      <p>Two memory slots improved forecasts when familiar rules returned. Yet in 36 of 40 runs the unit discarded its stronger version of the first rule. Both old versions scored equally while the second rule was active, so list order decided which one survived.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/015/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/014/report.html"><div>
+      <span class="kicker">Experiment 014 · 28 December 2026</span>
+      <h3>Can senders and listeners learn together from the start?</h3>
+      <span class="verdict partly">Partial · recovery took time</span>
+      <p>They learned without a scheduled handoff, even when useful information arrived late. After an interruption, the working listener recovered in all 80 streams. Only 45 of the first readers met the performance target both before and after the break. None met it immediately on return.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/014/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/013/report.html"><div>
+      <span class="kicker">Experiment 013 · 28 December 2026</span>
+      <h3>When is a second look worth spending?</h3>
+      <span class="verdict held">Held · one check per eight ticks</span>
+      <p>Learning when a second reading would help saved about 5% of joint forecast error and 16–17% for another listener. It beat checking the faintest or most surprising signals on average. When the sensor’s availability changed, simple rules temporarily did better.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/013/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/012/report.html"><div>
+      <span class="kicker">Experiment 012 · 28 December 2026</span>
+      <h3>Can a slower prediction repair a weak signal without spoiling a clear one?</h3>
+      <span class="verdict partly">Partial · failed the protection test</span>
+      <p>A slower forecast helped two listeners when a sensor faded. When the world reversed and the sensor was clear, changing its message hurt both listeners. Combining predictions at the final listener gave the best average forecast and preserved the original message for others.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/012/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/011/report.html"><div>
+      <span class="kicker">Experiment 011 · 28 December 2026</span>
+      <h3>Can a listener teach two units when neither can predict the outcome alone?</h3>
+      <span class="verdict held">Held in both synthetic worlds</span>
+      <p>Yes, when the listener paired its error with the other unit’s message. The original listener saved about 59% of forecast error in both worlds. Direct error feedback saved almost nothing. We supplied the pair and gave the senders time to learn before the listener committed to their codes.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/011/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/010/report.html"><div>
+      <span class="kicker">Experiment 010 · 28 December 2026</span>
+      <h3>Can a unit find two inputs that only help together?</h3>
+      <span class="verdict partly">Passed at 64 · failed at 256</span>
+      <p>Comparing each input with a pooled signal found the hidden pair in 20 of 20 runs among 64 candidates. Among 256 candidates it worked in 8 of 20. Checking on fresh observations rejected every wrong proposal and preserved the forecast the unit already had.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/010/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/009/report.html"><div>
+      <span class="kicker">Experiment 009 · 28 December 2026</span>
+      <h3>Can a unit learn which connections to keep?</h3>
+      <span class="verdict partly">Held for additive inputs · failed on interactions</span>
+      <p>With room for two working connections, a unit found the right pair on both symbols and motion. It kept the same stable connection through every change. When neither source helped on its own, the unit never formed a connection.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/009/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/008/report.html"><div>
+      <span class="kicker">Experiment 008 · 28 December 2026</span>
+      <h3>Who can reuse a shared message?</h3>
+      <span class="verdict partly">Partial · shared information survived</span>
+      <p>Two listeners shaped a 12-bit message. It cut a new listener’s forecast error by 43.6% when that listener needed what the pair had in common. A listener that needed the difference gained almost nothing. At the same bit budget, four coarser coordinates preserved both kinds of information.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/008/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/007/report.html"><div>
+      <span class="kicker">Experiment 007 · 28 December 2026</span>
+      <h3>Can one unit learn what another unit needs?</h3>
+      <span class="verdict held">Held on a symbolic stream</span>
+      <p>A sender learned to communicate the part of a sequence its neighbor could not predict alone. On combinations withheld throughout training, the message cut the neighbor’s error by 72.7%. Predicting the sender’s own next input cut it by just 0.8%. A frozen sender did equally well in this stable setting.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/007/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/006/report.html"><div>
+      <span class="kicker">Experiment 006 · 28 December 2026</span>
+      <h3>Which sensor deserves a second look?</h3>
+      <span class="verdict partly">Partial · motion missed the criterion</span>
+      <p>With one extra reading available, a unit learned where to spend it. It beat random selection in all 40 runs. On rotating dials it also beat checking the most surprising input. On irregular motion, surprise alone worked just as well.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/006/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/005/report.html"><div>
+      <span class="kicker">Experiment 005 · 28 December 2026</span>
+      <h3>Can a higher-level pattern fill a gap below it?</h3>
+      <span class="verdict held">Held with reliable context</span>
+      <p>The receiver chose the relevant peer in all 20 runs. Combining its message with a local reading cut missing-input error from about 1.00 with either alone to 0.028. A direct predictor matched it. When the peer reported a false turn, the reconstruction became worse than guessing zero.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/005/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/004/report.html"><div>
+      <span class="kicker">Experiment 4 · 28 Dec 2026</span>
+      <h3>Can one source cast five votes?</h3>
+      <span class="verdict held">Held in both domains</span>
+      <p>Five copies of one source took 71% of an equal vote. Learning from shared forecast errors reduced their combined weight to 33% on dials and 34% on inertial motion. The protection failed when a second source began making the same mistake.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/004/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/003/report.html"><div>
+      <span class="kicker">Experiment 3 · 28 Dec 2026</span>
+      <h3>Who turned, the sensor or the world?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>Three independent views identified 98.2% of single-sensor reversals and 71.7% of real turns. Comparing views protected forecasts even when the network could not name the cause. If all three sensors reversed together, the evidence was identical to a real turn.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/003/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/002/report.html"><div>
+      <span class="kicker">Experiment 2 · 28 Dec 2026</span>
+      <h3>Can we preserve useful predictions while sensors change?</h3>
+      <span class="verdict not">Reliability target missed</span>
+      <p>Local tracking cut forecast error during rotation from 1.335 to 0.508. A follow-up that made connections harder to switch reached 0.336, yet only 1 of 20 runs passed both the accuracy and outage limits.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/002/plots/thumb.svg" alt="">
+      </a>
+    <a class="entry" href="experiments/001/report.html"><div>
+      <span class="kicker">Experiment 1 · 28 Dec 2026</span>
+      <h3>Can every unit learn at once?</h3>
+      <span class="verdict partly">Partly held</span>
+      <p>Three units learned together as their connections and sensor readings changed. With an early reference and a recent one, the original reader could still use the forecast in 19 of 20 runs once conditions settled. No run met the accuracy target through all three changes.</p>
+      <span class="more">Read the report →</span></div>
+      <img loading="lazy" src="experiments/001/plots/thumb.svg" alt="">
+      </a>
+    <!-- End reports -->
+  </section>
+</main>
+<footer><span>Amol Kelkar · Pattern Machine 8 research</span><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>

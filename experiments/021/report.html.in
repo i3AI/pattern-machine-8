@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>021 · Two choices, one outcome</title><style>$css
+.panel label{flex:1 1 auto}.panel button{align-self:end}
+#plot{min-width:705px}#rows tr:nth-child(5){color:var(--red);font-weight:600}
+#inputs{font:14px/1.6 var(--mono);overflow-wrap:anywhere}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center}
+@media(max-width:870px){.pair{grid-template-columns:1fr;gap:4px}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a>
+<nav><a href="#design">Two levels</a><a href="#inspect">Edit a reading</a><a href="#evidence">Evidence</a><a href="#scale">Scale check</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 021 · 28 December 2026</div>
+<h1>Can two units learn linked choices from one final outcome?</h1>
+<div class="verdict partly">Both learned · earlier readers lost access</div>
+<p class="lead">Two units learned which readings mattered without seeing the correct intermediate answer. Together they saved 92–96% of forecast error on a second stream with the same rules and clock. When both choices could reverse the sign, an earlier reader often misread the newer messages.</p>
+<div class="pair"><figure>$thumb<figcaption>Measured across 20 seeds per direction. *A separate scale check used overlapping training messages after the main test.</figcaption></figure>
+<div><h3>One forecast can hide two changes</h3>
+<p>Imagine one unit doubles the volume of its messages while the next halves its sensitivity. Their joint forecast stays accurate. A listener that learned yesterday hears twice the intended volume.</p>
+<p>We tested this by keeping a copy of the upper unit after six training blocks. In the hardest motion-to-pitch test, this reader originally saved <strong>56.4%</strong> of error. With the updated sender it made <strong>30.7% more error</strong> than a predictor that ignored both cues.</p></div></div></div>
+<section id="design"><div class="kicker">01 / Design</div><h2>Which reading, from which group?</h2>
+<p>Every six readings, the lower unit sends a weighted summary. The upper unit combines the last six summaries to predict a response. Each unit sees a separate noisy cue that hints at which positions to use. Only the final response is observed one group later. The lower unit needs to learn from the consequences of its messages.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 950 284" role="img" aria-label="Two identical operations combine six inputs each. The upper operation returns a weighted sum of delayed outcomes to teach the lower one.">
+<defs><marker id="up" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="#79ddcf"/></marker><marker id="back" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="#ffc198"/></marker></defs>
+<g fill="#1e424c" stroke="#79ddcf"><rect x="155" y="65" width="205" height="103" rx="10"/><rect x="566" y="65" width="205" height="103" rx="10"/></g>
+<g fill="none" stroke-width="2.5" stroke="#79ddcf" marker-end="url(#up)"><path d="M17 116H151"/><path d="M361 116H562"/><path d="M772 116H922"/><path d="M257 32V62"/><path d="M668 32V62"/></g>
+<g stroke="#ffc198" stroke-width="2.5" fill="none" marker-end="url(#back)"><path d="M854 174V204H670V171"/><path d="M589 171V238H257V171"/></g>
+<g text-anchor="middle" fill="#fff" font-size="18">
+<text x="257" y="22">Fast cue</text><text x="668" y="22">Slow cue</text>
+<text x="82" y="101">6 readings</text><text x="461" y="87">6 most recent</text><text x="461" y="107">messages</text><text x="850" y="101">Forecast</text>
+<text x="257" y="94" fill="#79ddcf">LOWER</text><text x="668" y="94" fill="#79ddcf">UPPER</text>
+<text x="257" y="123">Cue → 6 weights</text><text x="668" y="123">Cue → 6 weights</text>
+<text x="257" y="147">Weighted sum</text><text x="668" y="147">Weighted sum</text>
+<text x="462" y="143" font-size="16" fill="#79ddcf">6 bits per coordinate</text>
+<g fill="#ffc198"><text x="854" y="164">Later outcome</text><text x="418" y="265">Return once · 6 outcomes weighted by actual use</text></g></g></svg></div>
+<figcaption>Schematic. Teal arrows carry observations and predictions. Peach arrows teach only after outcomes arrive. The fast clock and group boundaries are supplied.</figcaption></figure>
+<p>For example, the upper unit might use the third most recent group with a negative weight. We send that outcome back to that group with the same negative weight. In total, a message can influence six forecasts. <strong>Routed</strong> sums the six weighted outcomes, divides by their shared block root mean square and rounds to six bits per coordinate. Every weight comes from the forecast originally issued.</p>
+<p>Both levels begin with equal weights. At each refit, the unit multiplies each of its six inputs by its teaching value, averages across coordinates and quantizes. It learns a two-coordinate projection of the cue that predicts these six products. An aligned code and a ridge fit then give six weights for the sum. A lower message is rounded again before the upper unit sees it.</p>
+<details><summary>What the generator and the learner know</summary>
+<p>Each group contains six fresh scalar pitch offsets uniform from −√3 to √3 or six independent movements of length √2 in random directions. At test their amplitudes increase by half. These are synthetic values. Clocks, cue meanings, candidate order and weights match across the two streams. Content and measurement errors are independent. Input and outcome noise have standard deviations .04 and .08.</p>
+<p>Each level has a fixed hidden pair among six positions. Each cue mixes six signs using a random orthogonal transform, adds noise of standard deviation .10 and rounds to six bits. Training sign products across all six coordinates are positive. The test uses the other 32 configurations. The learner sees only the mixtures. It receives linear and quadratic features, including pairwise products.</p>
+<p>Let a and b be the products of two disjoint pairs of signs. In a blend, each positive product votes for the first address and each negative product for the other. Average both votes. In a signed choice the weights are (a+b)/2 and (a−b)/2, selecting one address with weight +1 or −1. We test two blends, a signed upper choice alone and two signed choices. In the last case reversing both signs preserves every final answer. Mean teaching from an unweighted return cancels in expectation.</p>
+<p>Sixteen blocks of 1,024 forecasts precede the test. Both levels refit simultaneously on up to four completed blocks using the new local cue code. The upper level uses the lower messages actually received. The first five groups of block one have incomplete histories and are excluded from upper fits and scores. The simulator supplies five unseen earlier groups for the outcomes. Each block drops the last five lower origins from fitting because their returns are incomplete. Upper history persists across block boundaries. Testing starts fresh with five warmup groups and 1,019 scored groups per stream. No test fit or iterative inference.</p>
+</details></section>
+<section id="inspect"><div class="kicker">02 / Matched forecasts</div><h2>Change one of the 36 readings</h2>
+<p>The grid shows the actual input window. Each cell gives a reading and the product of the two learned weights along its path, before rounding the intermediate message. A dark outline marks a true contributor. Change a contributor or a matched unused reading and inspect the new forecast from each model.</p>
+<div class="panel">
+<div class="controls">
+<label>Choices<select id="law"><option value="blend">Two blends</option><option value="upper">Signed upper</option><option value="both" selected>Both signed</option></select></label>
+<label>Train<select id="teacher"><option>pitch</option><option selected>motion</option></select></label>
+<label>Test<select id="receiver"><option>pitch</option><option>motion</option></select></label>
+<label>Seed<select id="seed"></select></label>
+<label>Example<select id="sample"><option value="0">First scored</option><option value="1">Largest gain over Baseline</option><option value="2">Largest loss to Baseline</option><option value="3" selected>Largest loss vs early pair for fixed reader</option></select></label>
+<label>Change<select id="edit"><option value="0">Original</option><option value="1">Contributor</option><option value="2">Unused slot</option><option value="3">Unused group</option></select></label>
+<button type="button" id="failure">Show reader failure</button></div>
+<div class="output" aria-live="polite" id="reading"></div>
+<div class="scroll"><svg id="plot" viewBox="0 0 880 440" role="img" aria-label="Window of observed values and learned path weights. Current group first."></svg></div>
+<p class="note">Teal indicates positive weight, rust indicates negative. The edited cell has a dashed purple frame. Bold values are inputs. Small values below them are weights. Age 0 is the current group.</p>
+<details><summary>Observed cues, newest group first</summary><p id="inputs"></p></details>
+<div class="scroll"><table><thead><tr><th>Method</th><th>Prediction</th><th>Squared error</th><th>Change along edit</th><th>Full test saved</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="scaleNote" class="note"></p>
+<p class="note">Error is averaged over coordinates. The last column uses the original 1,019 forecasts in the chosen run. Examples are selected using original errors. Edits hold cues and noise fixed. The expected change equals the true product of weights times the edit. Values are rounded for display.</p></div>
+</section>
+<section id="evidence"><div class="kicker">03 / Registered tests</div><h2>When does the return path matter?</h2>
+<p>With two blends, simply sending all outcomes back equally saved 79–87% of transfer error. Once the upper choice could change sign, that strategy lost to the cue-blind predictor on average. Weighting by actual use restored transfer. The final pair beat the baseline in both streams for all 20 seeds in every condition.</p>
+<h3>Forecast error saved</h3>
+<p>For each seed, divide total squared error by the error of <strong>Baseline</strong>, a cue-blind ridge fit on all 36 noisy values, then subtract from one. We average these savings with equal weight across seeds. Rows with different train and test streams measure transfer. The other rows test new inputs on the training stream.</p>
+$results
+<p><strong>Broadcast</strong> gives every return the same weight. <strong>Misrouted</strong> shifts the weights one position. Both train their own predictors. <strong>Taught</strong> supplies clean intermediate answers rounded to six bits during lower training. <strong>Informed</strong> uses both hidden choices on noisy inputs. <strong>Early pair</strong> freezes both levels after six blocks. <strong>Fixed reader</strong> combines that upper unit with the final lower unit.</p>
+<p><strong>Direct</strong> fits both cue maps jointly on the last four blocks with unrestricted access to both sets of features, fast readings and outcomes. It uses the leading singular vectors of a whitened cross moment and fits one gain, with continuous intermediate values. Routed gained 3.4–17.6 points over this particular comparison on transfer.</p>
+<details><summary>Paired differences and uncertainty</summary>
+<p>Routed minus each comparison in percentage points, with 95% percentile intervals from 20,000 paired whole-seed resamples. Seeds 82100–82119 recur across laws and directions. Results across rows are dependent. These intervals describe this generator and have no multiple-comparison correction.</p>
+$controls</details>
+<h3>Did the correct input make a difference?</h3>
+<p>At every forecast we add a signed unit or a random unit vector at a contributing position. Two controls change a never-used slot in that group or an eligible slot in a never-used group. The first three columns give Routed’s mean absolute error in the change projected on the edit direction. Zero is ideal.</p>
+$effects
+<p class="note">Cosine compares the final lower messages to clean hidden answers across each full test block. We average the signed and absolute values separately. Fixed ≤0 counts seeds where the earlier reader failed to beat Baseline. Lost forecasts count individual Routed losses against Baseline out of 20,380.</p>
+<p>With both choices signed, 11 of 20 pitch-trained senders and 10 of 20 motion-trained senders used the opposite sign to the generator. Both conventions worked when paired. A near-zero average signed cosine here hides two opposite solutions. It cannot tell us whether a particular sender changed sign over time.</p>
+<details><summary>Learning curve, decision rules and audit</summary>
+<p>Mean squared error per coordinate before updating in training blocks 1, 4, 6, 10 and 16. Wins count seeds beating Baseline in both held-out streams. The test’s larger inputs and new cue combinations make its error scale different.</p>
+$training
+<p>For each law and teaching stream we required ≥50% mean savings on both tests, ≥16 paired wins, ≥70% of Taught’s savings, mean fixed-reader savings ≥30%, contributing error below .20 and each unused error below .10. Signed laws also required positive lower interval bounds against both return controls. Only fixed-reader savings failed, in all four tests with both choices signed. Early readers were saved at block index 5, counting from zero.</p>
+<p>We replayed all 120 archives, verified the splits, trained states and delayed returns, and separately reconstructed every test forecast and edit. Changing later outcomes left prior forecasts unchanged. Changing test outcomes left all training states unchanged. No seeds were excluded.</p></details>
+<details><summary>What each level costs</summary>
+<p>For d content coordinates, the two local cue messages use 24 bits and the lower summary uses 6d bits per group. Learning adds two six-product messages of 36 bits each plus one 6d-bit delayed return where eligible. The six-bit grid spans −3 to 3. This count excludes the supplied sensor inputs, local computation, clocks and the externally measured response.</p>
+<p>Each level stores 99 fitted doubles, an 81-double initial alignment reference and up to 4,096 upper or 4,076 lower training records of 6+7d doubles each. The two fit buffers together take about 830 KiB for pitch and 1.25 MiB for motion, before temporary arrays, history or the current block. Every refit revisits both buffers, whitens features, aligns the new projection and solves a regression. Direct builds a 168 × 168 cross moment (220.5 KiB alone) and uses a joint decomposition. No biological implementation or speed advantage was tested.</p></details>
+</section>
+<section id="scale"><div class="kicker">04 / Exploratory follow-up</div><h2>Could the reader recover by changing volume?</h2>
+<p>After scoring, we replayed the last training block through both versions of the lower unit. We fitted a single multiplier that maps the new rounded messages to the old ones in least squares. The unchanged early reader received the adjusted messages. This uses an old sender and shared local examples, with no outcomes or test data in the fit.</p>
+$calibration
+<p>Allowing a negative gain affected only two pitch-trained fits. Restricting the gain to nonnegative values brought transfer savings above 30% for <strong>all 23 of the 40 fits</strong> whose early pair had already saved 30% on its own stream. Among the 14 such motion-trained pairs, 13 old readers had fallen below zero on pitch before adjustment.</p>
+<aside>The subset was chosen retrospectively using held-out scores. The full pitch-trained set recovered only 37.1% on motion. This check implicates a scale mismatch in many failures. It gives no deployed rule for deciding when a reader is ready and leaves the registered failure intact.</aside>
+</section>
+<section><div class="kicker">05 / Decision</div><h2>Keep the weighted return. Test whether older listeners can keep up.</h2>
+<p>Two copies of the same operation learned a useful intermediate variable through local feedback. We still supplied the hierarchy, segmentation, six candidate positions, feature family and correspondence between streams. The return teaches future forecasts. It does not repair the current observation.</p>
+<p>The next test should distinguish a sender changing its gain from a world changing its amplitude. Normalizing every message risks erasing real changes. A sender could instead test the old and new transformations on the same local inputs. Can this preserve several generations of listeners while they still respond to physical changes?</p>
+</section></main>
+<footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../020/report.html">020 · Reusing a reading</a><span>Pattern Machine 8 · 021</span></footer>
+<script type="application/json" id="data">$data</script>
+<script>
+const el=k=>document.getElementById(k),data=JSON.parse(el('data').textContent);
+for (const s of Object.keys(data.records.both_motion_pitch))el('seed').add(new Option(s,s,false,s==='82119'));
+function vec(a,n=3){return a.map(v=>v.toFixed(n)).join(', ')}
+function draw(){
+ const key=['law','teacher','receiver'].map(k=>el(k).value).join('_');
+ const run=data.records[key][el('seed').value],r=run.items[+el('sample').value],e=+el('edit').value;
+ const [age,slot]=e?r.edits[e-1]:[-1,-1],factor=e===1?r.effect:0;
+ const target=r.target.map((v,i)=>v+factor*r.step[i]);
+ const detail=e?' · Edit '+vec(r.step)+' at age '+age+', slot '+(slot+1)+' · Expected change '+factor.toFixed(2):'';
+ el('reading').textContent='Test group '+r.tick+' · Target '+vec(target)+detail;
+ let parts=['<g text-anchor="middle" font-size="15" fill="#122e38">'];
+ for(let j=0;j<6;j++)parts.push('<text x="'+(141+133*j)+'" y="22">Slot '+(j+1)+'</text>');
+ r.x.forEach((row,i)=>{
+  parts.push('<text x="33" y="'+(69+67*i)+'">Age '+i+'</text>');
+  row.forEach((v,j)=>{
+   const w=r.weight[i][j],changed=i===age&&j===slot;
+   const x=changed?v.map((u,k)=>u+r.step[k]):v;
+   const color=w>=0?'#00796e':'#bb4721',actual=r.truth[i][j]!==0;
+   parts.push('<g transform="translate('+(77+133*j)+' '+(35+i*67)+')"><rect width="128" height="59" rx="5" fill="'+color+'" fill-opacity="'+(.04+.32*Math.min(Math.abs(w),1))+'" stroke="'+(actual?'#122e38':'#d4ded9')+'" stroke-width="'+(actual?3:1)+'"/>');
+   if(changed)parts.push('<rect x="4" y="4" width="120" height="51" fill="none" stroke="#7130a0" stroke-width="2" stroke-dasharray="5 3"/>');
+   parts.push('<text x="64" y="24" font-weight="bold">'+vec(x,2)+'</text><text x="64" y="45" font-size="14">'+w.toFixed(3)+'</text></g>');
+  })
+ });
+ el('plot').innerHTML=parts.join('')+'</g>';
+ el('inputs').innerHTML='Upper · '+vec(r.hi)+'<br>'+r.lo.map((v,i)=>'Lower age '+i+' · '+vec(v)).join('<br>');
+ el('rows').innerHTML=r.pred[e].map((p,k)=>{
+  const err=p.reduce((a,v,j)=>a+(v-target[j])**2,0)/p.length;
+  const change=p.reduce((a,v,j)=>a+(v-r.pred[0][k][j])*r.step[j],0);
+  return '<tr><th scope="row">'+data.names[k]+'</th><td>'+vec(p)+'</td><td>'+err.toFixed(4)+'</td><td>'+(e?change.toFixed(3):'—')+'</td><td>'+(100*run.saved[k]).toFixed(1)+'%</td></tr>'
+ }).join('');
+ el('scaleNote').textContent=run.slope===null?'':'Exploratory · Gain '+Math.max(0,run.slope).toFixed(3)+' gives a fixed-reader prediction of '+vec(r.pred[e][4].map(v=>v*Math.max(0,run.slope)))+'.';
+}
+document.querySelectorAll('select').forEach(k=>k.addEventListener('change',draw));
+el('failure').onclick=()=>{
+ for(const [k,v] of Object.entries({law:'both',teacher:'motion',receiver:'pitch',seed:'82119',sample:3,edit:0}))el(k).value=v;
+ draw()
+};
+draw();
+</script></body></html>

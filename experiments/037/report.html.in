@@ -1,0 +1,131 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>037 · Learning with missing observations</title>
+<style>$css
+.held{color:var(--teal);background:#e4f2ed}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pair figure{margin-bottom:0}
+.controls label{min-width:133px;flex:1}
+#rows tr[aria-current=true],#packets tr[aria-current=true]{background:#def0ec;color:var(--teal)}
+#rows td,#packets td{font:14px var(--mono)}
+#plot{min-width:720px}
+#reading{margin:15px 0}
+@media(max-width:850px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#setup">Design</a><a href="#inspect">Replay</a><a href="#results">Evidence</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 037 · 28 December 2026</div>
+<h1>Can a population learn when the missing readings never arrive?</h1>
+<div class="verdict held">Held · remembering estimates helped</div>
+<p class="lead">Yes. With only two outcomes per tick, the network cut error by 49.3% on three other readings it never received. Remembering a corrected forecast helped most when an earlier measurement was missing. A comparison with eight training outcomes still saved 73.5%.</p>
+<div class="pair"><figure>$thumb<figcaption>Mean error saved on the two A sensors whose signal the current B reading cannot reveal. A is offline. Bars span 0–60%. Dense gets complete training pairs. The rest see two outcomes per tick.</figcaption></figure>
+<figure>$differences<figcaption>Did B measure the relevant signal one or two repetitions back? Recent means one, earlier means two. The advantage of storing a forecast-corrected state was largest when the recent measurement was missing.</figcaption></figure></div></div>
+<section id="setup"><div class="kicker">01 / Setup</div><h2>Two observations, twelve sensors</h2>
+<p>In <a href="../036/report.html">036</a> a signal could be missing at prediction time, yet arrive later to train the network. Here only one B reading arrives before prediction. Then one of four outcomes from the active group arrives. The other three never enter the learner. The inactive group is completely disconnected. We can still ask what it would have predicted, without updating it.</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 940 358" role="img" aria-label="A temporal forecast combines with one observed B reading. Four outputs are predicted, only one is revealed. History can store the measured component or the corrected state.">
+<defs><marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#81e2d3"/></marker></defs>
+<g fill="#214751" stroke="#81e2d3"><rect x="18" y="46" width="240" height="83" rx="8"/><rect x="18" y="186" width="240" height="83" rx="8"/>
+<rect x="334" y="117" width="255" height="83" rx="8" fill="#006e6a"/><rect x="666" y="117" width="255" height="83" rx="8" fill="#653a2c" stroke="#ffc5a7"/></g>
+<g fill="none" stroke="#81e2d3" stroke-width="2.5" marker-end="url(#tip)"><path d="M258 88H292V139H328"/><path d="M258 228H292V177H328"/><path d="M589 158H660"/><path d="M460 117V23H139V40"/><path d="M794 200V244"/></g>
+<g fill="white" font-family="Helvetica,Arial,sans-serif" font-size="20" text-anchor="middle">
+<text x="139" y="79">16 past messages</text><text x="139" y="106">Four forecasts at once</text>
+<text x="139" y="220">One B reading</text><text x="139" y="246">Other three missing</text>
+<text x="462" y="151">Correct the forecast</text><text x="462" y="178">where B has evidence</text>
+<text x="794" y="151">Predict A or C</text><text x="794" y="178">Four local responses</text>
+<text x="693" y="31" fill="#81e2d3">Choose what to remember</text>
+<text x="794" y="268">One outcome arrives</text>
+<path d="M18 296H921" stroke="#81e2d3" stroke-dasharray="5 5"/><text x="470" y="332" fill="#81e2d3">The two observed units update. No missing target enters their learning rule.</text></g></svg></div>
+<figcaption>Schematic. Project stores only B’s measured component. Recall and Teach store the full corrected forecast. Cross alone sends the active endpoint’s prediction error back to teach the slower unit.</figcaption></figure>
+<p>A sees oscillating inputs and C sees random symbols. B has two of each. Each scalar outcome depends on its own current input and one of two hidden signs. The signs normally repeat with delays of 5 and 11 ticks, one inverted, with 8% random reversals. When A disconnects at tick 4,096, the delays become 7 and 13 and the inversion swaps. A returns at 8,192. The old timing returns at 12,288. A paired scrambled stream preserves the instantaneous sign frequencies in each quarter while disrupting their order.</p>
+<p>There are two different tests of missing information. <strong>Unrevealed</strong> scores the three unseen outcomes of the active group on every tick. <strong>Hidden</strong> scores the two sensors in A driven by the sign absent from the current B reading. The primary Hidden test covers the last 1,024 ticks of A’s absence. The evaluator knows the signs. The learner does not.</p>
+<details><summary>How the local units learn</summary>
+<p>Each sensor uses its two input values x to predict u·x and to compute a two-dimensional sensitivity h = W x. The shared state s adds h·s to the prediction. A single measurement leaves a residual r after subtracting u·x. Given an estimate f, its correction is D(f) = h (r − h·f) / (0.25 + h·h). The measured component M is D(0). The revised state S is F + D(F). State coordinates and weights are clipped to ±2.</p>
+<p>One observed unit sends its M to the other, with the direction set by the pair schedule. The recipient updates W against its own measured outcome using the donor’s state and its own input. Both update their private u. The same lower maps serve all sparse comparisons. The upper unit uses 16 messages to issue one packet of four two-coordinate forecasts p before the next four inputs arrive. It scales p to F by regressing the 256 most recent measured B residuals onto h·p, with 0.25 regularization and gain limited to zero through one. Each level uses local normalized error updates.</p>
+<p>We supply the response form, two state coordinates, B’s role, group graph, time window, forecast stride and exposure schedule. The simulator generates all outcomes for evaluation. Training sees the two selected inputs and outcomes. The read-only evaluator uses private inputs at the due tick. The network does not forecast those inputs.</p></details>
+<details><summary>Five ways to train the slower unit</summary>
+<div class="scroll"><table><thead><tr><th>Method</th><th>History</th><th>Teaching error</th></tr></thead><tbody>
+<tr><th>Project</th><td>M</td><td>D(p)</td></tr>
+<tr><th>Recall</th><td>S</td><td>D(p)</td></tr>
+<tr><th>Teach</th><td>S</td><td>S − p</td></tr>
+<tr><th>Zero</th><td>M</td><td>M − p</td></tr>
+<tr><th>Cross</th><td>M</td><td>Endpoint D(p)</td></tr></tbody></table></div>
+<p>All five read out S. Project updates only along the direction measured by B. Recall changes just the memory. Teach also treats its revised state as a target. With unit gain and no clipping its teaching error equals Recall’s. Zero treats missing components as zero targets. Cross substitutes the one measured endpoint’s error for B’s teaching signal.</p>
+<p>Current uses M alone, Blind uses Project’s F alone, Late corrects Project’s previous packet and Old applies Project through endpoint maps frozen just before A disconnects. Local uses the private prediction alone. Dense runs the 036 Center learner separately with all B and active endpoint outcomes after scoring, and one B reading before scoring.</p>
+<p>A single sparse path needs 72 lower weights, 256 temporal weights, 32 history values, eight forecast values, eight upcoming messages, eight teaching errors and 128 numbers for gain statistics. That is 512 numbers, about 4 KB in double precision, plus working space. Each block uses eight 32-term dot products and eight normalized updates. One B sensitivity and residual can be sent as three numbers, with a two-value state broadcast back and one two-value donor message per encounter. Cross also requires the observed endpoint’s residual and sensitivity or its projected error. No search. The simulator stores parallel controls, frozen weights and probes separately.</p></details></section>
+<section id="inspect"><div class="kicker">02 / Replay</div><h2>Trace what the network could actually see</h2>
+<p>Each row of marks shows which sign the randomly selected B sensor could measure. Check the highlighted earlier ticks, then compare forecasts for A. The timeline is an evaluator’s reconstruction of the hidden assignments.</p>
+<div class="panel"><div class="controls"><label>Timing<select id="case"><option>Ordered</option><option>Scrambled</option></select></label>
+<label>Seed<select id="seed"></select></label><label>Example<select id="sample"></select></label><label>Method<select id="model"></select></label></div>
+<div class="output" id="reading" aria-live="polite"></div>
+<label for="lead" id="caption">Forecast lead</label><input id="lead" type="range" min="0" max="3" step="1" value="0">
+<div class="controls"><button id="compare">Project / Recall</button><button id="failure">Largest Recall loss</button><button id="success">Largest Recall gain</button></div>
+<div class="scroll"><svg id="plot" viewBox="0 0 940 288" role="img" aria-label="Past B sensor coverage and A forecasts against target readings"></svg></div>
+<p class="note">Left, dots indicate which sign B sampled. Outlines identify one and two repetitions back for today’s hidden sign. These are reference offsets only on shuffled streams or across timing changes. Right, shading identifies the two A sensors driven by the hidden sign. Diamonds show predictions and circles the measured outcomes in sensor units.</p>
+<p id="inputs" class="note"></p><div class="scroll"><table class="diagnostic"><thead><tr><th>Method</th><th>Predictions A1–A4</th><th>Targets A1–A4</th><th>Hidden MSE</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">The first four examples select the middle tick of each visibility category in late absence. Gain and loss buttons pick the extremes of Project minus Recall squared error on hidden A sensors there. Select another lead to inspect a neighbor in the same packet. Its visibility can differ.</p></div></section>
+<section id="results"><div class="kicker">03 / Registered evidence</div><h2>Remembering an estimate mattered more than teaching from it</h2>
+<p>On A’s hidden sensors while offline, Project saved <strong>19.39%</strong> of Local squared error [17.84, 20.98]. Current added 1.50% and Late added 8.25%. Remembering the corrected state in Recall increased savings to <strong>26.70%</strong>. The paired gain was 7.31 percentage points [6.49, 8.15]. Teach reached 27.25%, only 0.56 points more than Recall. The dense reference still saved 57.39%.</p>
+<p>On unrevealed active readings over the entire ordered stream, Project saved 45.78%, Recall 48.80% and Teach 49.31%. Both alternatives cleared the three-point improvement requirement for both primary comparisons. Teach wins by the registered lifetime rule. It still made larger errors than Local on 13.6% of unrevealed group ticks and 23.4% of the hidden A queries. Zero lost 7.76 points to Project on hidden A. Sending an endpoint error back through Cross gave no clear advantage there.</p>
+<p><strong>Retention.</strong> Project saved 70.2% on A’s visible side, 44.7% on all of A and 20.5% without the current reading during late absence. It saved 43.7% pooled on A’s first return query, with 17 wins. All 20 seeds gained over the first four queries and passed the joint criteria. The frozen Project readers saved 42.4% on A and 42.5% on C at the end. A return query can precede A’s first scheduled encounter. The frozen-reader result applies only to Project.</p>
+<h3>What still fails?</h3>
+<p>After the law changed, Teach saved 31.0% on unrevealed active readings over 128 ticks, behind Current at 36.3%. When the original law returned, Teach saved 32.0% versus 41.5%. Project saved 31.5% and 35.7% in those windows. On shuffled streams Project saved 35.75% versus Current’s 35.89%. Blind added 0.25% error. A prolonged absence of temporal structure was easier to handle than an abrupt change.</p>
+<details><summary>Acceptance criteria and paired contrasts</summary>
+<p>Project had to save at least 10% on Hidden A late in absence and beat Current and Late with positive lower bounds there and on lifetime unrevealed outcomes. Require 10% on absent A without current evidence, 25% on A’s visible side, 20% on all A and 30% for Dense on Hidden. Require 20% on each endpoint initially and finally, 15% on both final Old readers, 10% pooled on the first A return query and 16 first-block wins. Allow two points of shuffled loss to Current and 2% added Blind loss on that stream. All criteria passed.</p>
+<p>Alternatives must pass the hidden minimum, both comparisons against Current and Late on both windows, first-block wins and shuffled comparison to Current. To displace Project require at least three points of advantage on both primary windows with positive paired lower bounds. Choose the larger lifetime gain. Recall and Teach qualified. Zero and Cross missed both margins. Zero also missed the two-point simplicity allowance. The 95% intervals resample whole paired seeds 20,000 times and are descriptive.</p>$contrasts</details>
+<details><summary>Combined checks in every seed</summary>
+<p>Require at least 16 seeds to beat Local on Project’s hidden late absence, A’s first block and both final Old readers, with at most five points lost to Current on shuffled unrevealed outcomes. Old min is the weaker endpoint. Hidden refers to late absent A.</p>$individual</details>
+<details><summary>All windows, models, errors and harm</summary>
+<p>Within each seed compute one minus total model squared error divided by sparse Local squared error. All methods including Dense share this denominator. Average seeds equally. Pooled combines errors before division. Harm counts group ticks with greater loss than Local. MSE is per sensor.</p>
+<p>Active includes all four readings of the scheduled endpoint. Revealed scores the one seen later and Unrevealed the other three. Seen and Hidden always score A, split by B’s current sign assignment. Initial, Absent, Continued and Final are the last 1,024 ticks in each quarter. Change and Reversal cover the first 128 ticks of quarters two and four. First tick and First block begin at 8,192.</p>$metrics</details>
+<details><summary>Reproduction and access audit</summary>
+<p>All 40 lifetimes were retained. We reproduced the full 036 comparison on the same streams, replayed 655,360 ticks with independent equations, checked all stored predictions and weights and verified the exposure masks and score tables. The largest absolute difference was below 0.00000010. On both versions of seed 83700, changing every unobserved outcome left every sparse prediction and checkpoint identical. Changing A’s absent inputs, the returning outcome and later observations left the first return predictions and already issued block intact.</p></details>
+<h3>Exploratory check · when was memory useful?</h3>
+<p>In the absence interval either seven or thirteen ticks separate repetitions of the currently hidden sign. When B covered the signal two repetitions ago but missed the most recent one, Recall saved 23.95% versus Project’s 7.83%. When both readings were available, the gap fell to 0.76 points and the interval included zero.</p>
+$diagnosis
+<p class="note">These 20,480 queries were grouped after scoring. A sampled sensor can be weak. Earlier readings may lie outside the 16-tick history. This pattern is consistent with carrying information through a gap, but does not isolate a causal path through specific stored messages.</p></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep the revised state in memory</h2>
+<p>One learner can pass a forecast down, revise it with an incomplete reading, and use that revision to predict later observations. The stronger evidence favors using the revision as memory. The small extra gain from teaching against the revision is specific to the gain and clipping rules here.</p>
+<p>Keep Teach as the candidate and Project as the verified retention reference. Next, ask whether the network can choose its own measurements without losing the skills that random exposure helped it learn. The two-sign process still provides a favorable response form, known groups and an external clock.</p>
+<p><a href="PROTOCOL.md">Protocol and follow-up</a> · <a href="../../README.md">Reproduction</a> · <a href="../../EVIDENCE.md">Goal review</a></p></section></main>
+<footer><a href="../../index.html#experiments">← Experiment notebook</a><a href="../../index.html#goal">Progress toward the goal</a><span>Pattern Machine 8 · 037</span></footer>
+<script type="application/json" id="data">$data</script><script>
+const el=k=>document.getElementById(k), data=JSON.parse(el('data').textContent),fmt=v=>v.toFixed(3),vec=x=>x.map(fmt).join(', ');
+for(const s of Object.keys(data.records.Ordered))el('seed').add(new Option(s,s));
+data.names.forEach((m,i)=>el('model').add(new Option(m,i)));
+['Earlier only','Recent only','Neither','Both','Largest gain','Largest loss','A returns','Law changes','Law returns','Final block'].forEach((m,i)=>el('sample').add(new Option(m,i)));
+const sample=()=>data.records[el('case').value][el('seed').value][+el('sample').value];
+function draw(){
+ const b=sample(),j=+el('lead').value,m=+el('model').value,t=b.t+j,q=28+j;
+ const sign=1-b.side[q],lag=(t>=4096&&t<12288?[7,13]:[5,11])[sign],mark=[q-2*lag,q-lag],p=b.p[j],y=b.y[j];
+ const which=b.labels.map(v=>v===sign);
+ el('caption').textContent='Lead '+(j+1)+' of 4';
+ el('reading').textContent='Tick '+t+' · B'+b.ref[q]+' measured '+fmt(b.reading[j])+' · Hidden signal '+(sign+1)+' · Later outcome '+(b.end[j]<4?'A':'C')+(1+b.end[j]%4)+' · '+data.names[m];
+ el('inputs').textContent='B input ('+vec(b.bx[j])+') · '+b.x[j].map((v,i)=>'A'+(i+1)+' ('+vec(v)+')').join(' · ')+(m<5?' · Raw forecast ('+vec(b.forecast[j][m])+') · Gain '+fmt(b.gain[m]):'');
+ const bound=Math.max(1,Math.ceil(Math.max(...[...p[m],...y].map(Math.abs))));
+ let svg='<g fill="#122e38" font-family="Helvetica,Arial,sans-serif" font-size="17"><text x="12" y="24" font-weight="bold">Which signal did B measure?</text><text x="513" y="24" font-weight="bold">'+data.names[m]+' · Group A</text>';
+ const X=i=>74+(i-q+26)*15,Y=s=>104+68*s,V=v=>745+157*v/bound;
+ for(let s=0;s<2;s++){
+  svg+='<path d="M60 '+Y(s)+'H477" stroke="#ced6d1"/><text x="22" y="'+(Y(s)+6)+'">S'+(s+1)+'</text>';
+ }
+ for(let i=q-26;i<=q;i++){
+  const z=b.side[i];
+  svg+='<circle cx="'+X(i)+'" cy="'+Y(z)+'" r="5" fill="'+(z?'#576fad':'#006e6a')+'"/>';
+ }
+ for(const i of mark){
+  svg+='<rect x="'+(X(i)-7)+'" y="75" width="14" height="126" rx="6" stroke="#b84425" stroke-width="2" fill="none"/><text x="'+X(i)+'" y="60" text-anchor="middle">'+(i-q)+'</text>';
+ }
+ svg+='<text x="464" y="60" text-anchor="middle">Now</text><text x="265" y="247" text-anchor="middle">Ticks before the query</text>';
+ for(let k=0;k<4;k++)if(which[k])svg+='<rect x="505" y="'+(45+45*k)+'" width="418" height="42" rx="6" fill="#e7f2ee"/>';
+ for(const val of [-bound,0,bound])svg+='<path d="M'+V(val)+' 42V226" stroke="'+(val?'#ced6d1':'#51666a')+'"/><text x="'+V(val)+'" y="247" text-anchor="middle">'+val+'</text>';
+ for(let k=0;k<4;k++){
+  const a=V(p[m][k]),z=V(y[k]),h=66+45*k;
+  svg+='<text x="521" y="'+(h+6)+'">A'+(k+1)+'</text><path d="M'+a+' '+h+'H'+z+'" stroke="#b84425" stroke-width="2"/><circle cx="'+z+'" cy="'+h+'" r="9" fill="#006e6a"/><path d="M'+a+' '+(h-7)+'l7 7 -7 7 -7 -7Z" fill="#b84425" stroke="white"/>';
+ }
+ el('plot').innerHTML=svg+'</g>';
+ el('rows').innerHTML=p.map((v,i)=>'<tr aria-current="'+(m===i)+'"><th>'+data.names[i]+'</th><td>'+vec(v)+'</td><td>'+vec(y)+'</td><td>'+(v.reduce((s,a,k)=>s+(which[k]?(a-y[k])**2:0),0)/2).toFixed(5)+'</td></tr>').join('');
+}
+function focusSample(){el('lead').value=sample().focus;draw()}
+for(const k of ['seed','case','sample'])el(k).onchange=focusSample;
+el('lead').oninput=el('model').onchange=draw;
+el('compare').onclick=()=>{el('model').value=+el('model').value===0?1:0;draw()};
+for(const k of ['failure','success'])el(k).onclick=()=>{el('sample').value=k==='failure'?5:4;el('model').value=1;focusSample()};
+focusSample();
+</script></body></html>

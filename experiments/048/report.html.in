@@ -1,0 +1,127 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>048 · Cross-domain forecasts</title>
+<style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.controls label{flex:1;min-width:125px} #rows td,#inputs td{font:14px var(--mono)}
+tr[aria-current=true]{background:#e0f0ed;color:var(--teal)}
+#reading{font-weight:600}.key{display:flex;gap:20px;flex-wrap:wrap;font-weight:bold}
+.verdict.partly{color:#8a4b00}
+@media(max-width:800px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#design">Design</a><a href="#results">Results</a><a href="#inspect">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 048 · 29 December 2026</div>
+<h1>Can errors in one world help predict changes in another?</h1>
+<div class="verdict partly">Partial · fluctuations improved in both directions</div>
+<p class="lead">Traffic errors helped spring sensors predict motion, and spring errors helped traffic sensors track fluctuations. Both effects survived controls for local evidence. But the traffic correction shifted the average forecast enough to increase total error by 5.86%. Both simulations shared a hidden rhythm by design.</p>
+<div class="pair"><figure>$thumb<figcaption>Traffic → springs. Across uses recent errors from twelve road sensors. Fast uses only the local spring network.</figcaption></figure><figure>$other<figcaption>Springs → traffic. Negative values mean additional error. Only the top bar removes the average error in each block.</figcaption></figure></div>
+<p class="note">Final 128 blocks. Each bar is mean percent of Fast squared error saved. Whiskers are descriptive 95% paired bootstrap intervals from 20 independent lifetimes. The first 8 and last 49 forecasts within each block are scored separately.</p></div>
+<section id="design"><div class="kicker">01 / A shared cause, different physics</div><h2>Send a description of a mistake</h2>
+<p>Imagine a sensor that usually predicts well from its last four readings. During a change it consistently puts too much weight on the oldest one. It can describe that error by asking how four different weights would have improved its predictions. Can a unit in another world learn anything from those weights?</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 952 345" role="img" aria-label="From spring prediction errors up to a four-weight summary, across to a slower traffic learner, then down to a fast traffic prediction. A common hidden driver affects both worlds.">
+<defs><marker id="arrow" markerHeight="6" markerWidth="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#81e2d3"/></marker></defs>
+<g fill="#204551" stroke="#81e2d3"><rect x="8" y="16" width="300" height="80" rx="6"/><rect x="627" y="16" width="314" height="80" rx="6" fill="#006e6a"/><rect x="8" y="186" width="300" height="80" rx="6"/><rect x="627" y="186" width="314" height="80" rx="6"/><rect x="352" y="201" width="229" height="50" rx="25" fill="#784933"/>
+<g stroke-width="2" fill="none" marker-end="url(#arrow)"><path d="M158 186V98"/><path d="M308 55H624"/><path d="M784 96V184"/><path d="M352 226H310" stroke-dasharray="5 3"/><path d="M581 226H625" stroke-dasharray="5 3"/></g></g>
+<g font-family="Helvetica,Arial,sans-serif" font-size="18" fill="white" text-anchor="middle">
+<text x="158" y="48">Average 12 corrections<tspan x="158" dy="25">Four weights per block</tspan></text>
+<text x="785" y="48">Predict the next correction<tspan x="785" dy="25">from two past summaries</tspan></text>
+<text x="158" y="217">Spring network<tspan x="158" dy="25">Fast forecasts and outcomes</tspan></text>
+<text x="784" y="217">Traffic network<tspan x="784" dy="25">Fast forecast + correction</tspan></text>
+<text x="467" y="232">Hidden driver</text>
+<g fill="#81e2d3"><text x="467" y="40">Completed blocks only</text><text x="173" y="135" text-anchor="start">Fit to past errors</text><text x="768" y="135" text-anchor="end">Before the new block</text></g>
+<text x="158" y="304">Changes spring stiffness</text><text x="784" y="304">Changes movement probability</text></g></svg></div>
+<figcaption>Schematic of one direction. The opposite direction runs at the same time. Only the diagnostic Driver gets the hidden signal. Ordinary forecasting contacts stay inside their own ring.</figcaption></figure>
+<p>Each ring has twelve sensors. One measures noisy displacements of coupled masses. The other observes car counts along a circular road. The same slowly changing signal affects both systems. The signal is a sine wave with a random phase advance per block. All physical noise is separate. A second, independently driven pair supplies a control.</p>
+<p>Every 64 ticks, a sensor has made 57 forecasts. Each uses four readings through tick q+3 to predict q+7. The fast learner retains two useful peers, tries a third every two blocks and learns how to combine their corrections. After each block it fits four slopes to its own remaining errors, subtracting the mean of every input and target for that fit.</p>
+<p>Across sends the average of those slopes to the other population. Each receiver learns to predict its own next four slopes from the last two messages. It uses the same ridge regression as the fast level, updated at the slower rate. It applies that prediction throughout the next block, to the receiver’s own readings relative to their previous block averages.</p>
+<details><summary>Prediction equation, learning and cost</summary>
+<p>Fast issues F. At the end of a block, regress y − F on four readings with an unpenalized intercept and unit penalty on slopes. The local result P is a vector of four slopes. The upper learner predicts P from a constant and eight message values. Its forecast for that vector is fixed before the new block. A separate scalar b is the discounted mean of earlier block errors with a unit prior in the denominator.</p>
+<p>At each issue the final prediction is F + b + predicted P · (current readings − previous block means). The previous means, slopes and offset all start at zero. Fast retains 80% of previous moment sums, the slow fits 98%. There is no iterative inference. The slow correction affects the output only. It cannot train the fast predictor or select peers.</p>
+<p>The fast learner stores 352 moment entries per receiver plus contact scores, identities and timing. It previews eight 32-tick histories every other block and uses three active contacts. Each sender contributes four numbers per block to a supplied average. Across gets four numbers back and keeps two messages. A receiver stores 81 input and 36 cross moments in its slower regression, four input means and two bias statistics. Joint uses 357 moment entries. The simulator records all alternatives separately for evaluation.</p></details>
+<h3>What the comparisons isolate</h3>
+<p><strong>Fast</strong> is the running local network. <strong>Bias</strong> adds b alone. <strong>Mean</strong> also estimates a constant set of slopes. <strong>Self</strong> uses two blocks of the receiver’s own corrections. <strong>Home</strong> averages all twelve within its ring. <strong>Across</strong> uses the other ring. <strong>Joint</strong> gets both summaries and has more parameters.</p>
+<p><strong>One</strong> uses only the opposite ring’s first sensor. <strong>Broken</strong> substitutes that other domain from a separate system with independent forcing. <strong>Raw</strong> sends slopes fitted to the observed target itself, with the same compression. <strong>Driver</strong> knows the current and previous hidden values. <strong>Old</strong> freezes the Across mapping and offset after block 127. Its incoming messages and fast predictor keep changing.</p></section>
+<section id="results"><div class="kicker">02 / Measured effects</div><h2>Some information crosses the boundary</h2>
+<p>In the last 128 blocks, Across reduced squared error around each block’s mean error by 2.75% on springs and 3.65% on traffic. All 20 seeds improved in each direction. Even Broken improved over Fast. The difference between the matched and independent senders gives a more conservative estimate of the value of sharing a driver.</p>
+<div class="score"><div><span class="tag">Across minus Broken · springs</span><strong>+1.42 points</strong>95% interval +0.92 to +1.84. Positive in 19 of 20 seeds.</div><div><span class="tag">Across minus Broken · traffic</span><strong>+1.56 points</strong>95% interval +1.33 to +1.77. Positive in all 20 seeds.</div></div>
+<p>Messages about errors beat summaries of the raw target by 1.71 and 0.59 points. Adding the other population to Home helped by 0.93 and 1.31 points. Both contrasts were positive in every seed. Joint also has a larger fit, so this comparison alone cannot isolate the effect of the extra information.</p>
+<figure class="panel"><div class="key"><span style="color:#122e38">Joint</span><span style="color:#617c97">Home</span><span style="color:#006e6a">Across</span><span style="color:#b84425">Broken</span></div>
+<div class="scroll">$trace</div><figcaption>Horizontal axis is block number. Each point measures centered error saved over Fast in sixteen successive blocks. The shaded region is the registered late period. A zero line marks the Fast baseline.</figcaption></figure>
+<h3>Twelve senders beat one</h3>$sizes
+<p>Pooling helped relative to listening to address zero. The change in this advantage over time was uncertain. Sender count varied within a fixed network. This gives no estimate of how larger models would perform.</p>
+<h3>The traffic forecasts shifted too far</h3>
+<p>The full adoption criterion required positive mean savings on total error in both domains. Across saved 2.38% on springs, yet increased total traffic error by 5.86%. All twenty traffic seeds lost. Even Driver, with direct access to the hidden condition, increased total traffic error by 3.77%.</p>
+<p><strong>Exploratory attribution.</strong> A slope correction can change a block’s mean prediction because the receiver centers inputs on the previous block. The offset can therefore change even if the sensor only tries to predict fluctuations. We measured the effect of the mean shift on the forecasts already made.</p>
+$offset
+<p class="note">All entries here use points of total Fast error. Bias gives the contribution of b. If D is the average shift from the four slopes and E the average residual after Bias, the remaining offset contribution is 2ED minus D², weighted by forecast count. The table calls these alignment and squared shift. ¹Fluctuations here use total Fast error as denominator so the columns add. Elsewhere the denominator for fluctuations is centered Fast error. No learner used the current block mean to predict.</p>
+<p>The shift often went the wrong way in aggregate on traffic. The alignment term alone cost 5.29 points. This accounting identifies where the loss entered. It does not establish that changing the centering rule will preserve the useful part.</p>
+<h3>Late results by method</h3><p>Values are percent of matched Fast error saved. First 8 and Last 49 use total squared errors in those windows. Offset contribution is in points of total Fast error.</p>
+<h3>Springs</h3>$s<h3>Traffic</h3>$t
+<details><summary>All registered contrasts, including the frozen reader</summary>
+<p>Subtract the second method’s percentage of centered Fast error saved from the first. The intervals use 20,000 paired resamples of whole seeds. Positive counts exclude ties. Worst is the lowest paired difference. Each seed includes both directions, so these are 20 independent systems with controls.</p>
+<h3>Springs</h3>$sc<h3>Traffic</h3>$tc</details>
+<details><summary>All periods and scoring windows</summary>
+<p>Early covers 0–63, developing 64–127, middle 128–255, late 256–383, life 0–383 and sinceCopy 128–383. Old begins at 128. First and rest split every block at the eighth prediction. Centered scores subtract each sensor’s mean signed error in each block from its errors before squaring. Savings are calculated per seed, then averaged.</p>
+<h3>Springs</h3>$sp<h3>Traffic</h3>$tp</details></section>
+<section id="inspect"><div class="kicker">03 / Replay a block</div><h2>Where does the correction go wrong?</h2>
+<p>Try the largest traffic loss and compare the orange forecast with Fast. Move through the 57 predictions to see how a fixed set of predicted slopes acts on changing measurements.</p>
+<div class="panel"><div class="controls">
+<label>Receiver<select id="world"><option>Springs</option><option selected>Traffic</option></select></label>
+<label>Seed<select id="seed"></select></label>
+<label>Chosen block<select id="which"><option>First frozen</option><option>Middle end · 255</option><option>Late start · 256</option><option>Final · 383</option><option>Largest gain</option><option selected>Largest loss</option></select></label>
+<label>Method<select id="policy"></select></label></div>
+<label>Forecast window q<input id="q" type="range" min="0" max="56" value="32" step="1"></label>
+<div id="reading" aria-live="polite"></div>
+<div class="key"><span>Observed</span><span style="color:#006e6a">Fast</span><span id="chosen" style="color:#b84425">Across</span></div>
+<div class="scroll"><svg id="map" viewBox="0 0 938 310" role="img" aria-label="Measured target, fast forecast and selected forecast for all 57 windows"></svg></div>
+<div class="output" id="decisionText"></div>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Fast input</th><th>Address</th><th>q</th><th>q + 1</th><th>q + 2</th><th>q + 3</th></tr></thead><tbody id="inputs"></tbody></table></div>
+<p id="context"></p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Method</th><th>Offset</th><th>Slopes × inputs</th><th>Forecast</th><th>Observed</th><th>Squared error</th><th>Block mean error</th><th>Block centered MSE</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">Every row uses identical fast inputs. The last two columns summarize 57 errors for the selected sensor, with signed error equal to observed minus predicted. The first four choices use address zero. The last two choose the sensor and late block with the largest total gain or loss for Across vs Fast. These examples illustrate the range of outcomes.</p></div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep the message. Reconsider how it enters a forecast.</h2>
+<p>Across met the centered comparisons against Fast, Mean and Broken. Raw lost in both directions. Old retained centered savings of 2.95% and 3.61% late in life, even against a changing stream of messages. The overall decision is partial because of the traffic penalty. A useful next test should ask how a receiver can learn which parts of its predicted correction to trust.</p>
+<p>Each seed has one scored pair of populations and one independent pair. All 20 were retained. A separate implementation replayed the contacts, predictions, fits, routes, timing and frozen weights. We rechecked the physical counts, signed errors, squared sums, primary contrasts, intervals and offset calculation. The replay examples are reconstructions checked against the archived samples and block errors.</p>
+<p>Both worlds share a designed cause. The routes between them, sensor pools, block clock, response basis and forecast horizons were supplied. The learner never had to find its own partner domain. Constant population size and the repeated rhythm limit the claim about scale and generality.</p>
+<p><a href="PROTOCOL.md">Registered protocol</a> · <a href="summary.json">Seed results</a> · <a href="diagnostic.json">Exploratory attribution</a> · <a href="../../README.md">Reproduction</a> · <a href="../../EVIDENCE.md">Cumulative decisions</a></p></section></main>
+<footer><a href="../../index.html#experiments">← All experiments</a><a href="#inspect">Replay a block ↑</a></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const el=k=>document.getElementById(k),val=k=>el(k).value,data=JSON.parse(el('data').textContent);
+for(const s of Object.keys(data.records))el('seed').add(new Option(s,s));
+for(const m of data.names)el('policy').add(new Option(m,m));
+el('policy').value='Across';
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,fmt=z=>z.toFixed(5),list=v=>v.map(x=>x.toFixed(3)).join(', ');
+function plot(curves,q){
+ const v=curves.flat(),lo=Math.min(...v)-.04,hi=Math.max(...v)+.04,x=i=>66+i*15,y=z=>248-224*(z-lo)/(hi-lo);
+ let s='<g font-family="Arial,Helvetica,sans-serif" font-size="14" fill="#122e38">';
+ for(let i=0;i<=4;i++){
+  const z=lo+(hi-lo)*i/4;
+  s+='<path d="M66 '+y(z)+'H906" stroke="#ced6d1"/><text x="59" y="'+(y(z)+5)+'" text-anchor="end">'+z.toFixed(2)+'</text>';
+ }
+ for(let i=0;i<=56;i+=7)s+='<text x="'+x(i)+'" y="272" text-anchor="middle">'+i+'</text>';
+ s+='<text x="487" y="298" text-anchor="middle">Forecast window q</text><path d="M'+x(q)+' 17V256" stroke="#64757a" stroke-dasharray="4 2"/>';
+ curves.forEach((a,i)=>{
+  const color=['#122e38','#006e6a','#b84425'][i];
+  s+='<polyline points="'+a.map((z,j)=>x(j)+','+y(z)).join(' ')+'" stroke-width="2.3" stroke="'+color+'" fill="none"/><circle cx="'+x(q)+'" cy="'+y(a[q])+'" r="4.5" fill="'+color+'"/>';
+ });
+ el('map').innerHTML=s+'</g>';
+}
+function show(){
+ const a=data.records[val('seed')][val('world')][el('which').selectedIndex],q=+val('q'),k=el('policy').selectedIndex;
+ const y=a.x[0].slice(7),name=data.names[k],offset=i=>i===0?0:a.offset[i===11?1:0],beta=i=>i<2?[0,0,0,0]:a.beta[i-2];
+ el('reading').textContent='Block '+a.t+' · address '+a.i+' · ticks '+q+'–'+(q+3)+' → tick '+(q+7)+' · '+(val('world')==='Springs'?'displacement':'scaled occupancy');
+ el('chosen').textContent=name;
+ plot([y,a.pred[0],a.pred[k]],q);
+ el('decisionText').textContent=name+' predicted '+fmt(a.pred[k][q])+' against '+fmt(y[q])+'. For this block the four correction slopes were ['+list(beta(k))+']. The previous input means were ['+list(a.last)+'].';
+ el('inputs').innerHTML=a.x.map((x,i)=>'<tr><th scope="row">'+(i?'Peer '+i:'Self')+'</th><td>'+a.links[i]+'</td>'+x.slice(q,q+4).map(z=>'<td>'+fmt(z)+'</td>').join('')+'</tr>').join('');
+ const ctx=a.context[name==='Old'?'Across':name];
+ el('context').textContent=ctx&&ctx.length?(name==='Driver'?'Privileged current and prior driver values':name==='Joint'?'Home then Across, most recent block first in each':'Slow input, most recent block first')+' ['+list(ctx)+']':'This method needs no block message.';
+ el('rows').innerHTML=a.pred.map((p,i)=>{
+  const e=y.map((z,j)=>z-p[j]),b=mean(e),mse=mean(e.map(z=>(z-b)**2));
+  return '<tr aria-current="'+(i===k)+'"><th scope="row">'+data.names[i]+'</th>'+[offset(i),p[q]-a.pred[0][q]-offset(i),p[q],y[q],e[q]**2,b,mse].map(z=>'<td>'+fmt(z)+'</td>').join('')+'</tr>';
+ }).join('');
+}
+document.querySelectorAll('select').forEach(s=>s.addEventListener('change',show));
+el('q').addEventListener('input',show);
+show();
+</script></body></html>

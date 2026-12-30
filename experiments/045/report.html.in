@@ -1,0 +1,112 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>045 · When a sensor changes</title>
+<style>$css
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.controls label{flex:1;min-width:125px} #rows td,#inputs td{font:14px var(--mono)}
+tr[aria-current=true]{background:#e0f0ed;color:var(--teal)}
+#reading{font-weight:600}.key{display:flex;gap:20px;flex-wrap:wrap;font-weight:bold}
+.verdict.held{color:#006e6a;background:#e7f2ed}
+@media(max-width:800px){.pair{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<header><a class="brand" href="../../index.html#experiments">← Pattern Machine 8</a><nav><a href="#design">Design</a><a href="#results">Results</a><a href="#inspect">Replay</a><a href="#decision">Decision</a></nav></header>
+<main><div class="title"><div class="kicker">Experiment 045 · 29 December 2026</div>
+<h1>Can other learners tell a sensor when to reinterpret its readings?</h1>
+<div class="verdict held">Held for local polarity changes</div>
+<p class="lead">When six of 36 sensors reversed polarity, feedback from the units using their readings helped cut forecast error by 38% on springs and 39% on traffic. The network could only choose between two signs. When traffic also reversed direction, the benefit fell to 3.6%.</p>
+<div class="pair"><figure>$thumb<figcaption>Six spring displacement sensors changed sign. The world intervention weakened the coupling between all neighboring springs.</figcaption></figure>
+<figure>$second<figcaption>Six road occupancy sensors reversed their scale. The world intervention reversed traffic flow. Whiskers on both plots show paired 95% intervals.</figcaption></figure></div></div>
+<section id="design"><div class="kicker">01 / A local decision with feedback</div><h2>Who else would predict better?</h2>
+<p>Consider a sensor whose readings suddenly conflict with its forecast. It might be reading backwards. Or the motion around it might have changed. Its neighbors can ask a concrete question. Keeping their learned forecasts fixed, how much better would they have predicted their own readings if this one input had been reversed?</p>
+<figure class="arch"><div class="scroll"><svg viewBox="0 0 930 294" role="img" aria-label="One sensor sends a reading to several learners. Each compares completed forecast errors under the current sign and an alternative sign. Evidence returns to the sensor before its next forecast.">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#81e2d3"/></marker></defs>
+<g stroke="#81e2d3" fill="#204551"><rect x="10" y="64" width="211" height="98" rx="6" fill="#006e6a"/>
+<rect x="323" y="9" width="251" height="58" rx="6"/><rect x="323" y="84" width="251" height="58" rx="6"/><rect x="323" y="159" width="251" height="58" rx="6"/>
+<rect x="677" y="46" width="242" height="133" rx="6" fill="#784933"/>
+<g fill="none" stroke-width="2" marker-end="url(#arrow)"><path d="M221 113H322"/><path d="M261 113V38H322"/><path d="M261 113V188H322"/>
+<path d="M574 38H625V80H676"/><path d="M574 113H676"/><path d="M574 188H625V146H676"/><path d="M796 179V251H116V163"/></g></g>
+<g font-family="Helvetica,Arial,sans-serif" fill="white" text-anchor="middle" font-size="18">
+<text x="115" y="104">Sensor A<tspan x="115" dy="25">Current sign × input</tspan></text>
+<text x="449" y="44">A checks its own error</text><text x="449" y="119">Listener B checks error</text><text x="449" y="194">Listener C checks error</text>
+<text x="798" y="80">Sum errors at A<tspan x="798" dy="27">Keep or flip?</tspan><tspan x="798" dy="31">Flip only if error</tspan><tspan x="798" dy="23">falls by over half</tspan></text>
+<text x="461" y="281" fill="#81e2d3">Apply the decision to future forecasts</text></g></svg></div>
+<figcaption>Schematic of Shared. Each listener returns two numbers, the sum of squared errors for the current sign and for a one-input reversal. Actual listener counts depend on learned contacts.</figcaption></figure>
+<p>All 36 learners see their own measurements and three active peers. Each predicts four ticks ahead from four readings. It estimates a private forecast, learns three corrections from the peers, then learns how strongly to weight each correction. Every two blocks it keeps two peers and tries a third, using the strongest recent correlation among eight previews from <a href="../044/report.html">044</a>. There are three independent physical rings of twelve sites each. No learner gets a map.</p>
+<p>Every block has 128 readings and 121 forecasts. By tick 31 the first 25 forecasts have known outcomes. Each receiver recomputes those errors under four separate alternatives, reversing each peer in turn or reversing its own history and target together. From these comparisons, each sensor decides once whether to flip. The 29 predictions already issued keep their scores. The first new forecast uses the buffered readings at ticks 29–31 and the new reading at 32.</p>
+<p>After the block, each learner refits its sensory relationships using the final signs for that block. It learns how to combine the corrections using the errors it actually made. Each regression retains 80% of its previous moments with unit ridge penalty. The one-bit interpretation, the decision time, the threshold and the ability to reprocess one block are supplied.</p>
+<aside>The shared rule adds two error sums per active connection per block, six scalars per receiver on average, plus a way to make the new sign available to listeners. Each receiver evaluates four alternatives on 25 completed outcomes. It still needs 384 active peer readings per block and 256 preview readings every two blocks. A popular sensor can receive many more messages than average.</aside>
+<h3>Four continuations of the same history</h3>
+<p>Each population practiced for 80 blocks, then operated for 16 stable blocks with its assigned feedback rule. At block 96 we split each history into four continuations with matched random draws. Quiet changed nothing. Sensor inverted two random addresses per ring. World weakened spring coupling from 0.19 to 0.08 or reversed traffic flow. Both combined the changes. Block 112 restored the original settings. Physical state and learned memory continued uninterrupted until block 128.</p>
+<p><strong>Direct</strong> keeps learning with no repair. <strong>Own</strong> considers only the sensor’s own forecast errors. <strong>Remote</strong> considers only listeners. <strong>Shared</strong> sums both. <strong>Shuffle</strong> redirects listener evidence with a random permutation. <strong>Fixed</strong> uses Shared with the three combination weights frozen after practice, while lower fits continue adapting. <strong>Informed</strong> knows the correct signs before issuing any forecasts.</p></section>
+<section id="results"><div class="kicker">02 / Measured effects</div><h2>Why fewer correct repairs could still help</h2>
+<p>Traffic shows why correct identification alone is a poor measure of progress. In the first four blocks of Sensor, the local rule recovered the correct sign at 92% of affected address-blocks. Shared recovered just 65%. Yet Shared protected other receivers much better.</p>
+<div class="score"><div><span class="tag">Shared · unaffected traffic sensors</span><strong>29.1% saved</strong>Only 1.3% of their signs were wrong on average.</div><div><span class="tag">Own · unaffected traffic sensors</span><strong>34.1% extra error</strong>9.7% of their signs were wrong on average.</div></div>
+<p>Here and below, savings equal one minus the ratio of a method’s total squared forecast error to Direct’s over matched readings. Higher is better. Zero means a tie. Negative means more error than Direct. We average ratios equally over 20 independent seeds per world. Intervals use 20,000 paired bootstrap resamples of whole seeds. Neighboring windows are not independent trials.</p>
+<h3>Did the feedback need the right recipient?</h3>
+$comparisons
+<p class="note">First four blocks of each intervention. Differences are percentage points of Direct error saved. Brackets give descriptive 95% intervals. The comparison with Shuffle isolates the value of directing the evidence to the corresponding sensor in the running system.</p>
+<p>In Sensor the shared evidence beat Direct, Own and Shuffle in both worlds with positive lower bounds. In Both it still improved over Direct. On traffic with both changes the advantage over Shuffle was uncertain. On World alone it added 0.73% error on traffic. Neither World nor Quiet showed a cost above the five percent practical limit. These were the conditions for keeping the rule.</p>
+<details><summary>All main comparisons for sensor inversion alone</summary>$difference<p class="note">Each row subtracts the named method from Shared. Values are points of Direct error saved. Wins count strictly positive seeds. Informed knows when and where sensor polarity changed.</p></details>
+<h3>When did the repair help?</h3>
+<div class="key"><span style="color:#006e6a">Sensor only</span><span style="color:#b84425">Both</span><span style="color:#4558a0">World only</span></div>
+<figure class="panel"><div class="scroll">$springs$traffic</div><figcaption>Mean error saved by Shared over Direct at each block. The horizontal axis marks block boundaries. The shaded interval ends at restoration. The table aggregates errors within each period before computing savings.</figcaption></figure>
+$timing
+<p class="note">First 29 and Next 92 refer to forecasts in block 96 before and after the decision. Early covers 96–99, late 100–111, first return 112 and late return 116–127. Small differences before the first decision can come from earlier false repairs. The learner receives no switch cue.</p>
+<details><summary>Effects by address and sign agreement</summary>$scope<p class="note">Blocks 96–99. The same six addresses are designated even without a polarity change. Shared agreement is averaged over final signs per block. Flips count changes per address across the four blocks.</p></details>
+<details><summary>Exploratory check of false and missed reversals</summary>$diagnosis<p class="note">Added after scoring. Missed means the end-of-block sign at an inverted address was wrong. False means a wrong sign at one of the other 30 sites. The four-block numbers average these states. Only two inverted spring sensor instances and one traffic instance had no listeners at the first Shared decision across the 20 seeds. This comparison cannot isolate the effect of listener count or attribute all the error difference to false reversals.</p></details>
+<details><summary>All methods and periods on springs</summary>$springtable</details>
+<details><summary>All methods and periods on traffic</summary>$traffictable</details>
+<p class="note">Stable covers 80–95, changed 96–111, back 112–115, final 116–127 and whole 96–127. Private uses Direct’s own four-reading prediction without peer corrections.</p></section>
+<section id="inspect"><div class="kicker">03 / Replay</div><h2>Inspect a sensor’s decision</h2>
+<p>Change the run or the policy to see the evidence available at the end of tick 31. Switch between a forecast already issued and one made after the decision. All policies face the same measured target within a window.</p>
+<div class="panel">
+<div class="controls"><label>World<select id="world"><option>Traffic</option><option>Springs</option></select></label>
+<label>Change<select id="condition"><option>Sensor</option><option>World</option><option>Both</option><option>Quiet</option></select></label>
+<label>Seed<select id="seed"></select></label>
+<label>Policy<select id="policy"></select></label>
+<label>Moment<select id="which"><option>Designated</option><option>Other site</option><option>Early</option><option>Late</option><option>Restoration</option><option>Final</option><option>Largest loss</option><option>Largest gain</option></select></label>
+<label>Forecast<select id="window"><option>Before decision</option><option selected>After decision</option></select></label></div>
+<div id="reading" class="output" aria-live="polite"></div>
+<div class="scroll"><svg id="map" viewBox="0 0 860 220" role="img" aria-label="Current and reversed squared errors from the receiver and its listeners compared with the flip threshold"></svg></div>
+<p id="decisionText"></p>
+<p class="note">Bars show summed squared error from 25 completed outcomes per source. The black mark on the bottom row is half the current error used by the chosen policy. A proposed reversal below that mark triggers a flip. Direct and Informed ignore the comparison.</p>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Raw input</th><th>Address</th><th>First</th><th>Second</th><th>Third</th><th>Fourth</th></tr></thead><tbody id="inputs"></tbody></table></div>
+<div class="scroll"><table class="diagnostic"><thead><tr><th>Policy</th><th>Sign at issue</th><th>Forecast</th><th>Target</th><th>Squared error</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">The first two examples use the lowest designated and other address. The next four follow the designated address. Extremes select the largest loss and gain of Shared against Direct for the illustrated later window across all sites and 32 blocks. Selection is for display only. The sign at issue is the receiver’s internal multiplier. Predictions are returned to raw units.</p>
+</div></section>
+<section id="decision"><div class="kicker">04 / Decision</div><h2>Keep the feedback, limit the claim</h2>
+<p>The same running learner now uses other units’ completed prediction errors to decide whether to revise its own input convention. That helps even though every receiver is still learning and changing its contacts. The frozen combination control came close to Shared during sensor-only changes. Continuous updating of those three weights cannot explain most of the improvement.</p>
+<p>There is a hard limit. In the spring simulation, reversing all readings can give exactly the same observations as negating the physical displacement, velocity, driving force and measurement noise. The audit reproduced that equality over 128 ticks. No learner seeing just those readings could tell the two apart.</p>
+<p>The test supplied one alternative sign. It did not discover the possible repairs, learn a general cause label or demonstrate arbitrary sensor remapping. A more general mechanism would have to infer a useful correction from the evidence available at the sensor and its consumers.</p>
+<aside>All 40 seed and domain records were retained. Independent replay checked every fit, contact, evidence message, decision and forecast score, including the original forecasts made before repair. The first post-decision forecast at tick 32 reuses three buffered readings, as clarified in the protocol.</aside>
+</section></main><footer><a href="../../index.html#experiments">← All experiments</a><a href="PROTOCOL.md">Protocol and exploratory note</a><a href="../../EVIDENCE.md">Decision record</a></footer>
+<script id="data" type="application/json">$data</script>
+<script>
+const el=k=>document.getElementById(k),data=JSON.parse(el('data').textContent),f=x=>x.toFixed(4),sg=x=>x>0?'+1':'−1';
+Object.keys(data.records.Springs).forEach(s=>el('seed').add(new Option(s,s)));
+data.names.forEach(m=>el('policy').add(new Option(m,m)));el('policy').selectedIndex=2;
+function draw(){
+ const m=el('policy').value,j=el('policy').selectedIndex,h=el('window').selectedIndex,q=h?57:17;
+ const a=data.records[el('world').value][el('seed').value][el('condition').value][el('which').selectedIndex],v=a.variants[j];
+ el('reading').textContent='Block '+a.t+' · address '+a.u+' · actual polarity '+sg(a.truth)+' · internal sign '+sg(v.before)+' → '+sg(v.after);
+ const rows=[v.personal,v.incoming],active=!['Direct','Informed'].includes(m);
+ const sum=rows[0].map((z,i)=>z+rows[1][i]);
+ rows.push(m==='Own'?rows[0]:m==='Remote'?rows[1]:sum);
+ let s='<g font-family="Helvetica,Arial,sans-serif" font-size="16" fill="#122e38">';
+ const scale=545/Math.max(...rows.flat(),.000001);
+ s+='<text x="156" y="19" fill="#006e6a">Current error</text><text x="335" y="19" fill="#b84425">Error if reversed</text>';
+ rows.forEach((vals,k)=>{
+  const y=35+62*k;
+  s+='<text x="9" y="'+(y+26)+'">'+['Own','Listeners',active?'Used':'Unused sum'][k]+'</text>';
+  vals.forEach((z,u)=>{
+   s+='<rect x="155" y="'+(y+u*22)+'" width="'+(z*scale)+'" height="17" fill="'+(u?'#b84425':'#006e6a')+'"/><text x="839" text-anchor="end" y="'+(y+14+u*22)+'">'+f(z)+'</text>'
+  });
+  if(k===2&&active)s+='<path stroke="#122e38" stroke-width="3" d="M'+(155+vals[0]*scale/2)+' '+(y-4)+'v49"/>';
+ });
+ el('map').innerHTML=s+'</g>';
+ el('decisionText').textContent=(m==='Shuffle'?'Redirected from address '+v.source+' with ': 'Address '+a.u+' had ')+v.count+' listeners. '+(active?(v.before===v.after?'Keep the sign.':'Reverse the sign.'):m==='Direct'?'No repairs allowed.':'Current sign supplied.')+' Forecast at tick '+(q+3)+' for tick '+(q+7)+'.';
+ el('inputs').innerHTML=[a.x[h],...v.inputs[h]].map((x,i)=>'<tr><th>'+(i?'Peer '+i:'Private')+'</th><td>'+[a.u,...v.links][i]+'</td>'+x.map(z=>'<td>'+f(z)+'</td>').join('')+'</tr>').join('');
+ const y=a.target[h];
+ el('rows').innerHTML=[...a.variants.map(o=>o.pred[h]),a.private[h]].map((x,i)=>'<tr aria-current="'+(i===j)+'"><th>'+(data.names[i]||'Private')+'</th><td>'+sg(i<7?a.variants[i][h?'after':'before']:1)+'</td><td>'+f(x)+'</td><td>'+f(y)+'</td><td>'+f((y-x)**2)+'</td></tr>').join('');
+}
+document.querySelectorAll('select').forEach(e=>e.onchange=draw);draw();
+</script></body></html>
