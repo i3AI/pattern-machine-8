@@ -1,14 +1,43 @@
 # Pattern Machine 8
 
-Read GUIDE.md for intent, EVIDENCE.md for the decision, and [index.html](index.html) for the offline notebook. Open [Experiment 001](experiments/001/report.html) for the interactive evidence. Experiment 001 tests whether a continuously changing hierarchy preserves the meaning of its messages. It builds on Pattern Machine 7 experiment 339 and the previous four-dial overlap pilot. All files needed to run the experiment are here.
+**[Open the research notebook](https://i3ai.github.io/pattern-machine-8/)** · [Browse the experiments](https://i3ai.github.io/pattern-machine-8/#experiments) · [MIT license](LICENSE)
 
-## Reproduce from this directory
+Can a group of simple learners keep making useful predictions while each one changes what it tells its neighbors?
 
-The original run used Python 3.13.12 and NumPy 2.5.5 on CPU. Use Bash with seq and xargs. The following commands audit the supplied records, repeat selected experiments, and rebuild the summaries and offline report.
+Pattern Machine 8 tests that question with units that observe a stream, make a forecast, and update from what happens next. Each unit has limited memory. The experiments ask what these units can learn together, how their messages change over time, and when those changes help or mislead another learner.
+
+## Where to start
+
+| Question | Interactive report |
+| --- | --- |
+| Can a reader still use a signal after its sender changes? | [001 · Three units learning at once](https://i3ai.github.io/pattern-machine-8/experiments/001/report.html) |
+| When does feedback help one controller and mislead another? | [092 · Learning from delayed outcomes](https://i3ai.github.io/pattern-machine-8/experiments/092/report.html) |
+| Can the same unit learn at three different timescales? | [137 · Predicting changes in a rule](https://i3ai.github.io/pattern-machine-8/experiments/137/report.html) |
+
+Read [GUIDE.md](GUIDE.md) for the research goals and [EVIDENCE.md](EVIDENCE.md) for the decisions that followed each experiment. Each numbered folder contains the protocol, code, and report for that experiment.
+
+## Read the reports offline
+
+Clone this repository and open `index.html` in a browser. You can also open an individual file such as `experiments/001/report.html`. The interactive reports embed their data and scripts, so you can explore them without installing anything or starting a server.
+
+## Reproduce an experiment
+
+The repository includes the reports, plots, and summary tables. Raw runs, binary input arrays, and compiled libraries stay local. In a fresh clone, follow the generation steps for the experiment before running checks that read saved records. Some later experiments require input files from Pattern Machine 7. See the instructions for experiments 089 and 125.
+
+The sections below document each experiment in order. Run the commands from the repository root unless a section specifies another directory.
+
+## Experiment 001 · Can every unit learn at once?
+
+This experiment builds on Pattern Machine 7 experiment 339 and the four-dial overlap pilot. The original run used Python 3.13.12 and NumPy 2.5.5 on CPU. Use Bash with `seq` and `xargs`. In a fresh clone, generate the main and diagnostic records, verify them, and rebuild the summaries and report.
 
 ```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
 export PY=python3 JOBS=5
 export OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+bash run.sh
+bash diagnostic.sh
 "$PY" verify.py
 "$PY" verify.py --rerun
 "$PY" analyze.py
@@ -18,9 +47,11 @@ export OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 
 To refresh just the experiment list, run `python3 build_index.py`. The source for report 001 is `experiments/001/report.html.in`. The generator reads the saved measurements without retraining.
 
-For a full replication in a separate directory copy the project, omit the runs and diagnostic subdirectories of experiments/001, then run bash run.sh and bash diagnostic.sh before the commands above. These scripts skip existing main records. The diagnostic probes reproduce their source trajectories. Slight numerical differences are possible across linear algebra backends. Experiments 001 runs and diagnostic folders contain the complete 96-block records and separate diagnostic scores. The pilots directory contains exploratory runs excluded from reported comparisons. File prefixes identify seeds. The legacy variant name drift denotes the full joint challenge. Static retains rewiring. Ordered retains changing sensor coordinates. Forced supplies the correct upper port on ordered inputs.
+If you already have the original records, skip `bash run.sh` and `bash diagnostic.sh` to audit them in place. For a fresh replication, use a separate copy with empty `experiments/001/runs` and `experiments/001/diagnostic` directories. The main script skips existing records. The diagnostic probes reproduce their source trajectories. Slight numerical differences are possible across linear algebra backends.
 
-## Code
+The runs and diagnostic folders contain the complete 96-block records and separate diagnostic scores. The original pilots were exploratory and excluded from reported comparisons. File prefixes identify seeds. The legacy variant name drift denotes the full joint challenge. Static retains rewiring. Ordered retains changing sensor coordinates. Forced supplies the correct upper port on ordered inputs.
+
+### Code for experiment 001
 
 - pm8/unit.py implements the shared local update. All units are instances of Unit, fitted independently.
 - pm8/world.py defines the continuous four-dial world, unannounced changes and candidate streams.
@@ -1938,12 +1969,13 @@ for i in 0 1 2 3; do node experiments/088/verify.cjs "$i"; done
 
 ## Experiment 089
 
-Run from the project root with Python 3.13.12 and NumPy 2.5.5. The checked-in source.npz contains the exact bytes and shuffled pixel sequences, including hashes of the originals. Optional source.py rebuilds it from the adjacent PM7 experiments 618 (archive of technical protocols from 223) and 581 (quantized 14×14 MNIST images from PM6). No network or source labels are needed. Work in a separate copy to preserve the originals.
+Run from the project root with Python 3.13.12 and NumPy 2.5.5. Work in a separate copy to preserve the originals. To build `source.npz`, place `618/corpus.txt` and `581/digits.txt` under `../pattern-machine-7/experiments/`. These files supply technical text and quantized handwriting images. The script saves the exact bytes, shuffled pixel sequences, and hashes of the originals. The separate cross-check of experiment 088 requires its job 47 records.
 
 ```sh
 set -e
 export PYTHONPATH="$PWD" OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 PY=python3
+test -f experiments/089/source.npz || "$PY" experiments/089/source.py
 mkdir -p experiments/089/runs
 for i in $(seq 0 7); do
   if [ -d experiments/089/records ]; then
@@ -2873,7 +2905,7 @@ Use the 116 job numbering with 124's run.NAMES and run.VISITS. For each method a
 
 ## Experiment 125
 
-From the project root on a copy. Use clang++, Python 3.13, NumPy 2.5.5 and Node with jsdom. The snapshot includes 16-sensor records. Unpack pm8-125-32.zip, pm8-125-128a.zip, pm8-125-128b.zip and pm8-125-128c.zip to the same parent directory for 32- and 128-sensor records, or regenerate from source.
+Work from the project root in a separate copy. Use clang++, Python 3.13, NumPy 2.5.5 and Node with jsdom. To regenerate the inputs, place `618/corpus.txt`, `434/code.txt`, and `581/digits.txt` under `../pattern-machine-7/experiments/`. If you have the original snapshot, it includes 16-sensor records. Unpack pm8-125-32.zip, pm8-125-128a.zip, pm8-125-128b.zip and pm8-125-128c.zip to the same parent directory for 32- and 128-sensor records, or regenerate from source.
 
 ```sh
 export PYTHONPATH="$PWD" PYTHONDONTWRITEBYTECODE=1
@@ -2884,8 +2916,9 @@ clang++ -std=c++17 -O3 -ffp-contract=off -shared -fPIC pm8/express.cpp -o experi
 clang++ -std=c++17 -O3 -ffp-contract=off -shared -fPIC pm8/cascade.cpp -o experiments/122/cascade.so
 clang++ -std=c++17 -O3 -ffp-contract=off -shared -fPIC pm8/modes.cpp -o experiments/123/modes.so
 clang++ -std=c++17 -O3 -ffp-contract=off -shared -fPIC pm8/trade.cpp -o experiments/125/trade.so
+test -f experiments/125/source.npz || python3 experiments/125/source125.py
 python3 experiments/125/precheck.py
-# Optional regeneration
+# Generate the runs in a fresh clone.
 seq 0 35 | xargs -P 3 -n 1 python3 experiments/125/run.py
 seq 0 35 | xargs -P 3 -n 1 python3 experiments/125/audit.py
 python3 experiments/125/score.py
@@ -2898,7 +2931,7 @@ python3 experiments/125/verify.py
 node experiments/125/verify.cjs
 ```
 
-Job 3k+s uses source group k=0…11 and widths 16, 32 and 128 in order. Use run.NAMES for models and run.VISITS for windows. raw holds per-sensor losses in each 32-tick block and mixed visit. axes stores squared errors in both true directions in spatial visits. terms and sampleT are the local contributions and maps for reconstructing actual Trade predictions. offers stores each sender's Trade weights at block start. order maps each recipient to its peer. trial gives the numerator and denominator of acceptance. strength stores the actual fractions for the first seven methods, with shuffle holding the permutation for Shuffle. source.npz is included. source125.py can regenerate it from the three sibling PM7 files with fixed checksums. diagnose.py reconstructs the exploratory deletion test including both blocks.
+Job 3k+s uses source group k=0…11 and widths 16, 32 and 128 in order. Use run.NAMES for models and run.VISITS for windows. raw holds per-sensor losses in each 32-tick block and mixed visit. axes stores squared errors in both true directions in spatial visits. terms and sampleT are the local contributions and maps for reconstructing actual Trade predictions. offers stores each sender's Trade weights at block start. order maps each recipient to its peer. trial gives the numerator and denominator of acceptance. strength stores the actual fractions for the first seven methods, with shuffle holding the permutation for Shuffle. `source125.py` verifies the three PM7 inputs against fixed checksums and writes `source.npz`. diagnose.py reconstructs the exploratory deletion test including both blocks.
 
 ## Experiment 126
 
